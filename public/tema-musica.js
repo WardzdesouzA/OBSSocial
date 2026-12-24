@@ -125,7 +125,8 @@ window.OBS_MUSICA = (() => {
     if (som) { som.pause(); URL.revokeObjectURL(som.src); } // (só solta a memória dos arquivos da pessoa; num endereço comum não faz nada)
     const a = (som = new Audio(endereco));
     a.loop = true; somDe = marca; ganho = g;
-    a.addEventListener('error', () => { if (som === a) { calar(); mudou('erro'); } }); // (solta a vez: o próximo clique tenta de novo)
+    // solta a vez: o próximo clique tenta de novo (se já tinham mandado parar, ninguém precisa saber)
+    a.addEventListener('error', () => { if (som !== a) return; const valia = tocando; calar(); if (valia) mudou('erro'); });
     return a;
   }
   const serve = (marca) => som && somDe === marca && !som.error; // um que falhou não serve mais: começa outro
@@ -184,7 +185,7 @@ window.OBS_MUSICA = (() => {
       if (conferir.naFila) return;
       conferir.naFila = true;
       if (!forcada) navigator.locks.query().then((q) => { if (!soltar && (q.held || []).some((x) => x.name === 'obsSocialMusica')) mudou('outra'); }).catch(() => {});
-      navigator.locks.request('obsSocialMusica', { steal: forcada }, async () => { conferir.naFila = false; if (forcada || quer()) await vai(); }).catch(() => { conferir.naFila = false; calar(); mudou('outra'); setTimeout(conferir, 1500); }); // (▶ Ouvir noutra aba tomou a vez: volta para a fila)
+      navigator.locks.request('obsSocialMusica', { steal: forcada }, async () => { conferir.naFila = false; if (forcada || quer()) await vai(); }).catch(() => { conferir.naFila = false; forcada = false; calar(); mudou('outra'); setTimeout(conferir, 1500); }); // (▶ Ouvir noutra aba tomou a vez: volta para a fila, sem tomar de volta)
     } else vai();
   }
   const forca = () => ((conf && conf.volume) ?? 35) / 100;
@@ -214,7 +215,8 @@ window.OBS_MUSICA = (() => {
       }
       if (passou()) return true;
     } else {
-      await abrirContexto().resume().catch(() => {});
+      // sem um gesto que valha, o navegador deixa este pedido esperando para sempre, e a vez ficaria presa: 400 ms e espera o próximo
+      await Promise.race([abrirContexto().resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 400))]);
       if (passou()) return true;
       if (ctx.state !== 'running') { mudou('clique'); gesto = false; return false; }
       inst = inst || instrumento(ctx);
@@ -245,8 +247,9 @@ window.OBS_MUSICA = (() => {
     calarSom();
     soltarVez();
   }
-  const pegouGesto = () => { if (gesto) return; gesto = true; if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); if (estado === 'clique') conferir(); };
-  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, pegouGesto, { capture: true, passive: true });
+  // (Ctrl, Shift, Esc e o começo de um toque na tela ainda não contam para o navegador)
+  const pegouGesto = () => { if (gesto || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; gesto = true; if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); if (estado === 'clique') conferir(); };
+  for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(e, pegouGesto, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (conf && conf.soVisivel) conferir(); });
   setInterval(() => { if (conf && conf.silencio) conferir(); }, 30000);
   return {

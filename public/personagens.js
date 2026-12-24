@@ -464,6 +464,7 @@ function medir() {
   cheia = Math.max(60, Math.round(live ? Math.min(H(), W() * 1.2) : H()));
   tam = p >= 800 ? cheia : Math.round(Math.max(8, Math.min(cheia, (base * p) / 100)));
   for (const e of [raiz, meio, frente]) if (e) { e.style.setProperty('--pers-tam', tam + 'px'); e.style.setProperty('--pers-k', String(p / 100)); }
+  for (const b of frente ? frente.querySelectorAll('.pers-fala') : []) if (b._poe) { b._r = null; b._poe(); } // o balão que está na tela se ajeita já
   // a faixa do chão no painel (até um terço da página); em janela baixa, ou sem ninguém para aparecer, o espaço é dos comentários
   const faixa = ligado && conf.chao && conf.pagina === 'painel' && innerHeight >= 560 && teto() > 0 ? Math.round(Math.min(tam * 0.8, innerHeight * 0.3) / zoomDe(D.body)) + 'px' : '';
   if (R.style.getPropertyValue('--pers-chao') !== faixa) R.style.setProperty('--pers-chao', faixa);
@@ -717,11 +718,11 @@ class Ator {
     const n = letras(txt);
     ms = ms ? ms * Math.max(1, Math.min(1.7, n / Math.max(1, pt.length))) : 1500 + n * 55;
     if (naLive()) ms = Math.max(ms * 1.15, 1300);
-    const w = b.offsetWidth, h = b.offsetHeight, vao = naLive() ? Math.max(4, Math.min(34, tam * 0.09)) : 10;
+    const vao = naLive() ? Math.max(4, Math.min(34, tam * 0.09)) : 10;
     let ok = false;
     const poe = () => {
       if (!b.isConnected) return;
-      const q = this.el.getBoundingClientRect(), cx = q.left + q.width / 2;
+      const w = b.offsetWidth, h = b.offsetHeight, q = this.el.getBoundingClientRect(), cx = q.left + q.width / 2; // (medido a cada vez: o tamanho pode mudar com o balão na tela)
       if (!o.forca && !this.preso && !livre(cx, q.top + q.height * 0.3) && !livre(cx, q.top + q.height * 0.12)) {
         b.style.visibility = 'hidden';
         b._r = null;
@@ -754,6 +755,7 @@ class Ator {
       b.dataset.l = r[2];
       ok = true;
     };
+    b._poe = poe;
     poe();
     const i = setInterval(poe, 140), T_ = this._t;
     const fim = () => {
@@ -845,6 +847,12 @@ async function rodar(m, f) {
 function remedir(m) {
   const h = alturaDe(m.d);
   if (Math.abs(h - m.s.h) < 0.5) return;
+  const k = h / m.s.h, { x, y } = m.s;
+  for (const { style: e } of m._t.objs || []) { // o que ele tem em cena (o like, a cadeira…) muda junto, a partir dos pés dele; o que está longe, no lugar
+    const [l, t, w, a] = [e.left, e.top, e.width, e.height].map((v) => parseFloat(v) || 0), perto = Math.hypot(l + w / 2 - x, t + a - y) < m.s.h * 1.5;
+    const X = perto ? x : l + w / 2, Y = perto ? y : t + a;
+    Object.assign(e, { left: X + (l - X) * k + 'px', top: Y + (t - Y) * k + 'px', width: w * k + 'px', height: a * k + 'px' });
+  }
   m.s.h = h;
   m.s.w = (h * 100) / 120;
   m.el.style.width = m.s.w + 'px';
@@ -871,6 +879,8 @@ async function viver(m, entrada) {
 // ------------------------------------------------------------------ o acervo comum
 const doLado=c=>{const e=rnd()<.5;c.poe(e?-tam*.7:W()+tam*.7,chaoY());c.vira(e?1:-1)};
 const xLivre=(c)=>aVista(entre(tam*.6,W()-tam*.6),c&&c.s?c.s.h:tam);
+// quem anda aos passinhos até x: onde termina o próximo (se fosse parar atrás de um overlay, vai direto ao outro lado)
+const passinho=(c,x,p)=>{const v=x<c.s.x?-1:1,n=c.s.x+v*p,t=tampados(c.s.h,-tam*.2).find(t=>n>t[0]&&n<t[1]);return !t||x>t[0]&&x<t[1]?n:v>0?t[1]:t[0]};
 async function aoChao(c){if(c.s.y<H()-34&&!c.d.voa)await c.vai(c.s.x,chaoY(),Math.max(200,Math.sqrt(H()-c.s.y)*26),'cubic-bezier(.5,0,1,.6)'),await c.t('eu','sy1|sy.8,sx1.15|sy1.05|sy1',260)}
 const E={
  async monte(c){const x=xLivre(c),y=chaoY();c.poe(x,y+tam*1.1);const k=c.obj('monteneve',tam*1.2,x,y,{frente:true});await k.mexe('sy0|sy1',400);await k.mexe('r0|r-2|r2|r0',420);await c.vai(x,y,600,'cubic-bezier(.2,1.4,.5,1)');c.fx('bola','#fff',12,{y:30,d:60,g:40});await c.t('eu','x0|x-4|x4|x0',160,{rep:3});await k.mexe('sy1|sy0',500)},
@@ -1368,7 +1378,7 @@ Object.assign(ELENCO,{
   r:[async c=>{neveFx(c,20,{y:60});c.f('cab','y0|y-18|y0',500);await c.t('corpo','x0|x-5|x5|x0',200,{rep:3});c.fala('Brrr! Que mão quente!')},async c=>{c.fala('Abraço gelado?');c.f('be','r0|r50|r50|r0',1300);await c.t('bd','r0|r-50|r-50|r0',1300)}],
   g:async(c,g)=>{c.fala('Fico de vigia. Eu não durmo.');await c.t('bd','r0|r-40|r-40|r0',1200)},falas:{ocio:['Zero grau, que delícia.','Ar-condicionado no 5, por favor.'],solta:['Vou virar avalanche!'],doce:['Só se for sorvete.']}},
  nozes:{nome:'Quebra-nozes',t:'natal',bom:1,de:'Alemanha',lenda:'O soldadinho de madeira que ganha vida à meia-noite e enfrenta o Rei dos Ratos.',alt:1.02,
-  e:[async c=>{doLado(c);c.fala('Um, dois! Um, dois!');const x=xLivre(c);while(Math.abs(c.s.x-x)>ritmo()*.6){await c.anda(c.s.x+c.s.dir*ritmo()*.55,1.2);await c.esp(90)}await c.t('bd','r0|r-150|r-150|r0',900)}],
+  e:[async c=>{doLado(c);c.fala('Um, dois! Um, dois!');const x=xLivre(c);while(Math.abs(c.s.x-x)>ritmo()*.6){await c.anda(passinho(c,x,ritmo()*.55),1.2);await c.esp(90)}await c.t('bd','r0|r-150|r-150|r0',900)}],
   s:[async c=>{await aoChao(c);c.fala('Meia-volta, volver!');c.vira(-c.s.dir);await c.esp(500);await c.anda(c.s.dir<0?-tam:W()+tam,1.3);c.some()}],
   o:[async c=>{const n=c.obj('noz',tam*.18,c.s.x+c.s.dir*tam*.1,c.s.y-c.s.h*.52,{frente:true});await c.t('boca','y0|y7|y7',500);await c.t('boca','y7|y0',90);n.tira(60);c.fx('bola','#a1764a',10,{x:6,y:54,g:50});c.fala('Crac! Próxima.')},async c=>{const r=atores.find(a=>a.id==='ratorei'&&livreSocial(a));c.fala(r?'Rei dos Ratos! Em guarda!':'Em guarda!');if(r){await c.anda(r.s.x-(r.s.x>c.s.x?1:-1)*tam*.9,2);interromper(r,async k=>{k.olha(c.s.x);for(let i=0;i<4;i++){k.fx('estrela','#fff59d',2,{x:36,y:56});await k.t('bd','r0|r-46|r10',330)}k.fala('Eu volto com sete cabeças!');await S.foge(k)})}for(let i=0;i<4;i++)await c.t('bd','r-60|r-110|r-60',330)}],
   r:[async c=>{for(let i=0;i<4;i++)await c.t('boca','y0|y7|y0',220);c.fala('Tec, tec, tec, tec!')},async c=>{c.fala('Descansar!');await c.t('eu','r0|r5|r-5|r0',800)}],
@@ -1504,7 +1514,7 @@ Object.assign(ELENCO,{
   g:async(c,g)=>{c.fala('Luz! Queima! Hihihi!');await c.t('eu','x0|x-4|x4|x0',100,{rep:6});await ELENCO.kalli.s[0](c)},falas:{ocio:['Quase derrubei o mundo ano passado.','A árvore sarou de novo. Que raiva.'],bagunca:['Bagunça das profundezas!','Vou serrar este aqui!'],solta:['Pra cima não! Pra baixo!'],doce:['Melado! Gruda na serra!']},
   dias:[{de:1225,ate:106,falas:['Doze noites de bagunça!'],o:[async c=>ELENCO.kalli.o[2](c)]}]},
  palhaco:{nome:'Palhaço da Folia de Reis',t:'natal',bom:1,trav:1,de:'Brasil',lenda:'Mascarado que protege a bandeira e diverte as casas da folia, do Natal ao dia de Reis.',alt:1.08,
-  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#e53935','#43a047'],5,{y:90});c.fala('Ô de casa! A folia chegou!');while(Math.abs(c.s.x-x)>ritmo()*.9){c.olha(x);await c.arco(c.s.x+c.s.dir*ritmo()*.9,c.s.y,tam*.3,360)}c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560)}],
+  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#e53935','#43a047'],5,{y:90});c.fala('Ô de casa! A folia chegou!');while(Math.abs(c.s.x-x)>ritmo()*.9){c.olha(x);await c.arco(passinho(c,x,ritmo()*.9),c.s.y,tam*.3,360)}c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560)}],
   s:[async c=>{await aoChao(c);c.fala('Obrigado pela oferta! Até a próxima casa!');await c.t('corpo','r0|r28|r28|r0',900);await c.anda(c.s.x<W()/2?-tam*1.1:W()+tam*1.1,1.8);c.some()}],
   o:[async c=>{const b=c.obj('bandeira',tam*.55,c.s.x+c.s.dir*tam*.75,c.s.y);await b.mexe('sy0|sy1',300);c.fala('A bandeira ninguém leva!');for(let i=0;i<3;i++)await c.t('bd','r-40|r-110|r-20|r-40',460);await b.mexe('r0|r-5|r5|r0',500)},async c=>{c.fala(sorteia(['Seu dono da casa, bom coração: me vê uma prosa e um pedaço de pão!','Vim de longe, vim a pé: quem me vê sabe quem é!','Pulo alto, caio em pé, só não danço sem café!']),3400);for(let i=0;i<4;i++){c.f('pe','r0|r-50|r0',340);await c.arco(c.s.x+(i%2?-1:1)*tam*.3,c.s.y,tam*.3,420)}}],
   r:[async c=>{c.f('gorro','r0|r-20|r20|r0',400);c.f('eu','r0|r360',600);await c.arco(c.s.x,c.s.y,tam*.9,640);c.fala('Cambalhota de folião!')},async c=>{c.fala('Tira a mão da máscara, que dá azar!');await c.t('bd','r0|r-60|r20|r0',600)}],
@@ -1517,7 +1527,7 @@ Object.assign(ELENCO,{
   r:[async c=>{c.fala('Barriga esfregada, sorte dobrada!');c.fx('estrela','#ffd54f',10,{y:40});await c.t('corpo','s1|s1.08|s1',260,{rep:5})},async c=>{c.f('boca','s1|s1.4|s1',220,{rep:5});c.fala('Ha, ha, ha, ha!');await c.t('eu','y0|y-4|y0',220,{rep:6})}],
   g:async(c,g)=>{c.fala('Você vigia na frente, eu atrás. Ha!');await c.t('leque','r0|r-30|r20|r0',500,{rep:2})},falas:{ocio:['Rir não pesa no saco.','Vejo você. Pelas costas.'],solta:['Ha! Peso de sorte!'],doce:['Cabe na barriga!']}},
  kakamotobi:{nome:'Kakamotobi',t:'natal',bom:1,de:'Gana',lenda:'Os mascarados coloridos do Fancy Dress desfilam pelas ruas do Natal ao dia 1º de janeiro.',alt:1.06,
-  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#ec407a','#7cb342'],8,{y:90,d:90});c.fala('Abram a rua!');while(Math.abs(c.s.x-x)>ritmo()*.8){c.olha(x);c.f('eu','r0|r-10|r10|r0',420);await c.anda(c.s.x+c.s.dir*ritmo()*.75,1.5)}await O.danca(c)}],
+  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#ec407a','#7cb342'],8,{y:90,d:90});c.fala('Abram a rua!');while(Math.abs(c.s.x-x)>ritmo()*.8){c.olha(x);c.f('eu','r0|r-10|r10|r0',420);await c.anda(passinho(c,x,ritmo()*.75),1.5)}await O.danca(c)}],
   s:[async c=>{await aoChao(c);c.fala('O desfile continua!');c.f('eu','r-8|r8|r-8',400,{rep:12});await c.anda(c.s.x<W()/2?-tam*1.1:W()+tam*1.1,1.4);c.some()}],
   o:[async c=>{for(const a of atores)if(a!==c.m&&livreSocial(a)&&Math.abs(a.s.x-c.s.x)<tam*4)interromper(a,async k=>{k.olha(c.s.x);await O.danca(k)});c.fala('Segue o passo!');await O.danca(c)},async c=>{c.f('be','r0|r120|r120|r0',900);c.f('bd','r0|r-120|r-120|r0',900);await c.t('eu','sx1|sx-1|sx1',900);c.fx('estrela',['#fdd835','#1e88e5','#ec407a'],12);c.fala('Quem está por trás da máscara?')}],
   r:[async c=>{c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560);c.fala('Pirueta!')},async c=>{c.fala('Sem espiar!');await c.t('cab','r0|r-16|r16|r0',700)}],
@@ -2913,12 +2923,14 @@ function encena(at, linhas, o = {}) {
     ),
     ord = [...at].sort((a, b) => a.s.x - b.s.x),
     vao = o.vao || tam * 0.72,
-    st = { ok: new Set(), fim: false };
+    st = { ok: new Set(), em: new Map(), fim: false };
   let objs = [];
   at.forEach((m, i) => {
     m.vida += 14000;
     m.social = 1;
     interromper(m, async (c) => {
+      let foi = false;
+      st.em.set(m, c);
       try {
         const lug = ord.indexOf(m),
           x = meio + (lug - (n - 1) / 2) * (n === 2 ? tam * 1.24 : vao * 1.35);
@@ -2928,14 +2940,14 @@ function encena(at, linhas, o = {}) {
         c.olha(lug === (n - 1) / 2 ? meio + 1 : meio);
         st.ok.add(m);
         for (let k = 0; st.ok.size < n && k < 70; k++) {
-          if (at.some((a) => a.fim)) return;
+          if (st.fim || at.some((a) => a.fim)) return;
           await c.esp(110);
         }
         if (st.ok.size < n) return;
         if (i === 0 && o.obj) c.obj(o.obj, tam * (o.larg || 0.8), meio, Math.min(H() - 1, Math.max(...at.map((a) => a.s.y)) + 4), { frente: true });
         for (const [q, txt, ges] of linhas) {
           const f = txt ? 900 + letras(txt) * 52 : 700;
-          if (at.some((a) => a.fim)) return;
+          if (st.fim || at.some((a) => a.fim)) return;
           if (q === i || q === '*') {
             if (txt && (q !== '*' || i === 0)) c.fala(txt, f);
             const t0 = performance.now();
@@ -2948,8 +2960,13 @@ function encena(at, linhas, o = {}) {
           }
         }
         if (o.fim) await o.fim(c, i, at);
+        foi = true;
       } finally {
         m.social = 0;
+        if (!foi && !st.fim) {
+          st.fim = true;
+          for (const [a, k] of st.em) if (a !== m && !a.fim && a._t.n === k._tk) interromper(a, O.olha);
+        }
       }
     });
   });
@@ -4281,21 +4298,38 @@ function chamar(id) {
   if (j) {
     j.saindo = 0;
     j.chamado = performance.now();
-    interromper(j, async (c) => { c.fala('Tô aqui!', 1200); await O.acena(c); });
+    const acena = async (c) => { c.fala('Tô aqui!', 1200); await O.acena(c); };
+    if (naLive() && j.ocup === 1) j.fila.push(acena); // está com um overlay nas mãos: termina, e aí acena
+    else interromper(j, acena);
     return j;
   }
   if (id !== 'guarda' && !noTema(id)) return null;
   expulsoAte = 0;
   if (limite() < 1) return null; // com 0, ninguém vem
-  const vem = () => {
-    if (id === 'guarda') return ronda(true);
-    const m = nascer(id);
-    if (m) m.chamado = performance.now();
-    return m;
-  };
-  if (vagas() > 0) return vem();
-  abreVaga(1, limite, true).then((ok) => { if (ok && !emCena(id)) vem(); }).catch((e) => errou('chamar', e)); // cena cheia: um sai, este entra
+  if (vagas() > 0 && !chamados.length) return vem(id);
+  chamados = [...chamados.filter((x) => x !== id), id].slice(-limite()); // cena cheia: um sai, este entra (mais chamados do que lugares: valem os últimos)
+  atender();
   return true;
+}
+let chamados = [], atendendo = false; // quem a pessoa chamou e ainda espera um lugar
+function vem(id) {
+  if (id === 'guarda') return ronda(true);
+  const m = nascer(id);
+  if (m) m.chamado = performance.now();
+  return m;
+}
+async function atender() {
+  if (atendendo) return;
+  atendendo = true;
+  try {
+    while (chamados.length) {
+      const n = Math.min(chamados.length, limite());
+      if (n > 0 && (await abreVaga(n, limite, true))) { for (const id of chamados.splice(0, Math.max(1, vagas()))) if (!emCena(id)) vem(id); }
+      else if (n <= limite()) break; // não deu (o número baixou no meio da espera? Tenta com ele)
+    }
+  } catch (e) { errou('chamar', e); }
+  chamados = [];
+  atendendo = false;
 }
 // quem entra agora: quem não apareceu há mais tempo, com mais chance para o dono do dia e para a turma de quem já está
 function proximoDaFila(q) {
@@ -5660,7 +5694,7 @@ const API = {
   _: {
     get atores() { return atores; }, get conf() { return conf; }, get REU() { return REU; }, get tam() { return tam; }, get TEMA() { return TEMA; }, get falas() { return [FALAS, falasProntas]; },
     ELENCO, ARTE, OBJ, BAG, ROUBO, VEM, LEVA, SAUDE, B, O, S, E, V, Rz, PEDE, NOEL, DIZ_AJUDA, LADRAO, GRUPOS, DE_SI, MOTIVO, NOME_G, FELIZ,
-    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, teto, vagas, naCena, enxugar, abreVaga, quemPode, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, aVista, tampados, planoDe, movimento,
+    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, teto, vagas, naCena, enxugar, abreVaga, quemPode, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, encena, aVista, tampados, planoDe, movimento,
     ensaiar(x) { ENSAIO = x; }, apressar() { proximo = proxRonda = proxReu = proxBrinca = proxPede = proxRoda = proxBag = proxRoubo = 0; },
   },
 };
