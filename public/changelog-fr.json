@@ -5,7 +5,7 @@
       "🎅 Le voyage du Père Noël peut maintenant passer dans le live : la carte, le dernier et le prochain arrêt, les villes suivantes, les prochaines de votre pays, les cadeaux livrés et l’heure à laquelle il se termine. Avec le thème de Noël, cliquez sur le 🎅 en haut du panneau, puis sur « Afficher à l’écran » ; le même bouton le retire.",
       "🧩 C’est un widget comme les autres : dans 🎨 Thèmes → 🧩 Personnaliser les widgets de l’écran, choisissez « 🎅 Où est le Père Noël ? » pour changer la taille, la place, les couleurs, les animations et le temps à l’écran, et pour activer ou désactiver chaque information. Il est aussi dans 🖱️ Organiser l’écran, sur l’écran vertical et dans le 🕹️ Contrôle externe.",
       "🌍 Vous choisissez le pays des prochaines villes (par défaut, celui de votre fuseau horaire) et combien s’affichent. Les heures sont celles du fuseau choisi dans 🕐 Horloge, et il est indiqué sous la carte. Le trajet est estimé : il passe dans chaque ville vers minuit, heure locale.",
-      "🧹 Dans 🧩 Personnaliser les widgets de l’écran, l’🕐 Horloge n’affiche plus deux champs qui ne servaient à rien pour elle. Et le bouton 🌤️ Météo du panneau change de langue en même temps que le reste."
+      "🧹 Dans 🧩 Personnaliser les widgets de l’écran, l’🕐 Horloge n’affiche plus deux champs qui ne servaient à rien pour elle. Et le bouton 🌤️ Météo du panneau change de langue en même temps que le reste. Et les personnages les plus petits ne restent plus cachés derrière un overlay."
     ]
   },
   "0.193.1": {
