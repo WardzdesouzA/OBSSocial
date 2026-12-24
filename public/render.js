@@ -1846,9 +1846,11 @@ function aplicarTema(tema) {
     for (const [chave, cssVar, campo, cssPct] of [['corPainel', '--panel', 'painelOpacidade', '--tema-painel-opacidade'], ['corPainel2', '--panel2', 'cartaoOpacidade', '--tema-cartao-opacidade']]) {
       const pct = num(t[campo], 20, 100, 100);
       raiz.style.setProperty(cssPct, String(pct / 100));
-      if (pct >= 100) continue; // a cor sólida já foi posta (ou tirada) acima
       const base = typeof t[chave] === 'string' && /^#[0-9a-f]{6}$/i.test(t[chave]) ? t[chave] : (getComputedStyle(raiz).getPropertyValue(cssVar).trim() || '');
       const m = /^#([0-9a-f]{6})$/i.exec(base);
+      // v0.193: a mesma cor sem transparência — o que abre por cima dos comentários (menus, cartões das ferramentas) usa esta
+      if (m) raiz.style.setProperty(cssVar + '-firme', base); else raiz.style.removeProperty(cssVar + '-firme');
+      if (pct >= 100) continue; // a cor sólida já foi posta (ou tirada) acima
       if (!m) continue;
       const n = parseInt(m[1], 16);
       raiz.style.setProperty(cssVar, `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${pct / 100})`);
@@ -1856,7 +1858,10 @@ function aplicarTema(tema) {
     // v0.168.2: as colunas do painel (Unificado, YouTube, Twitch…) pintam o
     // fundo da página (--bg) por cima da animação — elas seguem a opacidade
     // dos painéis por --bg-painel (sem o ajuste, a variável nem existe)
-    const pctCol = num(t.painelOpacidade, 20, 100, 100);
+    // 🏞️ v0.193: ou têm a opacidade só delas (colunasOpacidade, de 0 a 100): o
+    // cenário aparece entre os comentários sem deixar as barras transparentes
+    const propria = t.colunasOpacidade !== undefined && t.colunasOpacidade !== null && t.colunasOpacidade !== '' && Number.isFinite(Number(t.colunasOpacidade));
+    const pctCol = propria ? num(t.colunasOpacidade, 0, 100, 100) : num(t.painelOpacidade, 20, 100, 100);
     if (pctCol >= 100) raiz.style.removeProperty('--bg-painel');
     else {
       const base = typeof t.corFundo === 'string' && /^#[0-9a-f]{6}$/i.test(t.corFundo) ? t.corFundo : (getComputedStyle(raiz).getPropertyValue('--bg').trim() || '');
@@ -1886,7 +1891,75 @@ function aplicarTema(tema) {
     camada.remove();
   }
   garantirCssTema();
+  acertarTextoDoDestaque();
+  aplicarDesenhoDoTema(t);
   aplicarAnimacaoDoTema(t);
+}
+
+// ✍️ v0.193: a letra em cima da cor de destaque — branca, ou escura quando o destaque é claro demais para o branco
+// (amarelo, verde-limão, ciano): o contraste do branco abaixo de 2,5 deixava o texto dos botões ilegível
+function acertarTextoDoDestaque() {
+  const raiz = document.documentElement;
+  const m = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(raiz).getPropertyValue('--accent').trim());
+  if (!m) { raiz.style.removeProperty('--accent-txt'); return; }
+  const n = parseInt(m[1], 16);
+  const luz = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
+    .reduce((soma, c, i) => soma + c * [0.2126, 0.7152, 0.0722][i], 0);
+  raiz.style.setProperty('--accent-txt', 1.05 / (luz + 0.05) < 2.5 ? '#14110a' : '#ffffff');
+}
+
+// 🖌️ v0.193: o desenho do tema — a forma dos cartões, dos botões e das barras (temas.css, pela classe «desenho-…» no
+// body), o enfeite debaixo da barra de cima e o pisca-pisca. Só o painel e as configurações carregam o temas.css.
+function aplicarDesenhoDoTema(t) {
+  const b = typeof document !== 'undefined' ? document.body : null;
+  if (!b) return;
+  const op = temaDesenhoOpcoes(t);
+  for (const c of [...b.classList]) if (c.startsWith('desenho-') && c !== 'desenho-' + op.desenho) b.classList.remove(c);
+  if (op.desenho) b.classList.add('desenho-' + op.desenho);
+  b.classList.toggle('com-desenho', !!op.desenho);
+  b.classList.toggle('com-fonte', !!t.fonte);
+  const topo = document.querySelector('header, .cfg-header');
+  if (!topo) return;
+  const qual = op.enfeite && TEMA_ENFEITES[op.desenho] !== undefined ? op.desenho : '';
+  b.classList.toggle('com-enfeite', !!qual);
+  montarEnfeite(topo, qual);
+  const pisca = op.pisca === 'sim' || (op.pisca === 'tema' && op.desenho === 'natal');
+  b.classList.toggle('com-pisca', pisca);
+  montarPisca(topo, pisca, op.piscaVel);
+}
+// As pecinhas andam em passos de 1/15 s, no mesmo compasso (as esperas são múltiplas de 1/15 s): lisas no olho, e a tela
+// não precisa ser composta de novo a 60, 144… quadros por segundo só por causa delas
+function montarEnfeite(topo, qual) {
+  let e = topo.querySelector(':scope > .tema-enfeite');
+  if (!qual) { if (e) e.remove(); return; }
+  if (e && e.dataset.t === qual) return;
+  if (!e) { e = document.createElement('div'); e.className = 'tema-enfeite'; e.setAttribute('aria-hidden', 'true'); e.dataset.noI18n = ''; topo.appendChild(e); }
+  e.dataset.t = qual;
+  const modo = TEMA_ENFEITES[qual];
+  const espera = (passos) => `animation-delay:-${(passos / 15).toFixed(3)}s`;
+  let h = '';
+  if (modo && modo.passo) { // de ponta a ponta: três camadas que balançam desencontradas, uma peça de cada três em cada uma
+    for (let k = 0; k < 3; k++) {
+      const pecas = modo.cores.map((c, i) => (i % 3 === k ? `<path transform='translate(${i * modo.passo})' fill='${c}' d='${modo.forma}'/>` : '')).join('');
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${modo.cores.length * modo.passo}' height='18'>${pecas}</svg>`;
+      h += `<i style="background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(svg)}&quot;);${espera(k * 17)}"></i>`;
+    }
+  } else for (let i = 0; i < (modo || 0); i++) h += `<i style="left:${qual === 'mar' ? '' : ((i + 0.5) * 100 / modo).toFixed(1) + '%'};${espera((i * 20) % 66)}"></i>`;
+  e.innerHTML = h;
+}
+// 🎄 o pisca-pisca: 40 lâmpadas numa faixa debaixo da barra; só a opacidade se mexe, em 24 passos por piscada, todas juntas
+function montarPisca(topo, liga, vel) {
+  let e = topo.querySelector(':scope > .tema-pisca');
+  if (!liga) { if (e) e.remove(); return; }
+  if (!e) {
+    e = document.createElement('div'); e.className = 'tema-pisca'; e.setAttribute('aria-hidden', 'true'); e.dataset.noI18n = '';
+    const cores = ['#ff3b30', '#ffd60a', '#30d158', '#0a84ff', '#ff9f0a', '#bf5af2'];
+    let h = '';
+    for (let i = 0; i < 40; i++) h += `<i style="left:${((i + 0.5) * 2.5).toFixed(2)}%;--c:${cores[i % cores.length]};top:${(Math.sin(i * 0.9) * 2 + 3).toFixed(1)}px;animation-delay:calc(var(--ritmo) * -${(i * 6.1 % 24 | 0) / 24})"></i>`;
+    e.innerHTML = h;
+    topo.appendChild(e);
+  }
+  e.style.setProperty('--ritmo', (2.4 * 100 / Math.max(25, vel)).toFixed(2) + 's');
 }
 
 // 🎬 v0.164: o fundo animado do tema (painel + configurações) — o mesmo
@@ -1894,9 +1967,12 @@ function aplicarTema(tema) {
 // fundo). Sem animação, o canvas nem é criado.
 function aplicarAnimacaoDoTema(t) {
   if (typeof document === 'undefined' || !document.body || typeof criarAnimadorFundo !== 'function') return;
-  const anim = typeof TEMA_ANIMACOES !== 'undefined' && TEMA_ANIMACOES.some((a) => a.id === t.animacao) ? t.animacao : 'nenhuma';
+  const anim = temaAnimacaoOk(t.animacao) ? t.animacao : 'nenhuma';
+  const op = temaAnimOpcoes(t);
+  // 🏞️ v0.193: um cenário escolhido aparece mesmo sem animação nenhuma
+  const soCenario = anim === 'nenhuma' && op.cenario !== 'efeito' && op.cenario !== 'nenhum';
   let canvas = document.getElementById('obs-tema-anim');
-  if (anim === 'nenhuma') {
+  if (anim === 'nenhuma' && !soCenario) {
     // o canvas fica (escondido) — criar e jogar fora a cada troca vazava
     // ouvintes de resize/visibilidade e um bitmap do tamanho da tela
     if (aplicarAnimacaoDoTema.motor) aplicarAnimacaoDoTema.motor.aplicar('nenhuma', 60, {});
@@ -1910,11 +1986,13 @@ function aplicarAnimacaoDoTema(t) {
     document.body.appendChild(canvas);
     aplicarAnimacaoDoTema.motor = null;
   }
-  canvas.hidden = false;
-  if (!aplicarAnimacaoDoTema.motor) aplicarAnimacaoDoTema.motor = criarAnimadorFundo(canvas);
+  canvas.hidden = soCenario;
+  if (!aplicarAnimacaoDoTema.motor) {
+    aplicarAnimacaoDoTema.motor = criarAnimadorFundo(canvas);
+    if (frearAnimacoes.nivel) frearAnimacoes(frearAnimacoes.nivel); // 👮 v0.193: o Guarda já tinha mandado ir devagar
+  }
   const cs = getComputedStyle(document.documentElement);
   const cor = (v, padrao) => { const x = cs.getPropertyValue(v).trim(); return /^#[0-9a-f]{6}$/i.test(x) ? x : padrao; };
-  const op = temaAnimOpcoes(t);
   // 🪟 v0.168: a camada — atrás de tudo (o de sempre) ou por cima de tudo
   // (sem pegar o mouse); a opacidade da camada é do motor (canvas.style.opacity)
   canvas.style.zIndex = op.camada === 'frente' ? '2147483000' : '-1';
@@ -3060,8 +3138,72 @@ const TEMA_ANIM_PADROES = {
   animSol: true,            // o sol listrado no horizonte
   // 🎉 confete
   animFormas: 'mistas',     // mistas | retangulos | circulos | estrelas | fitas
+  // 🏞️ v0.193: o cenário (o que fica parado atrás): 'efeito' = o da própria cena | 'nenhum' | o id de um cenário da lista
+  animCenario: 'efeito',
+  // 🎞️ v0.193: os quadros por segundo: 'leve' (só os que o movimento pede, até 30) | 'auto' (até o máximo da tela) | 'manual'
+  animFluidez: 'leve',
+  animQps: 30,              // 1–1000: só vale no 'manual' (acima do que a tela mostra não muda nada)
 };
 const TEMA_ANIM_CHAVES = Object.keys(TEMA_ANIM_PADROES);
+// 🖌️ v0.193: o desenho da interface — a forma dos cartões, botões, barras e títulos (as regras moram no temas.css). Cada
+// tema novo traz o seu; dá para vestir qualquer desenho com as cores que quiser, ou nenhum
+const TEMA_DESENHOS = [
+  { id: '', nome: '▫️ O de sempre' },
+  { id: 'natal', nome: '🎄 Natal' },
+  { id: 'aurora', nome: '🌌 Aurora' },
+  { id: 'manha', nome: '☀️ Manhã de sol' },
+  { id: 'mar', nome: '🌊 Fundo do mar' },
+  { id: 'radar', nome: '⚡ Sala de radar' },
+  { id: 'reveillon', nome: '🎆 Réveillon' },
+  { id: 'carnaval', nome: '🎭 Carnaval' },
+  { id: 'pascoa', nome: '🐣 Páscoa' },
+  { id: 'junino', nome: '🌽 Festa Junina' },
+  { id: 'criancas', nome: '🎈 Dia das Crianças' },
+  { id: 'bruxas', nome: '🎃 Dia das Bruxas' },
+];
+const TEMA_DESENHO_PADROES = {
+  desenho: '',              // '' | um id de TEMA_DESENHOS
+  enfeite: true,            // o enfeite debaixo da barra (só os desenhos que têm um)
+  pisca: 'tema',            // 'tema' (o desenho de Natal liga) | 'sim' | 'nao'
+  piscaVel: 100,            // 25–300 %
+  colunasOpacidade: '',     // '' = a dos painéis | 0–100: só a das colunas de comentários
+};
+const TEMA_DESENHO_CHAVES = Object.keys(TEMA_DESENHO_PADROES);
+// o enfeite de cada desenho: 0 = parado (só o fundo da faixa); um número = quantas pecinhas se mexem; { passo, forma, cores } =
+// a franja e as bandeirinhas, de ponta a ponta (uma forma a cada «passo» px, as cores em rodízio)
+const TEMA_ENFEITES = {
+  aurora: 14, mar: 2, reveillon: 26, bruxas: 12, manha: 0, radar: 0, pascoa: 0, criancas: 0,
+  carnaval: { passo: 16, forma: 'M0 0h3v15H0zM5 0h3v15H5zM10 0h3v15h-3z', cores: ['#ffd23f', '#22d18b', '#ff4f9a', '#46b8ff', '#ff7a3c', '#b26bff'] },
+  junino: { passo: 19, forma: 'M0 0h14v15l-7-5-7 5z', cores: ['#e53935', '#ffd23f', '#2f74c0', '#3a9a4c', '#fff1cf', '#d81b60'] },
+};
+function temaDesenhoOpcoes(t) {
+  const o = t && typeof t === 'object' ? t : {};
+  const num = (v, min, max, d) => { const n = Number(v); return v !== '' && v !== null && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : d; };
+  const P = TEMA_DESENHO_PADROES;
+  return {
+    desenho: TEMA_DESENHOS.some((d) => d.id === o.desenho) ? o.desenho : '',
+    enfeite: o.enfeite !== false && o.enfeite !== 'false' && o.enfeite !== 0,
+    pisca: ['sim', 'nao'].includes(o.pisca) ? o.pisca : 'tema',
+    piscaVel: num(o.piscaVel, 25, 300, P.piscaVel),
+    colunasOpacidade: num(o.colunasOpacidade, 0, 100, ''),
+  };
+}
+// 🏞️ v0.193: as paisagens que dá para pôr atrás de qualquer efeito (desenhadas uma vez só: não pesam)
+const TEMA_CENARIOS = [
+  { id: 'efeito', nome: '✨ O do efeito' },
+  { id: 'nenhum', nome: '⏹ Nenhum' },
+  { id: 'vila', nome: '🎄 Vila do Natal' },
+  { id: 'manha', nome: '☀️ Manhã de sol' },
+  { id: 'boreal', nome: '🌌 Noite polar' },
+  { id: 'mar', nome: '🌊 Fundo do mar' },
+  { id: 'radar', nome: '⚡ Sala de radar' },
+  { id: 'virada', nome: '🎆 Virada na praia' },
+  { id: 'folia', nome: '🎭 Noite de desfile' },
+  { id: 'jardim', nome: '🐣 Jardim da Páscoa' },
+  { id: 'arraial', nome: '🌽 Arraial' },
+  { id: 'brinquedos', nome: '🎈 Caixa de brinquedos' },
+  { id: 'assombracao', nome: '🎃 Mansão mal-assombrada' },
+];
 // Lê um tema e devolve as opções já dentro dos limites (o motor confia nisto)
 function temaAnimOpcoes(t) {
   const o = t && typeof t === 'object' ? t : {};
@@ -3091,6 +3233,9 @@ function temaAnimOpcoes(t) {
     reflexo: o.animReflexo !== false && o.animReflexo !== 'false' && o.animReflexo !== 0,
     horizonte: num(o.animHorizonte, 20, 70, P.animHorizonte),
     sol: o.animSol !== false && o.animSol !== 'false' && o.animSol !== 0,
+    cenario: TEMA_CENARIOS.some((c) => c.id === o.animCenario) ? o.animCenario : P.animCenario,
+    fluidez: ['leve', 'auto', 'manual'].includes(o.animFluidez) ? o.animFluidez : P.animFluidez,
+    qps: Math.round(num(o.animQps, 1, 1000, P.animQps)),
     formas: ['mistas', 'retangulos', 'circulos', 'estrelas', 'fitas'].includes(o.animFormas) ? o.animFormas : P.animFormas,
   };
 }
@@ -3158,15 +3303,56 @@ const TEMAS_PRONTOS = [
     corFundo: '#0b0f0b', corPainel: '#111a11', corPainel2: '#16241a', corTexto: '#9dff9d',
     corSuave: '#5fa05f', corBorda: '#1f3a24', corDestaque: '#39ff14', fonte: 'Courier New', cantos: 2 } },
   // 🎬 os animados: o fundo se mexe (a animação pode ser trocada ou desligada)
+  // 🏞️ v0.193: os que têm cenário e desenho próprios — as cores, os cantos, a transparência, a cena de fundo, os cartões, os
+  // botões e o enfeite da barra combinam entre si
   { id: 'aurora', nome: '🌌 Aurora', tema: {
-    corFundo: '#070b1a', corPainel: '#0e1530', corPainel2: '#131b3a', corTexto: '#eaf0ff',
-    corSuave: '#8fa0d0', corBorda: '#2b3a70', corDestaque: '#4dd0e1', cantos: 16, animacao: 'aurora', animIntensidade: 70, animFaixas: 5, animBrilho: 70 } },
+    corFundo: '#050a17', corPainel: '#0b1630', corPainel2: '#0f1d3a', corTexto: '#eafcff',
+    corSuave: '#93b3cf', corBorda: '#27507a', corDestaque: '#5df2b6', cantos: 16,
+    animacao: 'boreal', animIntensidade: 75, animFaixas: 4, animBrilho: 75, desenho: 'aurora', painelOpacidade: 74, cartaoOpacidade: 82, colunasOpacidade: 18 } },
   { id: 'estrelas', nome: '✨ Céu estrelado', tema: {
     corFundo: '#05070f', corPainel: '#0c1020', corPainel2: '#12172a', corTexto: '#f0f2ff',
     corSuave: '#8890b0', corBorda: '#2c3350', corDestaque: '#ffd166', cantos: 14, animacao: 'estrelas', animIntensidade: 75, animBrilho: 80, animPontas: 6, animCintilacao: 80, animCadentes: 40, animNebulosa: 50 } },
   { id: 'natal', nome: '🎄 Natal', tema: {
-    corFundo: '#0f2a1a', corPainel: '#163a24', corPainel2: '#1d4a2e', corTexto: '#fff8f0',
-    corSuave: '#9fc7ac', corBorda: '#2f6b43', corDestaque: '#e53935', cantos: 14, animacao: 'neve', animIntensidade: 65, animFlocos: 'cristais', animTamanho: 120, animBrilho: 50 } },
+    corFundo: '#0a1d14', corPainel: '#0f2d1d', corPainel2: '#143825', corTexto: '#fff8ef',
+    corSuave: '#a9ceb6', corBorda: '#2b5f40', corDestaque: '#e5383b', cantos: 16,
+    animacao: 'neve', animCenario: 'vila', animIntensidade: 70, animFlocos: 'cristais', animQuantidade: 120, animTamanho: 120, animBrilho: 55, animVento: 12,
+    desenho: 'natal', painelOpacidade: 86, cartaoOpacidade: 90, colunasOpacidade: 24 } },
+  { id: 'manha', nome: '☀️ Manhã de sol', tema: {
+    corFundo: '#e3f0fb', corPainel: '#ffffff', corPainel2: '#ffffff', corTexto: '#14233a',
+    corSuave: '#51627a', corBorda: '#c9d9ea', corDestaque: '#0b7fb8', cantos: 18,
+    animacao: 'manha', animIntensidade: 65, animVento: 15, desenho: 'manha', painelOpacidade: 86, cartaoOpacidade: 94, colunasOpacidade: 28 } },
+  { id: 'mar', nome: '🌊 Fundo do mar', tema: {
+    corFundo: '#032338', corPainel: '#063450', corPainel2: '#07405f', corTexto: '#e6f9ff',
+    corSuave: '#95c6da', corBorda: '#15688a', corDestaque: '#2fd3ee', cantos: 22,
+    animacao: 'mar', animIntensidade: 70, animBrilho: 65, desenho: 'mar', painelOpacidade: 82, cartaoOpacidade: 84, colunasOpacidade: 18 } },
+  { id: 'radar', nome: '⚡ Sala de radar', tema: {
+    corFundo: '#000000', corPainel: '#000000', corPainel2: '#0a0a0a', corTexto: '#ffffff',
+    corSuave: '#e2e2e2', corBorda: '#ffffff', corDestaque: '#ffe600', cantos: 0,
+    animacao: 'radar', animIntensidade: 60, animBrilho: 50, desenho: 'radar', colunasOpacidade: 40 } },
+  { id: 'reveillon', nome: '🎆 Réveillon', tema: {
+    corFundo: '#04060f', corPainel: '#0a0d1a', corPainel2: '#0f1324', corTexto: '#fff8e6',
+    corSuave: '#cbbf9d', corBorda: '#6b5626', corDestaque: '#f5c542', cantos: 14,
+    animacao: 'virada', animIntensidade: 75, animBrilho: 80, desenho: 'reveillon', painelOpacidade: 80, cartaoOpacidade: 86, colunasOpacidade: 18 } },
+  { id: 'carnaval', nome: '🎭 Carnaval', tema: {
+    corFundo: '#1a0630', corPainel: '#2b0b4a', corPainel2: '#330f57', corTexto: '#fff6fb',
+    corSuave: '#dcb8ee', corBorda: '#7a35a8', corDestaque: '#ffd23f', cantos: 20,
+    animacao: 'folia', animIntensidade: 75, animBrilho: 70, animVento: 8, desenho: 'carnaval', painelOpacidade: 84, cartaoOpacidade: 88, colunasOpacidade: 20 } },
+  { id: 'pascoa', nome: '🐣 Páscoa', tema: {
+    corFundo: '#fdeef3', corPainel: '#fff9f4', corPainel2: '#fffdfa', corTexto: '#4a2f4f',
+    corSuave: '#7d6284', corBorda: '#ecc9dc', corDestaque: '#b03a7c', cantos: 26,
+    animacao: 'jardim', animIntensidade: 65, animVento: 10, desenho: 'pascoa', painelOpacidade: 88, cartaoOpacidade: 93, colunasOpacidade: 28 } },
+  { id: 'junino', nome: '🌽 Festa Junina', tema: {
+    corFundo: '#1a0d14', corPainel: '#3a1710', corPainel2: '#40200f', corTexto: '#fff2dc',
+    corSuave: '#e3bf90', corBorda: '#a3602a', corDestaque: '#ff9a1f', cantos: 10,
+    animacao: 'arraial', animIntensidade: 75, animVento: 12, animBrilho: 70, desenho: 'junino', painelOpacidade: 88, cartaoOpacidade: 90, colunasOpacidade: 22 } },
+  { id: 'criancas', nome: '🎈 Dia das Crianças', tema: {
+    corFundo: '#1b56a8', corPainel: '#123c7c', corPainel2: '#15458c', corTexto: '#ffffff',
+    corSuave: '#cfe3ff', corBorda: '#5f9be8', corDestaque: '#ffd02e', cantos: 24,
+    animacao: 'brinquedos', animIntensidade: 70, animVento: 10, desenho: 'criancas', painelOpacidade: 90, cartaoOpacidade: 91, colunasOpacidade: 24 } },
+  { id: 'bruxas', nome: '🎃 Dia das Bruxas', tema: {
+    corFundo: '#0d0518', corPainel: '#1a0a29', corPainel2: '#1f0e30', corTexto: '#fbf0ff',
+    corSuave: '#c3a9d8', corBorda: '#5a2d80', corDestaque: '#ff7a1a', cantos: 12,
+    animacao: 'assombracao', animIntensidade: 75, animBrilho: 70, animVento: 10, desenho: 'bruxas', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 18 } },
   { id: 'bolhas', nome: '🫧 Bolhas', tema: {
     corFundo: '#062a3a', corPainel: '#0a3a50', corPainel2: '#0f4a66', corTexto: '#e8fbff',
     corSuave: '#86bfd0', corBorda: '#1f6f8f', corDestaque: '#38bdf8', cantos: 20, animacao: 'bolhas', animIntensidade: 65, animReflexo: true, animBrilho: 60 } },
@@ -3177,6 +3363,15 @@ const TEMAS_PRONTOS = [
     corFundo: '#17111f', corPainel: '#221a2e', corPainel2: '#2c2140', corTexto: '#fff4e0',
     corSuave: '#b8a5c9', corBorda: '#4d3a66', corDestaque: '#ffb300', cantos: 16, animacao: 'confete', animIntensidade: 70, animFormas: 'mistas', animBrilho: 60 } },
 ];
+// os grupos da galeria (v0.193): parados, animados, com cenário e comemorações
+const TEMA_GRUPOS = [
+  { id: 'parados', nome: '🎨 Parados' },
+  { id: 'animados', nome: '🎬 Animados' },
+  { id: 'cenarios', nome: '🏞️ Com cenário' },
+  { id: 'festas', nome: '🎉 Comemorações' },
+];
+const temaGrupo = (p) => (['natal', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas'].includes(p.id) ? 'festas'
+  : p.tema.desenho ? 'cenarios' : p.tema.animacao && p.tema.animacao !== 'nenhuma' ? 'animados' : 'parados');
 // As animações de fundo (a mesma lista no card 🎨 Temas e no mini Mesa)
 const TEMA_ANIMACOES = [
   { id: 'nenhuma', nome: '⏹ Nenhuma' },
@@ -3186,8 +3381,368 @@ const TEMA_ANIMACOES = [
   { id: 'bolhas', nome: '🫧 Bolhas' },
   { id: 'grade', nome: '🕹️ Grade retrô' },
   { id: 'confete', nome: '🎉 Confete' },
+  { id: 'fogos', nome: '🎆 Fogos de artifício' },
+  { id: 'bandeirinhas', nome: '🎏 Bandeirinhas' },
+  // 🏞️ v0.193: as cenas, cada uma com o seu cenário
+  { id: 'manha', nome: '☀️ Manhã de sol' },
+  { id: 'boreal', nome: '🌌 Noite polar' },
+  { id: 'mar', nome: '🌊 Fundo do mar' },
+  { id: 'radar', nome: '⚡ Sala de radar' },
+  { id: 'virada', nome: '🎆 Virada na praia' },
+  { id: 'folia', nome: '🎭 Noite de desfile' },
+  { id: 'jardim', nome: '🐣 Jardim da Páscoa' },
+  { id: 'arraial', nome: '🌽 Arraial' },
+  { id: 'brinquedos', nome: '🎈 Caixa de brinquedos' },
+  { id: 'assombracao', nome: '🎃 Mansão mal-assombrada' },
 ];
 const temaAnimacaoOk = (id) => TEMA_ANIMACOES.some((a) => a.id === id);
+
+// ---------------------------------------------------------------------------
+// 📅 v0.193: os temas de temporada — ligada a opção (nasce desligada), o tema da festa entra e sai sozinho na data. Ele fica
+// POR CIMA do tema de todo dia, que nunca é regravado: acabou a festa, volta tudo como estava. Mexer num controle durante a
+// festa ajusta só o tema dela; carregar outro tema à mão pausa a temporada até a festa acabar.
+// Tudo pessoal deste navegador, como o tema: { ligada, hora, fora: [festas que não entram], pausa: id, ajustes: { tema: {…} } }
+const TEMPORADAS = ['carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal', 'reveillon']; // = os ids dos temas
+const TEMPORADA_HORAS = [0, 6, 8, 12];
+function temporadaLimpa(o) {
+  const t = o && typeof o === 'object' ? o : {};
+  const ajustes = {};
+  if (t.ajustes && typeof t.ajustes === 'object') for (const id of TEMPORADAS) if (t.ajustes[id] && typeof t.ajustes[id] === 'object') ajustes[id] = t.ajustes[id];
+  return {
+    ligada: t.ligada === true,
+    hora: TEMPORADA_HORAS.includes(Number(t.hora)) ? Number(t.hora) : 0,
+    fora: Array.isArray(t.fora) ? TEMPORADAS.filter((x) => t.fora.includes(x)) : [],
+    pausa: /^[a-z]{3,12}-\d{4}$/.test(t.pausa) ? t.pausa : '',
+    ajustes,
+  };
+}
+function temporadaLer() { try { return temporadaLimpa(JSON.parse(localStorage.getItem('obsSocialTemporada') || '{}')); } catch { return temporadaLimpa(null); } }
+function temporadaGravar(mudancas) {
+  const nova = temporadaLimpa({ ...temporadaLer(), ...mudancas });
+  try { localStorage.setItem('obsSocialTemporada', JSON.stringify(nova)); } catch {}
+  return nova;
+}
+// o domingo de Páscoa (calendário gregoriano, a conta de Meeus/Jones/Butcher)
+function pascoaDoAno(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return new Date(ano, Math.floor(n / 31) - 1, (n % 31) + 1);
+}
+// as festas de um ano: cada uma entra no primeiro dia e sai no dia seguinte ao último, na hora escolhida
+function temporadasDoAno(ano, hora = 0) {
+  const p = pascoaDoAno(ano);
+  const festa = (chave, m1, d1, m2, d2) => ({ id: chave + '-' + ano, chave, ini: new Date(ano, m1, d1, hora), ultimo: new Date(ano, m2, d2), fim: new Date(ano, m2, d2 + 1, hora) });
+  const pm = p.getMonth(), pd = p.getDate();
+  return [
+    festa('carnaval', pm, pd - 51, pm, pd - 46),   // da sexta à Quarta-feira de Cinzas
+    festa('pascoa', pm, pd - 7, pm, pd + 1),       // do Domingo de Ramos à segunda
+    festa('junino', 5, 1, 5, 30),
+    festa('criancas', 9, 5, 9, 12),
+    festa('bruxas', 9, 24, 9, 31),
+    festa('natal', 11, 1, 11, 26),
+    festa('reveillon', 11, 27, 12, 2),             // 27/12 a 2/1 (o mês 12 é janeiro do ano seguinte)
+  ];
+}
+function temporadaAgora(conf, agora = new Date()) {
+  const c = conf || temporadaLer();
+  for (const ano of [agora.getFullYear() - 1, agora.getFullYear()]) {
+    for (const f of temporadasDoAno(ano, c.hora)) if (agora >= f.ini && agora < f.fim && !c.fora.includes(f.chave)) return f;
+  }
+  return null;
+}
+// a festa que está vestindo o programa agora (ou null): ligada, na data e sem pausa
+function temporadaValendo(conf, agora) {
+  const c = conf || temporadaLer();
+  if (!c.ligada) return null;
+  const f = temporadaAgora(c, agora);
+  return f && f.id !== c.pausa ? f : null;
+}
+// o tema de uma festa por cima do de todo dia (só o que ele não define — a imagem de fundo, os tamanhos — continua o seu),
+// com os ajustes que a pessoa fez nele
+function temaDaFesta(chave, base, conf) {
+  const pronto = TEMAS_PRONTOS.find((p) => p.id === chave);
+  return { ...(base || {}), ...TEMA_ANIM_PADROES, ...TEMA_DESENHO_PADROES, fonte: '', ...pronto.tema, nome: pronto.nome, ...(conf.ajustes[chave] || {}) };
+}
+// o tema que vale agora neste navegador
+function temaValendo(base) {
+  const c = temporadaLer(), f = temporadaValendo(c);
+  return f ? temaDaFesta(f.chave, base, c) : (base || {});
+}
+// a regra em texto («hora|festas que não entram|pausa»; vazia = desligada), para viajar na cópia do tema do mini Mesa
+const temporadaEmTexto = (c) => (c.ligada ? [c.hora, c.fora.join(','), c.pausa].join('|') : '');
+function temporadaDeTexto(texto) {
+  const p = String(texto || '').split('|');
+  return temporadaLimpa(p.length === 3 ? { ligada: true, hora: p[0], fora: p[1].split(','), pausa: p[2] } : null);
+}
+// avisa a página quando a festa começa ou acaba com ela aberta (confere a cada 30 s)
+function aoMudarTemporada(fn) {
+  const qual = () => { const f = temporadaValendo(); return f ? f.id : ''; };
+  let antes = qual();
+  setInterval(() => { const agora = qual(); if (agora !== antes) { antes = agora; fn(); } }, 30000);
+  window.addEventListener('storage', (ev) => { if (ev.key === 'obsSocialTemporada') { antes = qual(); fn(); } });
+}
+// 🖥️ v0.193 — OS OVERLAYS DA LIVE COM A CARA DO TEMA. O tema do painel é de cada navegador; os overlays são da live,
+// iguais para todo mundo, então o desenho deles é um ajuste do servidor (settings.temaOverlays):
+//   desenho '' = nenhum | id de TEMA_DESENHOS · enfeite/movimento = as pecinhas de fora do cartão (neve, bandeirinhas…) e
+//   se elas se mexem · destaque/chat/widgets = quem se veste · temporada = a regra das festas em texto ('' = desligada)
+// A arte mora em temas-overlays.css, que a página só carrega quando há desenho.
+const TEMA_OVERLAYS_PADRAO = { desenho: '', enfeite: true, movimento: true, destaque: true, chat: true, widgets: true, temporada: '' };
+// as cores, os cantos e a fonte de um tema na forma dos ajustes dos overlays (o que o tema não define vem de «d»). O QR só
+// ganha os cantos: o fundo e o código ficam como estão, para continuar escaneável
+function pacoteOverlaysDoTema(tema, d) {
+  d = d || {};
+  const dw = d.widgets || {}, dc = d.chat || {};
+  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : null);
+  const painel = hex(tema.corPainel), texto = hex(tema.corTexto), destaque = hex(tema.corDestaque);
+  const fonte = typeof tema.fonte === 'string' ? tema.fonte : '';
+  const temaVazio = !painel && !texto && !destaque; // o tema padrão
+  const cantos = temaVazio || !Number.isFinite(Number(tema.cantos)) ? null : Number(tema.cantos);
+  const pacote = {
+    bgColor: painel || d.bgColor,
+    textColor: texto || d.textColor,
+    borderRadius: cantos ?? d.borderRadius,
+    fontFamily: fonte || d.fontFamily,
+    accentMode: temaVazio ? d.accentMode : 'custom',
+    accentColor: destaque || d.accentColor,
+    chat: { bgColor: painel || dc.bgColor, textColor: texto || dc.textColor, borderRadius: cantos ?? dc.borderRadius, fontFamily: fonte || dc.fontFamily },
+    widgets: {},
+  };
+  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima']) {
+    const dk = dw[kind] || {};
+    pacote.widgets[kind] = { bgColor: painel || dk.bgColor, textColor: texto || dk.textColor, accentColor: destaque || dk.accentColor, borderRadius: cantos ?? dk.borderRadius };
+  }
+  pacote.widgets.qr = { borderRadius: cantos ?? (dw.qr || {}).borderRadius };
+  return pacote;
+}
+// só as partes que a pessoa deixou vestir
+function pacoteSoDe(pacote, onde) {
+  const { chat, widgets, ...destaque } = pacote;
+  return { ...(onde.destaque ? destaque : {}), ...(onde.chat ? { chat } : {}), ...(onde.widgets ? { widgets } : {}) };
+}
+// 📅 os ajustes com o tema da festa por cima, quando os overlays seguem a temporada. Nada é regravado: acabou a festa, volta
+// tudo como estava
+function festaDosOverlays(s, agora) {
+  const t = s && s.temaOverlays && s.temaOverlays.temporada;
+  return t ? temporadaValendo(temporadaDeTexto(t), agora) : null;
+}
+function overlaysComAFesta(s, agora) {
+  const f = festaDosOverlays(s, agora);
+  if (!f) return s;
+  const o = { ...TEMA_OVERLAYS_PADRAO, ...s.temaOverlays };
+  const { tema } = TEMAS_PRONTOS.find((p) => p.id === f.chave);
+  const p = pacoteSoDe(pacoteOverlaysDoTema(tema, s), o);
+  const widgets = { ...s.widgets };
+  for (const [k, v] of Object.entries(p.widgets || {})) widgets[k] = { ...widgets[k], ...v };
+  return { ...s, ...p, chat: { ...s.chat, ...p.chat }, widgets, temaOverlays: { ...o, desenho: tema.desenho } };
+}
+// as classes que a página (ou a prévia das configurações) põe em volta dos overlays; [] = sem desenho
+function classesDoDesenho(s) {
+  const o = { ...TEMA_OVERLAYS_PADRAO, ...((s || {}).temaOverlays || {}) };
+  if (!o.desenho || !TEMA_DESENHOS.some((d) => d.id === o.desenho)) return [];
+  if (!document.getElementById('obs-overlays-css')) { // antes do CSS próprio da pessoa, que continua mandando
+    const l = document.createElement('link');
+    l.id = 'obs-overlays-css'; l.rel = 'stylesheet'; l.href = '/temas-overlays.css';
+    const dela = document.getElementById('custom-css');
+    if (dela) dela.before(l); else document.head.appendChild(l);
+  }
+  return ['ov-' + o.desenho, ...(o.enfeite ? ['ov-enfeite'] : []), ...(o.enfeite && o.movimento ? ['ov-mexe'] : [])];
+}
+// um cartão se veste quando o lugar dele está ligado e ele tem cartão de verdade: com arte própria ou fundo transparente,
+// quem manda é o visual da pessoa. «cor» é a do fundo: num cartão claro as sombras e os tons pensados para fundo escuro mudam
+function vestirOverlay(el, s, lugar, semCartao, cor) {
+  const o = { ...TEMA_OVERLAYS_PADRAO, ...((s || {}).temaOverlays || {}) };
+  const veste = !!o.desenho && o[lugar] === true && !semCartao;
+  el.classList.toggle('ov-vestido', veste);
+  const [r, g, b] = (/^#[0-9a-f]{6}$/i.test(cor || '') ? cor.slice(1).match(/../g) : ['0', '0', '0']).map((x) => parseInt(x, 16));
+  el.classList.toggle('ov-claro', veste && 0.299 * r + 0.587 * g + 0.114 * b > 150);
+}
+// o nome de quem comenta num cartão claro vestido pelo tema: as cores claras (o verde do Kick, por exemplo) sumiriam
+function corDoNomeNoTema(cor, el) {
+  if (!el || !el.classList.contains('ov-claro') || !/^#[0-9a-f]{6}$/i.test(cor || '')) return cor;
+  const c = cor.slice(1).match(/../g).map((x) => parseInt(x, 16));
+  const luz = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  return luz <= 105 ? cor : '#' + c.map((x) => Math.round(x * 105 / luz).toString(16).padStart(2, '0')).join('');
+}
+// avisa a página da live quando uma festa começa ou acaba com ela aberta (confere a cada 30 s)
+function aoMudarFestaDosOverlays(ajustes, fn) {
+  const qual = () => { const f = festaDosOverlays(ajustes()); return f ? f.id : ''; };
+  let antes = '';
+  setInterval(() => { const agora = qual(); if (agora !== antes) { antes = agora; fn(); } }, 30000);
+  return () => { antes = qual(); }; // os ajustes chegaram e já foram vestidos
+}
+// ---------------------------------------------------------------------------
+// 🎃🎄 v0.193: OS PERSONAGENS DOS TEMAS (Dia das Bruxas e Natal) e o 👮 Guarda da Live. Moram em personagens.js, que a página só
+// carrega quando há alguém para entrar em cena.
+//  • no painel e nas configurações: ligados de fábrica, pessoais deste navegador, como o tema (o ajuste está aqui embaixo);
+//  • na tela de quem assiste: desligados de fábrica, um ajuste da live (settings.personagens, no servidor).
+const PERSONAGENS_LOCAL = 'obsSocialPersonagens';
+const PERSONAGENS_PADRAO = {
+  ligado: true, elenco: 'tema', quantos: 4, tamanho: 100, falas: true, reunioes: true, mexer: false, chao: true, frente: false, nasConfig: true, fora: [],
+  guarda: true, guardaSempre: false, protege: true, ordem: true, conexao: true, microfone: true, som: true, destaque: true, internet: true,
+  destaqueMin: 10, fonteMic: '', viagem: true,
+};
+const PERSONAGENS_LIVE_PADRAO = {
+  ligado: false, elenco: 'tema', quantos: 3, tamanho: 100, falas: true, passear: true, trazer: true, destaque: true, widgets: true, brincar: 'normal',
+  engajar: true, engajarMin: 10, like: true, sino: true, inscrever: true, seguir: true, geral: true, frases: [], fora: [], guarda: true, guardaAvisos: false,
+};
+function personagensLimpo(o) {
+  const t = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, r = {};
+  for (const [k, v] of Object.entries(PERSONAGENS_PADRAO)) r[k] = typeof t[k] === typeof v ? t[k] : v;
+  r.elenco = ['tema', 'bruxas', 'natal'].includes(t.elenco) ? t.elenco : 'tema';
+  r.quantos = Math.max(1, Math.min(45, Math.round(Number(t.quantos)) || PERSONAGENS_PADRAO.quantos));
+  r.tamanho = Math.max(50, Math.min(200, Math.round(Number(t.tamanho)) || 100));
+  r.destaqueMin = Math.max(1, Math.min(120, Math.round(Number(t.destaqueMin)) || PERSONAGENS_PADRAO.destaqueMin));
+  r.fora = Array.isArray(t.fora) ? [...new Set(t.fora.filter((x) => /^[a-z]{2,20}$/.test(x)))].slice(0, 90) : [];
+  return r;
+}
+function personagensLer() { try { return personagensLimpo(JSON.parse(localStorage.getItem(PERSONAGENS_LOCAL) || '{}')); } catch { return personagensLimpo(null); } }
+function personagensGravar(mudancas) {
+  const novo = personagensLimpo({ ...personagensLer(), ...mudancas });
+  try { localStorage.setItem(PERSONAGENS_LOCAL, JSON.stringify(novo)); } catch { /* sem armazenamento: vale até recarregar */ }
+  return novo;
+}
+// quais personagens combinam com um tema ('' = nenhum)
+const elencoDoTema = (t) => { const d = temaDesenhoOpcoes(t || {}).desenho; return d === 'bruxas' || d === 'natal' ? d : ''; };
+let personagensVindo = null;
+function carregarPersonagens() {
+  if (window.OBS_PERSONAGENS) return Promise.resolve(window.OBS_PERSONAGENS);
+  return (personagensVindo = personagensVindo || new Promise((ok) => {
+    const vem = (e, onde) => new Promise((r) => { e.onload = () => r(true); e.onerror = () => { e.remove(); r(false); }; onde(e); });
+    const l = document.createElement('link'), s = document.createElement('script'), dela = document.getElementById('custom-css');
+    l.rel = 'stylesheet'; l.href = '/personagens.css';
+    s.src = '/personagens.js';
+    Promise.all([vem(l, (e) => (dela ? dela.before(e) : document.head.appendChild(e))), vem(s, (e) => document.head.appendChild(e))]).then(([css, js]) => {
+      // sem o estilo eles entrariam no meio da página: melhor não entrar
+      const p = css && js && window.OBS_PERSONAGENS;
+      if (!p) { personagensVindo = null; l.remove(); }
+      ok(p || null);
+    });
+  }));
+}
+// 🎵 a música dos temas de festa: também é deste navegador; o arquivo (tema-musica.js) só vem se a pessoa ligar
+const MUSICA_LOCAL = 'obsSocialMusica';
+const MUSICA_PADRAO = { modo: 'nao', quando: 'tema', volume: 35, soVisivel: false, silencio: false, silencioDe: '22:00', silencioAte: '08:00', fora: [], arquivoNome: '', arquivoEm: 0, pausada: false };
+function musicaLer() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(MUSICA_LOCAL)) || {}; } catch { /* sem localStorage */ }
+  const r = { ...MUSICA_PADRAO };
+  for (const k of Object.keys(r)) if (typeof c[k] === typeof r[k] && Array.isArray(c[k]) === Array.isArray(r[k])) r[k] = c[k];
+  if (!['nao', 'caixinha', 'arquivo'].includes(r.modo)) r.modo = 'nao';
+  r.volume = Math.max(0, Math.min(100, Number(r.volume) || 0));
+  return r;
+}
+function musicaGravar(mud) { try { localStorage.setItem(MUSICA_LOCAL, JSON.stringify({ ...musicaLer(), ...mud })); } catch { /* sem localStorage */ } }
+let musicaVindo = null;
+function carregarMusica() {
+  if (window.OBS_MUSICA) return Promise.resolve(window.OBS_MUSICA);
+  return (musicaVindo = musicaVindo || new Promise((ok) => {
+    const s = document.createElement('script');
+    s.src = '/tema-musica.js';
+    s.onload = () => ok(window.OBS_MUSICA || null);
+    s.onerror = () => { s.remove(); musicaVindo = null; ok(null); };
+    document.head.appendChild(s);
+  }));
+}
+// 🎅 a viagem do Papai Noel (rota, falas e o cartão com o mapa): o arquivo só é pedido de 1 a 26 de dezembro, com o Natal no ar
+const ehTempoDoNoel = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26; };
+let viagemVindo = null;
+function carregarViagem() {
+  if (window.OBS_VIAGEM) return Promise.resolve(window.OBS_VIAGEM);
+  return (viagemVindo = viagemVindo || new Promise((ok) => {
+    const s = document.createElement('script');
+    s.src = '/viagem-noel.js';
+    s.onload = () => ok(window.OBS_VIAGEM || null);
+    s.onerror = () => { s.remove(); viagemVindo = null; ok(null); };
+    document.head.appendChild(s);
+  }));
+}
+// põe em cena o que a configuração pede (a última pedida ganha, mesmo que o arquivo ainda esteja a caminho)
+let personagensPedido = null;
+async function porPersonagens(conf) {
+  personagensPedido = conf;
+  if (!conf.ligado && !window.OBS_PERSONAGENS) return null;
+  const p = await carregarPersonagens();
+  if (!p || personagensPedido !== conf) return p;
+  if (!porPersonagens.ouve && window.OBS_I18N && OBS_I18N.aoMudar) { porPersonagens.ouve = true; OBS_I18N.aoMudar(() => p.idioma(OBS_I18N.atual)); }
+  p.idioma((window.OBS_I18N && OBS_I18N.atual) || 'pt');
+  if (conf.pagina !== 'overlay') p.aoFrear = frearAnimacoes;
+  if (conf.elenco === 'natal' && !p.viagem && ehTempoDoNoel()) carregarViagem().then((v) => { if (v) p.viagem = v.agora; });
+  p.aplicar(conf);
+  return p;
+}
+// 👮 o OBS está perdendo quadros com a live no ar: o fundo animado fica leve (3) ou para (5); 0 = volta ao normal
+function frearAnimacoes(n) {
+  frearAnimacoes.nivel = n;
+  document.body.classList.toggle('tema-freado', n >= 3);
+  const m = aplicarAnimacaoDoTema.motor;
+  if (m) m.limitar(n >= 3 ? { qps: 12, res: 0.6, pausar: n >= 5 } : null);
+}
+// o painel e as configurações. «parado» = a pessoa pediu menos animação (♿)
+function aplicarPersonagens(pagina, tema, parado) {
+  const c = personagensLer(), doTema = c.elenco === 'tema' ? elencoDoTema(tema) : c.elenco;
+  const noPainel = pagina === 'painel', vale = c.ligado && (noPainel || c.nasConfig), avisa = (k) => noPainel && c[k]; // os avisos são só no painel
+  const elenco = vale && doTema ? doTema : c.guarda && c.guardaSempre && noPainel ? 'guarda' : '';
+  guardaVigia.opcoes = { destaqueMin: c.destaqueMin, fonteMic: c.fonteMic };
+  return porPersonagens({
+    pagina, ligado: !!elenco && !parado, elenco, quantos: c.quantos, tamanho: c.tamanho, falas: c.falas, reunioes: c.reunioes, mexer: c.mexer, chao: c.chao,
+    camada: c.frente ? 'frente' : 'atras', fora: c.fora,
+    guarda: { ligado: c.guarda, protege: c.protege, ordem: c.ordem, avisos: { conexao: avisa('conexao'), microfone: avisa('microfone'), som: avisa('som'), destaque: avisa('destaque'), internet: avisa('internet') } },
+  });
+}
+// 👮 o que o Guarda vigia. A página conta o que acontece (conexões, OBS, destaque, som preso); aqui se decide quando vale avisar
+const guardaVigia = (() => {
+  const redes = {}, vez = { mudo: 0, destaque: 0 };
+  let obs = null, noAr = false, mudoDesde = 0, destaqueDesde = 0, som = null, somDesde = 0;
+  const avisa = (tipo, v) => { const p = window.OBS_PERSONAGENS; return !!p && p.aviso(tipo, v); };
+  const v = {
+    opcoes: { destaqueMin: 10, fonteMic: '' },
+    // uma conexão mudou de estado
+    status(id, st) {
+      const estado = (st && st.state) || '', r = redes[id] || (redes[id] = { esta: '', caiu: 0, dito: false, canal: '' });
+      const canal = String((st && st.channel) || ''), deVez = estado === 'error' && !(st && st.insiste); // de vez = não tenta de novo sozinha
+      if (estado === 'connected') {
+        if (r.dito) avisa('voltou', { rede: (PLATFORMS[id] || {}).name || id });
+        Object.assign(r, { esta: estado, caiu: 0, dito: false, canal });
+      } else if (estado === 'disconnected' || !estado) Object.assign(r, { esta: '', caiu: 0, dito: false }); // foi a pessoa que desligou
+      else if (r.esta === 'connected') Object.assign(r, { esta: estado, deVez, caiu: canal && r.canal && canal !== r.canal ? 0 : Date.now() }); // trocar de canal não é queda
+      else r.deVez = deVez;
+    },
+    // o retrato do OBS (a cada 2 s): serve para a proteção e para o microfone
+    obs(o) {
+      const p = window.OBS_PERSONAGENS, s = (o && o.stats) || {}, ar = !!(o && o.conectado && o.transmitindo);
+      if (noAr && o && o.ligado && !o.conectado && obs && obs.conectado) avisa('caiu', { rede: 'OBS' }); // sumiu no meio da live
+      obs = o || null;
+      noAr = ar;
+      if (p) p.saude(ar ? { transmitindo: true, fps: s.fps, render: s.quadrosPerdidosRender, saida: s.quadrosPerdidosSaida, rede: s.quadrosPerdidosRede } : null);
+    },
+    destaque(m) { destaqueDesde = m ? Date.now() : 0; vez.destaque = 0; },
+    set som(fn) { som = fn; },
+    // os microfones que contam: o escolhido, ou os que o OBS tem como microfone dele
+    get mudo() {
+      const f = (obs && obs.fontesAudio) || [], q = v.opcoes.fonteMic ? [v.opcoes.fonteMic] : (obs && obs.microfones) || [];
+      const l = f.filter((x) => q.includes(x.nome));
+      return noAr && l.length > 0 && l.every((x) => x.mudo);
+    },
+    conferir() {
+      const t = Date.now();
+      for (const [id, r] of Object.entries(redes)) if (r.caiu && !r.dito && t - r.caiu > 12000) r.dito = avisa(r.deVez ? 'parou' : 'caiu', { rede: (PLATFORMS[id] || {}).name || id });
+      // microfone mudo: aos 20 s, aos 3 min e aos 10; depois ele entende que é de propósito
+      if (!v.mudo) { mudoDesde = 0; vez.mudo = 0; }
+      else {
+        mudoDesde = mudoDesde || t;
+        if (vez.mudo < 3 && t - mudoDesde > [20000, 180000, 600000][vez.mudo] && avisa('microfone')) vez.mudo++;
+      }
+      const min = destaqueDesde ? Math.floor((t - destaqueDesde) / 60000) : 0, n = Math.floor(min / v.opcoes.destaqueMin);
+      if (n > vez.destaque && avisa('destaque', { min })) vez.destaque = n;
+      // logo que a página abre é normal estar preso: só vale avisar se ficou assim
+      if (!som || !som()) somDesde = 0;
+      else { somDesde = somDesde || t; if (t - somDesde > 60000) avisa('som'); }
+    },
+  };
+  setInterval(() => { if (window.OBS_PERSONAGENS && OBS_PERSONAGENS.ligado()) v.conferir(); }, 3000);
+  return v;
+})();
 // 📱 o mini Mesa: 'tema' = a animação que o tema traz
 const DECK_ANIMACOES = [{ id: 'tema', nome: '✨ A do tema' }, ...TEMA_ANIMACOES];
 // A mesma lista, na forma que o mini Mesa desenha (fundo/barra/tecla...).
@@ -3225,7 +3780,11 @@ function deckResolverTema(conf, ajuste) {
     cantos = t.cantos;
     fonte = t.fonte;
   } else {
-    const o = (conf && conf.temaObs) || {};
+    let o = (conf && conf.temaObs) || {};
+    // 📅 v0.193: a temporada ligada no computador vale aqui também — a data é a deste aparelho; a festa que a pessoa
+    // ajustou lá vem na cópia, já pronta
+    const f = o.temporada ? temporadaValendo(temporadaDeTexto(o.temporada)) : null;
+    if (f) o = (o.festas && o.festas[f.chave]) || temaDaFesta(f.chave, {}, { ajustes: {} });
     nome = o.nome || '';
     cores = {
       fundo: hex(o.corFundo) || '#0d1117', barra: hex(o.corPainel) || '#161b22', tecla: hex(o.corPainel2) || '#1c2330',
@@ -3263,401 +3822,8 @@ function deckResolverTema(conf, ajuste) {
 }
 
 // ---------------------------------------------------------------------------
-// 🎬 v0.164/v0.168: o fundo animado (aurora, estrelas, neve, bolhas, grade,
-// confete) desenhado num <canvas> — o mesmo motor no painel, nas configurações
-// e no mini Mesa. ~30 quadros por segundo, meia resolução nos efeitos pesados,
-// para com a aba escondida e com ♿ «reduzir animações» / prefers-reduced-motion.
-// v0.168: tudo tem opção (velocidade, quantidade, tamanho, brilho, rastro,
-// vento, cores…), as estrelas ganharam o brilho com pontas de difração do
-// James Webb, cintilação, cadentes e nebulosa, e cada efeito ficou mais vivo.
-function criarAnimadorFundo(canvas) {
-  const ctx = canvas.getContext('2d');
-  let efeito = 'nenhuma';
-  let forca = 0.6;
-  let op = temaAnimOpcoes({});
-  let cores = { destaque: '#7c4dff', texto: '#ffffff', fundo: '#14161c', particula: '#ffffff' };
-  let claro = false; // fundo claro: partículas na cor de destaque, aurora escurecendo
-  let itens = [];
-  let extras = { poeira: [], nebulosa: [], cadentes: [], estouros: [] };
-  let rodando = false;
-  let ultimo = 0;
-  let W = 0, H = 0, escala = 1;
-  const reduzido = () => document.body.classList.contains('a11y-sem-animacao')
-    || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const hexRgb = corHexRgb;
-  const rgba = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a))})`; };
-  const rnd = Math.random;
-  // as cores da vez: do tema (destaque + irmãs) ou as três personalizadas
-  function paleta() {
-    if (op.cores === 'personalizadas') return [op.cor1, op.cor2, op.cor3];
-    return [cores.particula, cores.destaque, corGirar(cores.destaque, 40, 0.1, 0.1)];
-  }
-  // ✨ as cores das estrelas: brancas, azuladas, douradas e alaranjadas (como
-  // nas fotos do James Webb), com a cor de destaque do tema entre elas
-  function paletaEstrelas() {
-    if (op.cores === 'personalizadas') return [op.cor1, op.cor1, op.cor2, op.cor3, op.cor1];
-    return ['#ffffff', '#bcd2ff', '#fff3c4', '#ffc98a', claro ? cores.destaque : corGirar(cores.destaque, 0, 0, 0.2)];
-  }
-  // 💡 halos: um sprite por cor (gradiente radial), desenhado escalado — muito
-  // mais barato que shadowBlur a cada quadro
-  const sprites = new Map();
-  function halo(cor) {
-    let s = sprites.get(cor);
-    if (s) return s;
-    s = document.createElement('canvas'); s.width = s.height = 64;
-    const c = s.getContext('2d');
-    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, rgba('#ffffff', 1)); g.addColorStop(0.18, rgba(cor, 0.9)); g.addColorStop(0.45, rgba(cor, 0.25)); g.addColorStop(1, rgba(cor, 0));
-    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-    sprites.set(cor, s);
-    return s;
-  }
-  const desenharHalo = (x, y, r, cor, a) => { if (r < 0.5 || a <= 0) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(halo(cor), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
-  function medirCanvas() {
-    escala = Math.min(1.5, window.devicePixelRatio || 1);
-    // os efeitos pesados desenham em meia resolução: barato na bateria
-    if (efeito === 'aurora') escala = Math.min(escala, 0.5);
-    W = Math.max(1, Math.round(innerWidth * escala));
-    H = Math.max(1, Math.round(innerHeight * escala));
-    canvas.width = W; canvas.height = H;
-    // o canvas é fixo em inset:0 — em % ele acompanha até o 🔍 zoom do painel
-    // (body.style.zoom), em que um tamanho em px cobriria só parte da tela
-    canvas.style.width = '100%'; canvas.style.height = '100%';
-  }
-  const tam = () => op.tamanho / 100;
-  const vel = () => op.velocidade / 100;
-  function semear() {
-    itens = [];
-    extras = { poeira: [], nebulosa: [], cadentes: [], estouros: [] };
-    const n = Math.round((20 + forca * 90) * (op.quantidade / 100));
-    if (efeito === 'estrelas') {
-      for (let i = 0; i < n; i++) itens.push({ x: rnd(), y: rnd(), r: 0.7 + Math.pow(rnd(), 2.2) * 2.6, f: rnd() * 6.28, v: 0.5 + rnd() * 1.6, c: Math.floor(rnd() * 5), fl: 0, dx: (rnd() - 0.5) });
-      for (let i = 0; i < n * 3; i++) extras.poeira.push({ x: rnd(), y: rnd(), r: 0.3 + rnd() * 0.6, f: rnd() * 6.28, v: 0.3 + rnd() * 0.8 });
-      for (let i = 0; i < 3; i++) extras.nebulosa.push({ x: rnd(), y: rnd(), r: 0.25 + rnd() * 0.3, f: rnd() * 6.28, f2: rnd() * 6.28, c: i });
-    }
-    if (efeito === 'neve') for (let i = 0; i < n; i++) { const p = rnd(); itens.push({ x: rnd(), y: rnd(), r: 1 + p * 3.2, v: 0.02 + p * 0.05, s: rnd() * 6.28, rot: rnd() * 6.28, vr: (rnd() - 0.5) * 2, p }); }
-    if (efeito === 'bolhas') for (let i = 0; i < n * 0.5; i++) itens.push({ x: rnd(), y: rnd(), r: 3 + rnd() * 16, v: 0.02 + rnd() * 0.05, s: rnd() * 6.28, w: rnd() * 6.28, c: i % 3 });
-    if (efeito === 'confete') {
-      const formas = op.formas === 'mistas' ? ['ret', 'circ', 'estrela', 'fita'] : [{ retangulos: 'ret', circulos: 'circ', estrelas: 'estrela', fitas: 'fita' }[op.formas]];
-      for (let i = 0; i < n; i++) itens.push({ x: rnd(), y: rnd(), w: 4 + rnd() * 7, h: 2 + rnd() * 5, v: 0.04 + rnd() * 0.08, a: rnd() * 6.28, va: (rnd() - 0.5) * 5, b: rnd() * 6.28, vb: 2 + rnd() * 4, c: i % 5, forma: formas[i % formas.length], brilha: rnd() < 0.25 });
-    }
-    if (efeito === 'aurora') {
-      for (let i = 0; i < op.faixas; i++) itens.push({ f: rnd() * 6.28, f2: rnd() * 6.28, f3: rnd() * 6.28, k: 1.5 + rnd() * 2.5, k2: 3 + rnd() * 4, y: 0.08 + (i / Math.max(1, op.faixas)) * 0.45 + rnd() * 0.08, alt: 0.28 + rnd() * 0.25, c: i % 3 });
-      for (let i = 0; i < 60; i++) extras.poeira.push({ x: rnd(), y: rnd() * 0.7, r: 0.3 + rnd() * 0.7, f: rnd() * 6.28, v: 0.3 + rnd() * 0.8 });
-    }
-    if (efeito === 'grade') for (let i = 0; i < 70; i++) extras.poeira.push({ x: rnd(), y: rnd(), r: 0.3 + rnd() * 0.8, f: rnd() * 6.28, v: 0.3 + rnd() * 0.8 });
-  }
-  const PALETA_CONFETE = ['#ff5c5c', '#ffb300', '#4da3ff', '#43a047', '#ec407a'];
-  function poeira(seg, cor, base, limiteY) {
-    // as estrelinhas de fundo (bem pequenas, piscando devagar)
-    for (const p of extras.poeira) {
-      if (limiteY !== undefined && p.y > limiteY) continue;
-      const a = base * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(seg * p.v * (0.5 + op.cintilacao / 100) + p.f)));
-      ctx.fillStyle = rgba(cor, a);
-      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r * escala * tam(), 0, 6.28); ctx.fill();
-    }
-  }
-  // ✨ uma estrela do James Webb: núcleo, halo e as pontas de difração (6
-  // grandes em hexágono + 2 curtas na horizontal — a assinatura do telescópio)
-  function estrelaWebb(x, y, r, cor, a, brilhoExtra) {
-    const b = op.brilho / 100;
-    desenharHalo(x, y, r * (4 + b * 9) * (1 + brilhoExtra), cor, a * (0.35 + b * 0.5));
-    ctx.fillStyle = rgba('#ffffff', Math.min(1, a));
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill();
-    if (!op.pontas || r < 1.1 * escala) return;
-    const L = r * (6 + b * 16) * (1 + brilhoExtra * 1.6);
-    const desenharPonta = (ang, comp, largura) => {
-      const g = ctx.createLinearGradient(x, y, x + Math.cos(ang) * comp, y + Math.sin(ang) * comp);
-      g.addColorStop(0, rgba('#ffffff', a * 0.9)); g.addColorStop(0.25, rgba(cor, a * 0.55)); g.addColorStop(1, rgba(cor, 0));
-      ctx.strokeStyle = g; ctx.lineWidth = largura;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(ang) * comp, y + Math.sin(ang) * comp); ctx.stroke();
-    };
-    const n = op.pontas;
-    const base = n === 6 ? -Math.PI / 2 : n === 4 ? 0 : -Math.PI / 8;
-    for (let i = 0; i < n; i++) desenharPonta(base + (i * 2 * Math.PI) / n, L, Math.max(0.6, r * 0.35));
-    if (n === 6) { desenharPonta(0, L * 0.45, Math.max(0.5, r * 0.25)); desenharPonta(Math.PI, L * 0.45, Math.max(0.5, r * 0.25)); }
-  }
-  function desenhar(t, dt) {
-    const seg = t / 1000;
-    const v = vel();
-    // rastro: em vez de limpar, apaga só um pouco do quadro anterior
-    if (op.rastro > 0 && efeito !== 'aurora' && efeito !== 'grade') {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = `rgba(0,0,0,${1 - (op.rastro / 100) * 0.92})`;
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'source-over';
-    } else ctx.clearRect(0, 0, W, H);
-    const P = paleta();
-    const vento = (op.vento / 100) * 0.00012 * v;
-    if (efeito === 'aurora') {
-      // 🌌 cortinas de luz ondulando (cada faixa numa cor irmã), com
-      // estrelinhas atrás e um brilho respirando
-      ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
-      poeira(seg, cores.particula, 0.7 * forca, 0.75);
-      const passo = Math.max(2, Math.round(4 * escala));
-      const coresAurora = op.cores === 'personalizadas' ? P : [corGirar(cores.destaque, -40, 0.15, 0.05), cores.destaque, corGirar(cores.destaque, 60, 0.1, 0.1)];
-      itens.forEach((a, i) => {
-        const cor = coresAurora[a.c % coresAurora.length];
-        const alt = a.alt * H * tam() * (0.85 + 0.15 * Math.sin(seg * 0.4 * v + a.f3));
-        const alfa = (0.14 + 0.32 * forca) * (0.6 + op.brilho / 100 * 0.6);
-        for (let x = 0; x <= W; x += passo) {
-          const u = x / W;
-          const onda = Math.sin(u * a.k * 6.28 + seg * 0.35 * v + a.f) * 0.5 + Math.sin(u * a.k2 * 6.28 - seg * 0.6 * v + a.f2) * 0.25;
-          const y0 = (a.y + onda * 0.08) * H;
-          const brilhoCol = 0.55 + 0.45 * Math.sin(u * 9 + seg * 1.3 * v + a.f2 + i);
-          const g = ctx.createLinearGradient(0, y0, 0, y0 + alt);
-          g.addColorStop(0, rgba(cor, 0)); g.addColorStop(0.18, rgba(cor, alfa * brilhoCol)); g.addColorStop(0.5, rgba(cor, alfa * 0.6 * brilhoCol)); g.addColorStop(1, rgba(cor, 0));
-          ctx.fillStyle = g;
-          ctx.fillRect(x, y0, passo, alt);
-        }
-      });
-      ctx.globalCompositeOperation = 'source-over';
-    } else if (efeito === 'estrelas') {
-      ctx.globalCompositeOperation = claro ? 'source-over' : 'lighter';
-      const PE = paletaEstrelas();
-      // nebulosa: nuvens coloridas bem suaves, à deriva
-      if (op.nebulosa > 0) {
-        for (const nb of extras.nebulosa) {
-          const cx = (nb.x + 0.06 * Math.sin(seg * 0.05 * v + nb.f)) * W, cy = (nb.y + 0.05 * Math.cos(seg * 0.04 * v + nb.f2)) * H;
-          const r = nb.r * Math.max(W, H) * tam();
-          const cor = op.cores === 'personalizadas' ? P[nb.c % 3] : [cores.destaque, corGirar(cores.destaque, 120, 0.1, 0), corGirar(cores.destaque, -100, 0.1, 0)][nb.c];
-          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-          g.addColorStop(0, rgba(cor, (op.nebulosa / 100) * (claro ? 0.12 : 0.22) * forca)); g.addColorStop(1, rgba(cor, 0));
-          ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-        }
-      }
-      poeira(seg, claro ? cores.destaque : '#ffffff', (0.25 + forca * 0.5), undefined);
-      const cint = op.cintilacao / 100;
-      for (const s of itens) {
-        // deriva lenta (paralaxe: as maiores andam mais) e a cintilação
-        s.x += s.dx * 0.000004 * dt * v * s.r + vento * 0.2 * dt;
-        if (s.x > 1.02) s.x -= 1.04; if (s.x < -0.02) s.x += 1.04;
-        if (s.fl > 0) s.fl = Math.max(0, s.fl - dt * 0.0012 * v); else if (rnd() < 0.00025 * dt * v * (0.3 + cint)) s.fl = 1;
-        const tw = 0.55 + 0.45 * Math.sin(seg * s.v * (0.4 + cint * 2.6) + s.f);
-        const a = tw * (0.45 + forca * 0.55);
-        estrelaWebb(s.x * W, s.y * H, s.r * escala * tam(), PE[s.c % PE.length], claro ? a * 0.9 : a, s.fl * (0.5 + cint));
-      }
-      // ☄️ estrelas cadentes
-      if (op.cadentes > 0 && rnd() < (op.cadentes / 100) * 0.0008 * dt * v) {
-        const dir = op.vento < -30 ? -1 : 1;
-        extras.cadentes.push({ x: dir > 0 ? rnd() * 0.7 : 0.3 + rnd() * 0.7, y: rnd() * 0.4, vx: dir * (0.00055 + rnd() * 0.0004), vy: 0.00035 + rnd() * 0.0003, vida: 0, c: Math.floor(rnd() * PE.length) });
-      }
-      extras.cadentes = extras.cadentes.filter((m) => m.vida < 1);
-      for (const m of extras.cadentes) {
-        m.x += m.vx * dt * v; m.y += m.vy * dt * v; m.vida += dt * 0.0011 * v;
-        const a = Math.sin(m.vida * Math.PI) * (0.5 + forca * 0.5);
-        const comp = 90 * escala * tam() * (0.8 + op.brilho / 100);
-        const x = m.x * W, y = m.y * H, nx = m.vx / Math.hypot(m.vx, m.vy), ny = m.vy / Math.hypot(m.vx, m.vy);
-        const g = ctx.createLinearGradient(x, y, x - nx * comp, y - ny * comp);
-        g.addColorStop(0, rgba('#ffffff', a)); g.addColorStop(0.3, rgba(PE[m.c], a * 0.6)); g.addColorStop(1, rgba(PE[m.c], 0));
-        ctx.strokeStyle = g; ctx.lineWidth = Math.max(1, 1.6 * escala * tam());
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - nx * comp, y - ny * comp); ctx.stroke();
-        desenharHalo(x, y, 7 * escala * tam(), PE[m.c], a);
-      }
-      ctx.globalCompositeOperation = 'source-over';
-    } else if (efeito === 'neve') {
-      // ❄️ três profundidades (os flocos grandes caem mais rápido e giram),
-      // cristais de seis braços, vento e um halo suave
-      const cor = op.cores === 'personalizadas' ? op.cor1 : cores.particula;
-      for (const f of itens) {
-        f.y += f.v * dt * (0.5 + forca) * 0.06 * v; f.s += dt * 0.001 * v; f.rot += f.vr * dt * 0.0006 * v;
-        f.x += vento * dt * (0.5 + f.p);
-        if (f.y > 1.05) { f.y = -0.05; f.x = rnd(); }
-        if (f.x > 1.03) f.x -= 1.06; if (f.x < -0.03) f.x += 1.06;
-        const x = (f.x + Math.sin(f.s) * 0.02) * W, y = f.y * H;
-        const r = f.r * escala * tam();
-        const a = (0.45 + forca * 0.45) * (0.5 + f.p * 0.5);
-        if (op.brilho > 0) desenharHalo(x, y, r * (1.5 + op.brilho / 100 * 2.5), cor, a * 0.35 * (op.brilho / 100 + 0.2));
-        if (op.flocos === 'cristais' && f.p > 0.45) {
-          ctx.strokeStyle = rgba(cor, a); ctx.lineWidth = Math.max(0.8, r * 0.28);
-          ctx.save(); ctx.translate(x, y); ctx.rotate(f.rot);
-          for (let k = 0; k < 6; k++) {
-            ctx.rotate(Math.PI / 3);
-            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 1.6); ctx.moveTo(0, -r * 0.9); ctx.lineTo(r * 0.45, -r * 1.25); ctx.moveTo(0, -r * 0.9); ctx.lineTo(-r * 0.45, -r * 1.25); ctx.stroke();
-          }
-          ctx.restore();
-        } else {
-          ctx.fillStyle = rgba(cor, a);
-          ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, 6.28); ctx.fill();
-        }
-      }
-    } else if (efeito === 'bolhas') {
-      // 🫧 bolhas com borda iridescente, reflexo de luz, balanço e estouro
-      const [c1, c2, c3] = P;
-      ctx.lineWidth = 1.3 * escala;
-      for (const b of itens) {
-        b.y -= b.v * dt * (0.5 + forca) * 0.05 * v; b.s += dt * 0.0015 * v; b.w += dt * 0.004 * v;
-        b.x += vento * dt;
-        if (b.x > 1.05) b.x -= 1.1; if (b.x < -0.05) b.x += 1.1;
-        if (b.y < -0.08 || (b.y < 0.25 && rnd() < 0.0004 * dt * v)) {
-          if (b.y >= -0.08) extras.estouros.push({ x: b.x, y: b.y, r: b.r, vida: 0, c: b.c });
-          b.y = 1.08; b.x = rnd();
-        }
-        const x = (b.x + Math.sin(b.s) * 0.015) * W, y = b.y * H;
-        const r = b.r * escala * tam();
-        const sx = 1 + 0.06 * Math.sin(b.w), sy = 1 - 0.06 * Math.sin(b.w);
-        ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy);
-        const cor = [c2, c1, c3][b.c % 3];
-        const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-        g.addColorStop(0, rgba(cor, 0.02 + forca * 0.05)); g.addColorStop(0.85, rgba(cor, 0.06 + forca * 0.12)); g.addColorStop(1, rgba(cor, 0.3 + forca * 0.4));
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.28); ctx.fill();
-        if (op.reflexo) {
-          const anel = ctx.createLinearGradient(-r, -r, r, r);
-          anel.addColorStop(0, rgba(c1, 0.55 + forca * 0.35)); anel.addColorStop(0.5, rgba(cor, 0.35 + forca * 0.4)); anel.addColorStop(1, rgba(c3, 0.55 + forca * 0.35));
-          ctx.strokeStyle = anel; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.28); ctx.stroke();
-          ctx.fillStyle = rgba('#ffffff', 0.35 + forca * 0.45);
-          ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.22, r * 0.12, -0.7, 0, 6.28); ctx.fill();
-          if (op.brilho > 0) desenharHalo(0, 0, r * (1.2 + op.brilho / 100), cor, 0.12 * (op.brilho / 100) * forca);
-        } else {
-          ctx.strokeStyle = rgba(cor, 0.3 + forca * 0.5); ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.28); ctx.stroke();
-        }
-        ctx.restore();
-      }
-      extras.estouros = extras.estouros.filter((e) => e.vida < 1);
-      for (const e of extras.estouros) {
-        e.vida += dt * 0.004 * v;
-        const r = e.r * escala * tam() * (1 + e.vida * 0.8);
-        ctx.strokeStyle = rgba([c2, c1, c3][e.c % 3], (1 - e.vida) * 0.7); ctx.lineWidth = 1.5 * escala;
-        ctx.beginPath(); ctx.arc(e.x * W, e.y * H, r, 0, 6.28); ctx.stroke();
-        for (let k = 0; k < 6; k++) { const ang = (k / 6) * 6.28; ctx.beginPath(); ctx.arc(e.x * W + Math.cos(ang) * r * 1.2, e.y * H + Math.sin(ang) * r * 1.2, Math.max(0, 1.2 * escala * (1 - e.vida)), 0, 6.28); ctx.fillStyle = rgba(c1, 1 - e.vida); ctx.fill(); }
-      }
-    } else if (efeito === 'grade') {
-      // 🕹️ sintetizador anos 80: sol listrado no horizonte, grade neon
-      // correndo para a pessoa, estrelas em cima e o brilho do horizonte
-      const horizonte = H * (op.horizonte / 100);
-      const [c1, c2, c3] = op.cores === 'personalizadas' ? P : [cores.destaque, corGirar(cores.destaque, 45, 0.15, 0.1), corGirar(cores.destaque, -50, 0.1, 0.05)];
-      poeira(seg, cores.particula, 0.5 + forca * 0.4, op.horizonte / 100 - 0.02);
-      if (op.sol) {
-        const R = H * 0.22 * tam();
-        const cx = W / 2, cy = horizonte;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(0, 0, W, horizonte); ctx.clip();
-        desenharHalo(cx, cy, R * (1.6 + op.brilho / 100), c2, 0.35 * forca + 0.1);
-        const g = ctx.createLinearGradient(0, cy - R, 0, cy);
-        g.addColorStop(0, rgba(c3, 0.95)); g.addColorStop(1, rgba(c2, 0.95));
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0); ctx.fill();
-        // as listras do sol sobem devagar
-        ctx.globalCompositeOperation = 'destination-out';
-        const desloc = (seg * 0.08 * v) % 1;
-        for (let i = 0; i < 7; i++) {
-          const f = ((i + desloc) / 7);
-          const yy = cy - R * (1 - f * f);
-          const alt = R * 0.035 * (0.4 + f);
-          ctx.fillRect(cx - R, yy, R * 2, alt);
-        }
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.restore();
-      }
-      const brilhoH = ctx.createLinearGradient(0, horizonte - H * 0.08, 0, horizonte + H * 0.12);
-      brilhoH.addColorStop(0, rgba(c1, 0)); brilhoH.addColorStop(0.4, rgba(c1, 0.18 * forca + 0.05)); brilhoH.addColorStop(1, rgba(c1, 0));
-      ctx.fillStyle = brilhoH; ctx.fillRect(0, horizonte - H * 0.08, W, H * 0.2);
-      const chao = ctx.createLinearGradient(0, horizonte, 0, H);
-      chao.addColorStop(0, rgba(c1, 0.03)); chao.addColorStop(1, rgba(c1, 0.14 * forca + 0.04));
-      ctx.fillStyle = chao; ctx.fillRect(0, horizonte, W, H - horizonte);
-      ctx.globalCompositeOperation = claro ? 'source-over' : 'lighter';
-      const passo = (seg * (0.3 + forca * 0.8) * v) % 1;
-      const linha = (x1, y1, x2, y2, a) => {
-        if (op.brilho > 0) { ctx.strokeStyle = rgba(c1, a * 0.35 * (op.brilho / 100)); ctx.lineWidth = 5 * escala; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-        ctx.strokeStyle = rgba(c1, a); ctx.lineWidth = 1.2 * escala; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      };
-      const nLinhas = Math.round(12 * Math.max(0.5, op.quantidade / 100));
-      for (let i = 0; i < nLinhas; i++) {
-        const f = ((i + passo) / nLinhas);
-        const y = horizonte + (H - horizonte) * f * f;
-        linha(0, y, W, y, (0.2 + f * 0.8) * (0.3 + forca * 0.6));
-      }
-      const nCol = Math.round(8 * Math.max(0.5, op.quantidade / 100));
-      for (let i = -nCol; i <= nCol; i++) linha(W / 2 + i * W * 0.04, horizonte, W / 2 + i * W * (0.28 * (8 / nCol)), H, 0.25 + forca * 0.5);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = rgba(cores.particula, 0.3); ctx.lineWidth = 1 * escala;
-      ctx.beginPath(); ctx.moveTo(0, horizonte); ctx.lineTo(W, horizonte); ctx.stroke();
-    } else if (efeito === 'confete') {
-      // 🎉 formas variadas girando em dois eixos, fitas ondulando, brilhinhos
-      const paletaC = op.cores === 'personalizadas' ? [op.cor1, op.cor2, op.cor3, corGirar(op.cor2, 40), corGirar(op.cor3, -40)] : PALETA_CONFETE;
-      for (const c of itens) {
-        c.y += c.v * dt * (0.4 + forca) * 0.05 * v; c.a += c.va * dt * 0.001 * v; c.b += c.vb * dt * 0.001 * v;
-        c.x += vento * dt + Math.sin(c.b) * 0.00004 * dt;
-        if (c.y > 1.06) { c.y = -0.06; c.x = rnd(); }
-        if (c.x > 1.03) c.x -= 1.06; if (c.x < -0.03) c.x += 1.06;
-        const cor = paletaC[c.c % paletaC.length];
-        const x = (c.x + Math.sin(c.a) * 0.01) * W, y = c.y * H;
-        const w = c.w * escala * tam(), h = c.h * escala * tam();
-        const a = 0.6 + forca * 0.4;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(c.a);
-        ctx.scale(Math.max(0.15, Math.abs(Math.cos(c.b))), 1); // o giro no outro eixo
-        ctx.fillStyle = rgba(cor, a);
-        if (c.forma === 'circ') { ctx.beginPath(); ctx.arc(0, 0, w / 2, 0, 6.28); ctx.fill(); }
-        else if (c.forma === 'estrela') {
-          ctx.beginPath();
-          for (let k = 0; k < 10; k++) { const rr = k % 2 ? w * 0.28 : w * 0.6; const ang = (k / 10) * 6.28 - Math.PI / 2; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
-          ctx.closePath(); ctx.fill();
-        } else if (c.forma === 'fita') {
-          ctx.strokeStyle = rgba(cor, a); ctx.lineWidth = Math.max(1, h * 0.6);
-          ctx.beginPath();
-          for (let k = -3; k <= 3; k++) ctx.lineTo(k * w * 0.5, Math.sin(k * 1.3 + c.b) * h * 0.9);
-          ctx.stroke();
-        } else ctx.fillRect(-w / 2, -h / 2, w, h);
-        ctx.restore();
-        if (c.brilha && op.brilho > 0) { ctx.globalCompositeOperation = 'lighter'; desenharHalo(x, y, w * (0.8 + op.brilho / 100), cor, 0.25 * (op.brilho / 100) * (0.5 + 0.5 * Math.sin(c.b * 2))); ctx.globalCompositeOperation = 'source-over'; }
-      }
-    }
-  }
-  let raf = 0; // o quadro pendente — desligar cancela de verdade (sem dois laços ao mesmo tempo)
-  function laco(t) {
-    if (!rodando) return;
-    raf = requestAnimationFrame(laco);
-    // ~30 quadros por segundo bastam (e poupam a bateria)
-    if (t - ultimo < 32) return;
-    const dt = Math.min(100, t - ultimo || 16);
-    ultimo = t;
-    desenhar(t, dt);
-  }
-  function ligar() {
-    if (rodando) return;
-    if (efeito === 'nenhuma' || reduzido() || document.hidden) return;
-    rodando = true;
-    ultimo = 0;
-    raf = requestAnimationFrame(laco);
-  }
-  function desligar() {
-    rodando = false;
-    if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    ctx.clearRect(0, 0, W, H);
-  }
-  function aplicar(novoEfeito, intensidade, novasCores, opcoes) {
-    // o servidor manda «settings» por qualquer ajuste do painel: só um efeito
-    // NOVO (ou uma quantidade/forma nova) re-sorteia as partículas — o resto
-    // muda no que já está na tela (a prévia do slider escala em vez de piscar)
-    const mudou = (novoEfeito || 'nenhuma') !== efeito;
-    efeito = novoEfeito || 'nenhuma';
-    forca = Math.max(0.1, Math.min(1, (Number(intensidade) || 60) / 100));
-    const novaOp = opcoes && opcoes.velocidade !== undefined ? opcoes : temaAnimOpcoes({ ...(opcoes || {}), animIntensidade: intensidade });
-    novaOp.intensidade = Math.round(forca * 100);
-    const resemear = novaOp.quantidade !== op.quantidade || novaOp.formas !== op.formas || novaOp.faixas !== op.faixas;
-    op = novaOp;
-    cores = { ...cores, ...(novasCores || {}) };
-    // 🎨 v0.164: num tema CLARO (Papel, Claro suave) a neve e as estrelas na
-    // cor do texto viravam sujeira preta — nesses, as partículas usam a cor
-    // de destaque e a aurora escurece em vez de clarear
-    {
-      const [r, g, b] = hexRgb(cores.fundo);
-      claro = 0.299 * r + 0.587 * g + 0.114 * b >= 140;
-      cores.particula = claro ? cores.destaque : cores.texto;
-    }
-    if (mudou || resemear || !itens.length) { medirCanvas(); semear(); }
-    canvas.style.opacity = String(op.opacidade / 100);
-    if (efeito === 'nenhuma' || reduzido()) { desligar(); return; }
-    if (mudou) desligar();
-    ligar();
-  }
-  window.addEventListener('resize', () => { if (efeito !== 'nenhuma') { medirCanvas(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) desligar(); else ligar(); });
-  // ♿ o «reduzir movimento» do sistema mudou com a página aberta: obedece na hora
-  try { const mq = matchMedia('(prefers-reduced-motion: reduce)'); if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (reduzido()) desligar(); else ligar(); }); } catch { /* sem matchMedia */ }
-  return { aplicar, ligar, desligar, get efeito() { return efeito; }, get rodando() { return rodando; }, get opcoes() { return op; }, get itens() { return itens.length; } };
-}
+// 🎬 v0.193: o motor do fundo animado (criarAnimadorFundo) mora no temas-motor.js, que só o painel, as configurações e o
+// mini Mesa carregam — os overlays da live não precisam dele.
 
 // ---------------------------------------------------------------------------
 // ♿ Acessibilidade da interface (painel + configurações)

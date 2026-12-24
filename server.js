@@ -803,6 +803,26 @@ const DEFAULT_SETTINGS = {
     animCores: 'tema', animCor1: '#ffffff', animCor2: '#7c3aed', animCor3: '#ffb300',
     animPontas: 6, animCintilacao: 70, animCadentes: 30, animNebulosa: 40, animFaixas: 4,
     animFlocos: 'cristais', animReflexo: true, animHorizonte: 42, animSol: true, animFormas: 'mistas',
+    animCenario: 'efeito', animFluidez: 'leve', animQps: 30, // 🏞️ v0.193
+    // 🖌️ v0.193: o desenho da interface (TEMA_DESENHO_PADROES, no render.js)
+    desenho: '', enfeite: true, pisca: 'tema', piscaVel: 100, colunasOpacidade: '',
+  },
+  // 🖥️ v0.193: o desenho do tema nos overlays da live (TEMA_OVERLAYS_PADRAO, no render.js). O tema é de cada navegador; isto
+  // aqui é da live, igual para todos
+  temaOverlays: { desenho: '', enfeite: true, movimento: true, destaque: true, chat: true, widgets: true, temporada: '' },
+  // 🎃🎄 v0.193: os personagens na tela de quem assiste (no painel, o ajuste é pessoal de cada navegador): trazem e levam os overlays,
+  // brincam com os que ficam e pedem like, sininho e inscrição. Nascem desligados
+  personagens: {
+    ligado: false,
+    elenco: 'tema',        // tema = os do desenho dos overlays (Dia das Bruxas ou Natal) | bruxas | natal = sempre estes
+    quantos: 3, tamanho: 100, falas: true,
+    passear: true,         // andam pela tela entre um serviço e outro
+    trazer: true, destaque: true, widgets: true, // põem e tiram os overlays: o comentário em destaque, os widgets
+    brincar: 'normal',     // com os que ficam na tela: nao | pouco | normal | muito
+    engajar: true, engajarMin: 10, like: true, sino: true, inscrever: true, seguir: true, geral: true,
+    frases: [],            // as da própria pessoa
+    fora: [],              // quem não aparece
+    guarda: true, guardaAvisos: false, // o 👮 Guarda da Live; os avisos técnicos dele, para o público, só se ela quiser
   },
   // Widgets do overlay (cada um totalmente personalizavel)
   widgets: {
@@ -965,14 +985,18 @@ const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
 // do tema do OBS Social com os mesmos campos do tema de verdade.
 // 🎨 v0.164: a lista é a mesma dos temas prontos do OBS Social (render.js);
 // os nomes do mini Mesa da v0.163 que não existem mais migram
-const DECK_TEMAS_IDS = ['padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'claro', 'papel', 'contraste', 'retro8bit', 'aurora', 'estrelas', 'natal', 'bolhas', 'retro', 'festa'];
+const DECK_TEMAS_IDS = ['padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'claro', 'papel', 'contraste', 'retro8bit', 'aurora', 'estrelas', 'natal', 'bolhas', 'retro', 'festa',
+  'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas']; // 🏞️ v0.193
 const DECK_TEMAS_ANTIGOS = { grafite: 'padrao', neon: 'rosa', brasa: 'fogo' };
-const DECK_ANIMACOES_IDS = ['tema', 'nenhuma', 'aurora', 'estrelas', 'neve', 'bolhas', 'grade', 'confete'];
-function sanitizeDeck(bruto) {
-  const d = bruto && typeof bruto === 'object' ? bruto : {};
-  const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
-  const c = d.cores && typeof d.cores === 'object' ? d.cores : {};
-  const obs = d.temaObs && typeof d.temaObs === 'object' ? d.temaObs : {};
+const DECK_CENAS_IDS = ['manha', 'boreal', 'mar', 'radar', 'virada', 'folia', 'jardim', 'arraial', 'brinquedos', 'assombracao']; // 🏞️ v0.193
+const DECK_ANIMACOES_IDS = ['tema', 'nenhuma', 'aurora', 'estrelas', 'neve', 'bolhas', 'grade', 'confete', 'fogos', 'bandeirinhas', ...DECK_CENAS_IDS];
+const OVERLAYS_DESENHOS_IDS = ['aurora', 'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal']; // 🖥️ v0.193 (TEMA_DESENHOS, no render.js)
+const TEMPORADA_TEXTO = /^(0|6|8|12)\|[a-z,]{0,80}\|([a-z]{3,12}-\d{4})?$/; // 📅 v0.193: «hora|festas de fora|pausa»
+const DECK_FESTAS_IDS = ['carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal', 'reveillon']; // 📅 v0.193 (TEMPORADAS, no render.js)
+const deckHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
+// a cópia de um tema do OBS Social: só os campos que o mini Mesa usa
+function temaObsLimpo(obs) {
+  const hex = deckHex;
   const temaObs = {};
   for (const k of ['corFundo', 'corPainel', 'corPainel2', 'corTexto', 'corSuave', 'corBorda', 'corDestaque']) if (hex(obs[k])) temaObs[k] = obs[k];
   if (typeof obs.fonte === 'string' && obs.fonte) temaObs.fonte = obs.fonte.replace(/['"\\<>]/g, '').slice(0, 60);
@@ -996,6 +1020,50 @@ function sanitizeDeck(bruto) {
   if (obs.animReflexo === false) temaObs.animReflexo = false;
   if (obs.animSol === false) temaObs.animSol = false;
   if (['retangulos', 'circulos', 'estrelas', 'fitas'].includes(obs.animFormas)) temaObs.animFormas = obs.animFormas;
+  // 🏞️🎞️ v0.193: o cenário e a fluidez
+  if (['nenhum', 'vila', ...DECK_CENAS_IDS].includes(obs.animCenario)) temaObs.animCenario = obs.animCenario;
+  if (['auto', 'manual'].includes(obs.animFluidez)) temaObs.animFluidez = obs.animFluidez;
+  const qps = Math.round(Number(obs.animQps));
+  if (obs.animQps !== undefined && obs.animQps !== null && qps >= 1) temaObs.animQps = Math.min(1000, qps);
+  return temaObs;
+}
+// 🖥️ v0.193: o desenho dos overlays só aceita o que conhece
+function sanitizeTemaOverlays(bruto) {
+  const o = bruto && typeof bruto === 'object' ? bruto : {};
+  return {
+    desenho: OVERLAYS_DESENHOS_IDS.includes(o.desenho) ? o.desenho : '',
+    ...Object.fromEntries(['enfeite', 'movimento', 'destaque', 'chat', 'widgets'].map((k) => [k, o[k] !== false])),
+    temporada: typeof o.temporada === 'string' && TEMPORADA_TEXTO.test(o.temporada) ? o.temporada : '',
+  };
+}
+// 🎃🎄 v0.193: os personagens na live — chaves conhecidas, números na faixa, frases curtas
+const PERSONAGENS_LIGA = ['ligado', 'falas', 'passear', 'trazer', 'destaque', 'widgets', 'engajar', 'like', 'sino', 'inscrever', 'seguir', 'geral', 'guarda', 'guardaAvisos'];
+function sanitizePersonagens(bruto) {
+  const o = bruto && typeof bruto === 'object' && !Array.isArray(bruto) ? bruto : {}, d = DEFAULT_SETTINGS.personagens;
+  const num = (k, min, max) => (Number.isFinite(Number(o[k])) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, Math.round(Number(o[k])))) : d[k]);
+  const textos = (v, fn, max) => [...new Set((Array.isArray(v) ? v : []).slice(0, max * 2).map((x) => (typeof x === 'string' ? fn(x) : '')).filter(Boolean))].slice(0, max);
+  return {
+    ...Object.fromEntries(PERSONAGENS_LIGA.map((k) => [k, typeof o[k] === 'boolean' ? o[k] : d[k]])),
+    elenco: ['tema', 'bruxas', 'natal'].includes(o.elenco) ? o.elenco : d.elenco,
+    brincar: ['nao', 'pouco', 'normal', 'muito'].includes(o.brincar) ? o.brincar : d.brincar,
+    quantos: num('quantos', 1, 12), tamanho: num('tamanho', 50, 200), engajarMin: num('engajarMin', 1, 120),
+    frases: textos(o.frases, (x) => x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 160), 30),
+    fora: textos(o.fora, (x) => (/^[a-z]{2,20}$/.test(x) ? x : ''), 90),
+  };
+}
+function sanitizeDeck(bruto) {
+  const d = bruto && typeof bruto === 'object' ? bruto : {};
+  const hex = deckHex;
+  const c = d.cores && typeof d.cores === 'object' ? d.cores : {};
+  const obs = d.temaObs && typeof d.temaObs === 'object' ? d.temaObs : {};
+  const temaObs = temaObsLimpo(obs);
+  // 📅 v0.193: a regra da temporada («hora|festas que não entram|pausa») e as festas que a pessoa ajustou
+  if (typeof obs.temporada === 'string' && TEMPORADA_TEXTO.test(obs.temporada)) {
+    temaObs.temporada = obs.temporada;
+    const f = obs.festas && typeof obs.festas === 'object' ? obs.festas : {};
+    const festas = Object.fromEntries(DECK_FESTAS_IDS.filter((id) => f[id] && typeof f[id] === 'object').map((id) => [id, temaObsLimpo(f[id])]));
+    if (Object.keys(festas).length) temaObs.festas = festas;
+  }
   const proprio = DECK_TEMAS_ANTIGOS[d.temaProprio] || d.temaProprio;
   // 🎚️ v0.181: medidores de áudio do OBS nos espaços vazios do mini Mesa —
   // ligado/desligado e quais fontes (vazio = todas as fontes com áudio)
@@ -1086,6 +1154,8 @@ function mergeSettings(base) {
     // conhece fica de fora; o padrão completa o que faltar)
     pedidos: sanitizarPedidosConf(src.pedidos),
     tema: { ...DEFAULT_SETTINGS.tema, ...(src.tema || {}) },
+    temaOverlays: sanitizeTemaOverlays(src.temaOverlays), // 🖥️ v0.193
+    personagens: sanitizePersonagens(src.personagens), // 🎃🎄 v0.193
     relogio: semSonsLegados({ ...DEFAULT_SETTINGS.relogio, ...(src.relogio || {}) }), // 🔊 v0.155: o som migrou
     clima: sanitizeClima(src.clima, DEFAULT_SETTINGS.clima), // 🌤️ v0.167
     taxas: sanitizeTaxas(src.taxas), // 💰 v0.170
@@ -5780,7 +5850,7 @@ const OP_CATEGORY = {
   avisoNew: 'tools', avisoRemove: 'tools', avisoMove: 'tools', avisoLabel: 'tools', // 📢 v0.128
   exemploOverlay: 'tools', // 🧪 v0.99: exemplo de qualquer overlay, do editor
   cronometro: 'tools', timer: 'tools',
-  settings: 'settings', qrStyle: 'settings', winstreakStyle: 'settings', avisoStyle: 'settings',
+  settings: 'settings', personagemTeste: 'settings', qrStyle: 'settings', winstreakStyle: 'settings', avisoStyle: 'settings',
   taxasBuscar: 'settings', // 💰 v0.170: buscar as taxas nos serviços (só lê páginas públicas)
   perfisOverlaySet: 'settings', // 🎭 perfis de overlay mexem no visual = configurações
   deleteMedia: 'media',
@@ -6847,9 +6917,11 @@ if (autoUpdateFirst.unref) autoUpdateFirst.unref();
 if (autoUpdateTimer.unref) autoUpdateTimer.unref();
 
 const lastStatusLog = new Map();
-function setStatus(platform, statusState, detail) {
+function setStatus(platform, statusState, detail, insiste) {
   if (/^(__proto__|constructor|prototype)$/.test(String(platform))) return; // 🔒 v0.177
   state.status[platform] = { ...(state.status[platform] || {}), state: statusState, detail };
+  // 👮 v0.193: erro que vai tentar de novo sozinho (o Guarda diz «caiu») ou de vez («parou»)?
+  if (statusState === 'error' && insiste) state.status[platform].insiste = true; else delete state.status[platform].insiste;
   broadcast({ type: 'status', platform, status: state.status[platform] });
   // Erros de conexao tambem aparecem na janela preta (uma vez por causa),
   // para o usuario poder copiar e colar a mensagem exata.
@@ -9505,7 +9577,7 @@ function connect(platform, channel, options = {}) {
         instance.stop();
       }
       if (statusState === 'connected') confirmarTroca(); // 🔀 v0.179
-      setStatus(platform, statusState, detail);
+      setStatus(platform, statusState, detail, !!(extra && extra.insiste === true));
     },
   };
   // 🔑 v0.70.1: o token digitado da última vez fica guardado (data/) — se o
@@ -11797,6 +11869,7 @@ const obsRt = {
   transicoes: [],       // [{ nome }]
   transicaoAtual: null, transicaoDuracao: null, transicaoFixa: false,
   fontesAudio: [],      // [{ nome, mudo, db }] — só fontes com áudio
+  microfones: [],       // 👮 v0.193: quais delas são os microfones do próprio OBS (Configurações → Áudio)
   itens: [],            // [{ cena, nome, id, ligado }] — visibilidade das fontes
   midias: [],           // [{ nome, estado }] — fontes de mídia (vídeo/VLC)
   filtros: [],          // [{ fonte, nome, ligado }]
@@ -11848,6 +11921,7 @@ function obsResumo() {
     transicaoDuracao: obsRt.transicaoDuracao,
     transicaoFixa: obsRt.transicaoFixa,
     fontesAudio: obsRt.fontesAudio,
+    microfones: obsRt.microfones, // 👮 v0.193
     itens: obsRt.itens,
     midias: obsRt.midias,
     filtros: obsRt.filtros,
@@ -12017,6 +12091,9 @@ async function obsAtualizarTudo() {
   // sozinha faria os botões piscarem de lugar a cada atualização
   const ordem = (a, b) => entradas.indexOf(a.nome) - entradas.indexOf(b.nome);
   obsRt.fontesAudio = audio.sort(ordem);
+  // 👮 v0.193: os microfones que a pessoa escolheu nas configurações de áudio do OBS (o Guarda avisa se ficarem mudos na live)
+  const especiais = obsTem('GetSpecialInputs') ? await obsPedir('GetSpecialInputs') : null;
+  obsRt.microfones = ['mic1', 'mic2', 'mic3', 'mic4'].map((k) => (especiais && typeof especiais[k] === 'string' ? especiais[k] : '')).filter(Boolean);
   obsRt.midias = midias.sort(ordem);
 
   // Fontes dentro de cada cena (a visibilidade do 👁) — o mesmo nome pode
@@ -12546,7 +12623,7 @@ function obsTrataEvento(ev, dados) {
     case 'CurrentSceneCollectionChanging':
       // A coleção vai trocar: o que está na tela deixa de existir agora mesmo
       obsRt.cenas = []; obsRt.itens = []; obsRt.filtros = [];
-      obsRt.fontesAudio = []; obsRt.midias = [];
+      obsRt.fontesAudio = []; obsRt.microfones = []; obsRt.midias = [];
       break;
     case 'CurrentSceneCollectionChanged': case 'SceneCollectionListChanged':
     case 'ProfileListChanged': case 'CurrentProfileChanging':
@@ -12659,7 +12736,7 @@ function desligarObs(motivo) {
   obsRt.recursos = [];
   obsMonitorCache = { em: 0, dados: null, pendente: null }; // 🖥️ v0.159: a última imagem vai junto
   obsRt.cenas = []; obsRt.cenaPrograma = null; obsRt.cenaPreview = null;
-  obsRt.fontesAudio = []; obsRt.transmitindo = false; obsRt.gravando = false; obsRt.estudio = false;
+  obsRt.fontesAudio = []; obsRt.microfones = []; obsRt.transmitindo = false; obsRt.gravando = false; obsRt.estudio = false;
   obsRt.gravandoPausado = false; obsRt.camVirtual = false; obsRt.replay = false;
   obsRt.colecoes = []; obsRt.colecaoAtual = null;
   obsRt.perfis = []; obsRt.perfilAtual = null;
@@ -13920,6 +13997,10 @@ function tratarMensagem(ws, raw) {
       broadcast({ type: 'avatarZoom', avatarZoom: state.avatarZoom });
       break;
     }
+    // 🎃🎄 v0.193: os botões ▶ das configurações: um personagem entra agora na tela de quem assiste, ou pede agora
+    case 'personagemTeste':
+      broadcast({ type: 'personagemTeste', pede: msg.pede === true, id: /^[a-z]{2,20}$/.test(String(msg.id || '')) ? String(msg.id) : '' });
+      break;
     case 'settings': {
       const incoming = (msg.settings && typeof msg.settings === 'object' && !Array.isArray(msg.settings)) ? msg.settings : {};
       let pedidosRegrasNegadas = false; // 🙋 v0.192: quem só assiste mexeu nas regras dos Pedidos
@@ -14022,6 +14103,8 @@ function tratarMensagem(ws, raw) {
             gratis: { ...ag, ...ig, caminhos: { ...obj(ag.caminhos), ...obj(ig.caminhos) } },
           });
         })(),
+        temaOverlays: sanitizeTemaOverlays({ ...state.settings.temaOverlays, ...(incoming.temaOverlays || {}) }), // 🖥️ v0.193
+        personagens: sanitizePersonagens({ ...state.settings.personagens, ...(incoming.personagens || {}) }), // 🎃🎄 v0.193
         taxas: sanitizeTaxas({ ...state.settings.taxas, ...(incoming.taxas || {}) }), // 💰 v0.170
         acessibilidade: { ...state.settings.acessibilidade, ...(incoming.acessibilidade || {}) },
         trilhasTexto: { ...state.settings.trilhasTexto, ...(incoming.trilhasTexto || {}) },

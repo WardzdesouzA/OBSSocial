@@ -101,10 +101,10 @@
     border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
   }
   .modo-btn:hover { border-color: var(--accent); }
-  .modo-btn.ativo { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .modo-btn.ativo { background: var(--accent); border-color: var(--accent); color: var(--accent-txt, #fff); }
   /* 🎵 Mesa de trilhas: o desenho das teclas mora no render.js (é o mesmo
      das configurações); aqui só o botão de ordenar quando está ativo */
-  #pTrilhasOrdenarBtn.ativo-ordenar { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #pTrilhasOrdenarBtn.ativo-ordenar { background: var(--accent); border-color: var(--accent); color: var(--accent-txt, #fff); }
   /* v0.51: soltar uma tecla arrastada em cima do ◀/▶ move ela de página */
   .alvo-pagina { outline: 2px dashed var(--accent); outline-offset: 2px; }
   /* 🎬 OBS: cenas e fontes de áudio */
@@ -222,7 +222,7 @@
   }
   .overlay-url code { color: var(--green); font-size: 12px; }
   button {
-    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    background: var(--accent); color: var(--accent-txt, #fff); border: none; border-radius: 10px;
     padding: 8px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
     font-family: inherit;
   }
@@ -497,7 +497,7 @@
   }
 
   /* ---------- Conteúdo principal ---------- */
-  main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--faixas-altura, 0px); }
+  main { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-bottom: calc(var(--faixas-altura, 0px) + var(--pers-chao, 0px)); } /* 🎃🎄 v0.193: --pers-chao = a faixa em que os personagens andam */
   /* 🧱 v0.192.1: as faixas do programa (versão nova, componentes com versão nova, modo
      espectador) entram POR BAIXO, presas ao pé da janela, e é a lista que encolhe a altura
      delas (--faixas-altura): o cabeçalho, as ferramentas, as abas e os cartões não saem do
@@ -534,7 +534,7 @@
   #feedJumpBtn { position: relative; }
   .mini-badge {
     position: absolute; top: -6px; right: -6px; z-index: 5;
-    background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+    background: var(--accent); color: var(--accent-txt, #fff); font-size: 10px; font-weight: 700;
     border-radius: 9px; padding: 1px 5px; min-width: 17px; text-align: center;
     pointer-events: none;
   }
@@ -554,6 +554,7 @@
      janela estreita o cartão nascia no teto e não esticava para o lado */
   .popover:not(.geo-esticada) { max-width: min(92vw, 560px); max-height: min(80vh, calc(100vh - 120px)); }
   .popover.open { display: block; animation: popOpen 0.15s ease-out; }
+  @media (min-width: 760px) { #noelPop:not(.geo-esticada) { width: 460px; } } /* 🎅 v0.193: o mapa da viagem pede largura */
   @keyframes popOpen { from { opacity: 0; transform: translateY(-6px); } }
   .pop-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
   .pop-title .pop-extra { margin-left: auto; color: var(--yellow); }
@@ -666,7 +667,7 @@
   .audio-player { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 340px;
     background: rgba(127, 127, 127, 0.13); border-radius: 999px; padding: 5px 12px 5px 5px; }
   .ap-play { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; border: none; cursor: pointer;
-    background: var(--accent); color: #fff; font-size: 13px; line-height: 1;
+    background: var(--accent); color: var(--accent-txt, #fff); font-size: 13px; line-height: 1;
     display: flex; align-items: center; justify-content: center; }
   /* v0.140.1: a onda é a parte elástica — com min-width: 60px ela se recusava
      a encolher numa coluna estreita e a conta sobrava para o tempo e o 1×,
@@ -686,7 +687,7 @@
   body.modoSeguranca .ped-de-quem .author, /* 🧾 v0.192.1: e na janela que diz de quem é o pedido */
   body.modoSeguranca .pedido-card .msg-text,
   body.modoSeguranca .pedido-card .ped-trecho { filter: blur(var(--seg-borrao, 16px)); }
-  #segurancaBtn.ativo { background: var(--accent); color: #fff; }
+  #segurancaBtn.ativo { background: var(--accent); color: var(--accent-txt, #fff); }
   /* 🌀 v0.74: figurinha animada do Telegram (Lottie) */
   .chat-item .figurinha-animada { width: 140px; height: 140px; max-width: 100%; }
   .chat-item .figurinha-animada svg { width: 100%; height: 100%; }
@@ -729,7 +730,7 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   .chat-item .actions button.saved-on { color: var(--yellow); opacity: 1; }
-  .badge.queued { background: var(--accent); color: #fff; }
+  .badge.queued { background: var(--accent); color: var(--accent-txt, #fff); }
   .badge.read-mark { background: var(--green); color: #fff; }
   .chat-item.read { opacity: 0.6; }
   .chat-item.read.on-air { opacity: 1; }
@@ -1021,7 +1022,7 @@
     display: flex; align-items: center; gap: 10px;
     padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
   }
-  .ctx-item:hover { background: var(--accent); color: #fff; }
+  .ctx-item:hover { background: var(--accent); color: var(--accent-txt, #fff); }
   .ctx-item.danger:hover { background: #b62324; }
   /* 🙋 a ação do pedido que está em espera (o botão do cartão apagado) fica no menu, no lugar de sempre, apagada */
   .ctx-item[aria-disabled="true"], .ctx-item[aria-disabled="true"]:hover { opacity: 0.45; cursor: progress; background: none; color: inherit; }
@@ -1118,6 +1119,7 @@
   .ped-de-quem-rotulo { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
   .ped-de-quem .ped-topo { font-size: 13px; }
 </style>
+<link rel="stylesheet" href="/temas.css">
 </head>
 <body>
 <header>
@@ -1137,6 +1139,16 @@
   <button id="testBtn" class="icon-btn" title="Enviar comentário de teste">💬</button>
   <!-- 🧪 v0.137: só aparece quando existe comentário de teste no ar -->
   <button id="testLimparBtn" class="icon-btn danger" style="display:none" title="Apagar todos os comentários de teste (e as fichas que eles criaram no sorteio)">🧹</button>
+  <!-- 🎅 v0.193: a viagem do Papai Noel (tema de Natal, de 1 a 26 de dezembro) -->
+  <div class="tool-wrap" id="noelWrap" style="display:none">
+    <button id="noelBtn" class="icon-btn pop-toggle" data-pop="noelPop" style="width:auto;padding:0 10px;font-size:13px" title="A viagem do Papai Noel: clique para abrir o mapa">🎅</button>
+    <div class="popover" id="noelPop">
+      <div class="pop-title">🎅 Onde está o Papai Noel</div>
+      <div id="noelCorpo"></div>
+    </div>
+  </div>
+  <!-- 🎵 v0.193: a música do tema (só aparece com ela ligada nas configurações) -->
+  <button id="musicaBtn" class="icon-btn" style="display:none">🎵</button>
   <span class="telinha-chips" id="telinhaChips"></span>
   <span class="spacer"></span>
   <span class="spacer"></span>
@@ -2069,6 +2081,7 @@
 <script src="/painel-ordem.js"></script>
 <script src="/i18n.js"></script>
 <script src="/render.js"></script>
+<script src="/temas-motor.js"></script>
 <script>
 'use strict';
 
@@ -2300,6 +2313,7 @@ function alturaDasFaixasDoPainel() {
   let altura = 0;
   if (caixa) for (const faixa of caixa.children) altura += faixa.offsetHeight;
   document.body.style.setProperty('--faixas-altura', altura + 'px');
+  if (window.OBS_PERSONAGENS) OBS_PERSONAGENS.pe(altura * (parseFloat(document.body.style.zoom) || 1)); // 🎃🎄 v0.193: o chão deles sobe junto
 }
 function segurarPeDoPainel(caixa) {
   const vez = (faixasEspera = {});
@@ -2491,6 +2505,7 @@ const hub = connectHub((event) => {
       pastaTocandoId = event.pastaTocando || null;
       trilhaTelaPainel = event.trilhaTela || null; // 🖼️🎞️ v0.86
       obsInfo = event.obs || null; // antes do renderTrilhas: as teclas de cena 🎬 dependem dele
+      guardaVigia.obs(obsInfo); // 👮 v0.193
       vmixInfo = event.vmix || null; // 🎛️ v0.122
       aplicarContagensObs(obsInfo && obsInfo.contagens); // ⏳ v0.181
       renderTrilhas();
@@ -2763,6 +2778,7 @@ const hub = connectHub((event) => {
     case 'obs': {
       const ligadoAntes = !!(obsInfo && obsInfo.conectado);
       obsInfo = event.obs || null;
+      guardaVigia.obs(obsInfo); // 👮 v0.193
       aplicarContagensObs(obsInfo && obsInfo.contagens, true); // ⏳ v0.181 (o renderTrilhas vem logo abaixo)
       // 🖥️ v0.159: (re)conectou ou caiu → o monitor tenta de novo do zero
       if (!!(obsInfo && obsInfo.conectado) !== ligadoAntes) { monitorParado.obs = false; monitorEmVoo.obs = 0; }
@@ -3140,6 +3156,7 @@ function updateStatus(platform, status) {
   // desenha o cabeçalho das conexões precisa do aoVivo e do canal, não só
   // da cor da bolinha
   lastStatuses[platform] = status && typeof status === 'object' ? status : { state: status };
+  guardaVigia.status(platform, lastStatuses[platform]); // 👮 v0.193
   pintarAbasDinamicas(); // 💜 v0.174: a aba LivePix segue a conexão
   const chip = connChips.querySelector(`.conn-chip[data-platform="${platform}"] .dot`);
   if (chip) {
@@ -4873,6 +4890,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && revisaoM
 
 // ---------- Comentário em destaque ----------
 function setFeatured(message) {
+  if ((message ? message.id : null) !== featuredId) guardaVigia.destaque(message); // 👮 v0.193: há quanto tempo ele está na tela
   featuredId = message ? message.id : null;
   featuredComMidia = message || null;
   atualizarMidiaTelaCtrl(message);
@@ -8202,11 +8220,59 @@ function applyPanelLayout(panel) {
   }
 }
 
+// 🎃🎄 v0.193: os personagens do tema e o 👮 Guarda da Live (os ajustes são deste navegador: ⚙️ → 🎨 Temas → Personagens)
+function personagensDoPainel(tema) {
+  guardaVigia.som = () => !!document.querySelector('#somBloqueado.mostrar');
+  aplicarPersonagens('painel', tema || temaValendo(temaLocalLer() || settings?.tema), settings?.acessibilidade?.reduzirAnimacoes === true)
+    .then((p) => { if (p) alturaDasFaixasDoPainel(); });
+  viagemDoPainel(tema || temaValendo(temaLocalLer() || settings?.tema));
+  musicaDoPainel(tema || temaValendo(temaLocalLer() || settings?.tema));
+}
+// 🎵 a música do tema: o botão do topo toca e pausa
+const MUSICA_DICAS = {
+  tocando: 'Música do tema tocando (clique para pausar)', pausada: 'Música do tema pausada (clique para tocar)', clique: 'A música do tema começa no primeiro clique na página',
+  outra: 'A música do tema está tocando em outra aba', silencio: 'Música do tema em silêncio agora, como você pediu nas configurações',
+  'sem-arquivo': 'Escolha o arquivo da música em Configurações → 🎨 Temas', erro: 'Este navegador não conseguiu tocar o arquivo da música',
+};
+async function musicaDoPainel(tema) {
+  const c = musicaLer(), b = document.getElementById('musicaBtn'), m = c.modo === 'nao' && !window.OBS_MUSICA ? null : await carregarMusica();
+  if (!m) { b.style.display = 'none'; return; }
+  const pinta = () => {
+    const e = m.estado;
+    b.style.display = e === 'parada' ? 'none' : '';
+    b.classList.toggle('active', e === 'tocando');
+    b.style.opacity = e === 'tocando' ? '' : '0.6';
+    b.title = MUSICA_DICAS[e] || '';
+    b.setAttribute('aria-pressed', String(e === 'tocando'));
+  };
+  m.aoMudar = pinta;
+  m.aplicar(musicaLer(), elencoDoTema(tema));
+  pinta();
+}
+document.getElementById('musicaBtn').onclick = () => {
+  const m = window.OBS_MUSICA;
+  if (!m || (m.estado === 'tocando' && m.desde < 900 && !musicaLer().pausada)) return; // este mesmo clique foi o que soltou o som
+  musicaGravar({ pausada: m.estado === 'tocando' });
+  musicaDoPainel(temaValendo(temaLocalLer() || settings?.tema));
+};
+// 🎅 o botão da viagem do Papai Noel, no topo
+async function viagemDoPainel(tema) {
+  const quer = viagemDoPainel.quer = ehTempoDoNoel() && elencoDoTema(tema) === 'natal' && personagensLer().viagem;
+  const caixa = document.getElementById('noelWrap');
+  if (!quer) { caixa.style.display = 'none'; if (window.OBS_VIAGEM) OBS_VIAGEM.parar(); return; }
+  const v = await carregarViagem();
+  if (!v || !viagemDoPainel.quer) return;
+  caixa.style.display = '';
+  v.montar(document.getElementById('noelBtn'), document.getElementById('noelCorpo'));
+}
+setInterval(() => { if (settings && ehTempoDoNoel() !== !!viagemDoPainel.tempo) { viagemDoPainel.tempo = ehTempoDoNoel(); personagensDoPainel(); } }, 60000); // virou o dia com a página aberta
 function applyPanel() {
   // ♿ os recursos de acessibilidade valem em toda a interface
   if (typeof aplicarAcessibilidade === 'function') aplicarAcessibilidade(settings?.acessibilidade);
   // 🌐 v0.50: o idioma é pessoal (deste navegador) — nada de seguir as settings
-  if (typeof aplicarTema === 'function') aplicarTema(temaLocalLer() || settings?.tema); // 🎨 tema pessoal
+  const tema = temaValendo(temaLocalLer() || settings?.tema); // 🎨 tema pessoal (📅 v0.193: ou o da festa da vez)
+  aplicarTema(tema);
+  personagensDoPainel(tema); // 🎃🎄 v0.193
   if (typeof sincronizarOpcoesTimer === 'function') sincronizarOpcoesTimer();
   const panel = settings?.panel || {};
   applyPanelLayout(panel);
@@ -8228,9 +8294,10 @@ function applyPanel() {
   }
   // A cor de destaque do 🎨 Tema manda; a antiga (accentColor) só vale
   // enquanto o tema não define a dele
-  if (panel.accentColor && !((temaLocalLer() || settings?.tema || {}).corDestaque)) document.documentElement.style.setProperty('--accent', panel.accentColor);
+  if (panel.accentColor && !tema.corDestaque) document.documentElement.style.setProperty('--accent', panel.accentColor);
+  if (typeof acertarTextoDoDestaque === 'function') acertarTextoDoDestaque(); // ✍️ v0.193
   // 🎬 v0.164: a animação de fundo já tinha lido o --accent: reaplica a animação com a cor de destaque de verdade
-  if (panel.accentColor && typeof aplicarAnimacaoDoTema === 'function') aplicarAnimacaoDoTema(temaLocalLer() || settings?.tema || {});
+  if (panel.accentColor && typeof aplicarAnimacaoDoTema === 'function') aplicarAnimacaoDoTema(tema);
   // ✍️ v0.100: a cor do TEXTO dos comentários no painel (vazio = a do tema)
   {
     const cor = /^#[0-9a-f]{6}$/i.test(String(panel.textColor || '')) ? panel.textColor : '';
@@ -8244,7 +8311,9 @@ function applyPanel() {
     applyPanel._temaLocalOuvindo = true;
     window.addEventListener('storage', (e) => {
       if (e.key === 'obsSocialTemaLocal') applyPanel();
+      if (e.key === PERSONAGENS_LOCAL || e.key === MUSICA_LOCAL) personagensDoPainel(); // 🎃🎄 v0.193: mexeram nos personagens ou na música em outra aba
     });
+    aoMudarTemporada(applyPanel); // 📅 v0.193: a festa começou ou acabou com o painel aberto
   }
   fillRaffleForm();
   atualizarMidiaTelaCtrl(featuredComMidia); // 📎 escala/tela cheia acompanham
