@@ -25,6 +25,7 @@ const errou = (onde, e) => {
 const PADRAO = {
   pagina: 'painel', // painel | config | overlay
   ligado: false,
+  parado: false, // a pessoa pediu menos animação (♿): ninguém aparece, mas os avisos do Guarda vêm escritos
   elenco: null, // bruxas | natal | guarda (só ele: para quem quer o Guarda nos outros temas)
   quantos: 4,
   falas: true,
@@ -398,6 +399,7 @@ const PALCO = {
     beira: '.live-col,.list.active',
     cartao: '.live-col,.chat-item',
     peca: 'header h1,.tabs .tab:not(.active),.toolbar .pop-toggle,.live-col-head',
+    texto: '#featuredView,.list.active,.live-col-list', // onde há comentário: ninguém passa na frente
     canto: '#somBloqueado.mostrar', // o que mora no canto de baixo: o Guarda dá o aviso ao lado, não em cima
   },
   config: {
@@ -422,6 +424,18 @@ function overlays(ja) {
 }
 const seletor = (s) => (s ? [...D.querySelectorAll(s)] : []);
 const cartoes = () => (naLive() ? overlays().map((o) => o.q) : seletor(palco().cartao).slice(0, 60).map(caixa)).filter(naTela);
+// onde há comentário escrito agora: um retângulo por lista, do primeiro ao último que se vê
+function textos() {
+  const l = [];
+  for (const e of naLive() ? [] : seletor(palco().texto)) {
+    if (e.querySelector('.live-col-list')) continue; // com as colunas ligadas, cada uma conta por si
+    const q = caixa(e), a = e.firstElementChild, b = e.lastElementChild;
+    if (!a || !naTela(q)) continue;
+    const qa = caixa(a), qb = caixa(b), top = Math.max(q.top, Math.min(qa.top, qb.top)), bottom = Math.min(q.bottom, Math.max(qa.bottom, qb.bottom));
+    if (bottom > top) l.push({ left: q.left, right: q.right, top, bottom });
+  }
+  return l;
+}
 // a página está vazia neste ponto?
 function livre(x, y) {
   if (x < 2 || y < 2 || x > W() - 2 || y > H() - 2) return false;
@@ -439,7 +453,7 @@ function cabeAqui(c) {
 
 let TEMA = 'bruxas';
 const NAT = () => TEMA === 'natal';
-let raiz = null, frente = null, ligado = false, atores = [], tam = 92, relogio = 0, proximo = 0, proxRonda = 0, contaFx = 0;
+let raiz = null, meio = null, frente = null, ligado = false, parado = false, atores = [], tam = 92, relogio = 0, proximo = 0, proxRonda = 0, contaFx = 0;
 let mouse = { x: -999, y: -999, t: 0 }, expulsoAte = 0, ultimos = [], geral = 0;
 let cachePol = { t: -1e9, l: [] };
 function medir() {
@@ -631,7 +645,7 @@ class Ator {
       this.el.classList.remove('a-' + jeito);
     }
   }
-  // o balão: fica onde não tapa nada; sem lugar, espera escondido. o.forca = aviso do Guarda (aparece sempre); o.icone = marca da rede
+  // o balão: fica onde não tapa nada; sem lugar, espera escondido. o.forca = aviso do Guarda (sem lugar livre, passa na frente); o.icone = marca da rede
   fala(txt, ms, o = {}) {
     if ((!conf.falas && !o.forca) || !frente || !txt || !falasProntas) return false;
     // o francês põe espaço antes de ! ? : ;: aqui ele vira um que não quebra a linha
@@ -660,12 +674,17 @@ class Ator {
       const ou = [...frente.querySelectorAll('.pers-fala')].filter((z) => z !== b && z.style.visibility !== 'hidden')
         .flatMap((z) => { const g = z.getBoundingClientRect(), a = z._r; return a ? [g, { left: a[0], top: a[1], right: a[0] + g.width, bottom: a[1] + g.height }] : [g]; });
       let r = null;
-      for (const [x, y, l] of [
+      const lugares = [
         [cx - w / 2, q.top - h - vao, 'b'], [q.right + 4, q.top, 'e'], [q.left - w - 4, q.top, 'd'], [cx - w * 0.15, q.top - h - vao * 0.6, 'b'],
         [cx - w * 0.85, q.top - h - vao * 0.6, 'b'], [cx - w / 2, q.top - h * 2 - 18, 'b'], [cx - w / 2, q.top - h * 3 - 26, 'b'],
-      ]) {
-        const X = Math.max(6, Math.min(W() - w - 6, x)), Y = Math.max(6, Math.min(H() - h - 6, y)), c = { left: X, top: Y, right: X + w, bottom: Y + h };
-        if (!ou.some((z) => bate(c, z)) && (o.forca || cabeAqui(c))) { r = [X, Y, l]; break; }
+      ];
+      if (o.forca) lugares.push([q.left - w - 4, H() - h - 6, 'd'], [q.right + 4, H() - h - 6, 'e']); // no chão, ao lado dele
+      for (const livre_ of o.forca ? [true, false] : [true]) {
+        for (const [x, y, l] of lugares) {
+          const X = Math.max(6, Math.min(W() - w - 6, x)), Y = Math.max(6, Math.min(H() - h - 6, y)), c = { left: X, top: Y, right: X + w, bottom: Y + h };
+          if (!ou.some((z) => bate(c, z)) && (!livre_ || cabeAqui(c))) { r = [X, Y, l]; break; }
+        }
+        if (r) break;
       }
       if (!r && o.forca) r = [Math.max(6, Math.min(W() - w - 6, cx - w / 2)), Math.max(6, q.top - h - vao), 'b'];
       b.style.visibility = r ? 'visible' : 'hidden';
@@ -734,7 +753,7 @@ function limpar(m) {
   m.el.className = 'pers pers-' + m.id;
   for (const o of [...(m._t.objs || [])]) o.tira(250);
   m.el.style.opacity = '';
-  if (!m.preso && frente && m.el.parentNode === frente) raiz.appendChild(m.el);
+  if (!m.preso && raiz && m.el.parentNode !== raiz) raiz.appendChild(m.el);
 }
 // congela o ator onde ele aparece agora (no meio de um passo ou de um pulo)
 function fixar(m) {
@@ -1492,6 +1511,19 @@ function poePeca(e, x, y, r, ms = 300, suave = 'ease-in-out') {
   } else BAG.set(e, { a, pos: [x, y, r], t: performance.now(), q });
   return a.finished.catch(() => {});
 }
+// no painel, quem vai mexer numa peça passa na frente da barra, mas por TRÁS dos comentários: a camada dele tem um buraco em cada lista
+let relRecorte = 0;
+function recortarMeio() {
+  const b = conf.camada === 'frente' ? '' : textos().map((q) => `M${q.left | 0} ${q.top | 0}V${Math.ceil(q.bottom)}H${Math.ceil(q.right)}V${q.top | 0}Z`).join('');
+  const p = b ? `path(evenodd,"M0 0H${W()}V${innerHeight}H0Z${b}")` : '';
+  if (meio._corte !== p) meio.style.clipPath = meio._corte = p;
+}
+function porNoMeio(e) {
+  if (!meio) return;
+  if (e.parentNode !== meio) meio.appendChild(e);
+  recortarMeio();
+  if (!relRecorte) relRecorte = setInterval(() => { if (meio && meio.firstChild) recortarMeio(); else { clearInterval(relRecorte); relRecorte = 0; } }, 120);
+}
 // segurança: nada fica fora do lugar para sempre (o Guarda ou um ajudante arruma antes; se ninguém vier, volta sozinho)
 function zelar() {
   if (ROUBO.size) zelarRoubo();
@@ -1513,12 +1545,8 @@ Object.assign(OBJ, {
   apito: [24, 16, el(9, 9, 7, 6.4, '#ffca28') + re(9, 3, 14, 5, 1.4, '#ffca28') + el(9, 9, 2.4, null, '#6d4c00')],
 });
 const BAG = new Map();
-const videos = () =>
-  naLive()
-    ? []
-    : seletor(palco().longe)
-        .map(caixa)
-        .filter((q) => q.width > 60 && naTela(q));
+// ninguém precisa desviar: a camada de quem está mexendo já é recortada onde há comentário (recortarMeio). A PEÇA é que não pode parar em cima de um (textos)
+const videos = () => [];
 const emVideo = (q, vs) => vs.some((v) => bate(q, v));
 const anda_q = (q, dx, dy) => ({ left: q.left + dx, right: q.right + dx, top: q.top + dy, bottom: q.bottom + dy });
 // quem corta o que sai dele (overflow): a peça não pode passar da borda
@@ -1535,7 +1563,7 @@ function limites(e) {
 }
 function cabe(e, q, pts) {
   const l = limites(e),
-    vs = videos();
+    vs = textos();
   let [ax, ay] = [0, 0];
   for (const [x, y] of pts) {
     for (let i = 1; i <= 8; i++) {
@@ -1568,7 +1596,7 @@ function devolveTudo(ms = 0) {
 }
 // na live eles ficam sempre atrás dos overlays (texto nenhum é tapado)
 const naFrente = (c) => {
-  if (!naLive() && c.el.parentNode !== frente) frente.appendChild(c.el);
+  if (!naLive()) porNoMeio(c.el);
 };
 const daPeca = (e) => {
   const b = BAG.get(e),
@@ -1778,7 +1806,7 @@ const B = {
         li_ = limites(e);
       if (
         !vai &&
-        (emVideo(fm, videos()) ||
+        (emVideo(fm, textos()) ||
           fm.bottom > li_.bottom + 1 ||
           fm.top < li_.top ||
           fm.left < li_.left ||
@@ -2105,7 +2133,7 @@ function tirar(e, lad) {
   k.style.width = q.width + 'px';
   k.style.height = q.height + 'px';
   k.style.transform = T_(r.v);
-  frente.appendChild(k);
+  porNoMeio(k);
   e.setAttribute('data-pers-roubada', '');
   ROUBO.set(e, r);
   return r;
@@ -2124,7 +2152,7 @@ function larga(r) {
   if (n) {
     r.v = [(q.left + q.right) / 2, (q.top + q.bottom) / 2, r.esc, 0];
     r.k.style.transform = T_(r.v);
-    if (frente) frente.appendChild(r.k);
+    if (meio) porNoMeio(r.k);
   }
 }
 async function voaPeca(r, ps, ms, suave = 'ease-in-out') {
@@ -2190,7 +2218,7 @@ function devolveRoubos(ms) {
   for (const r of [...ROUBO.values()]) soltar_(r, !!ms);
 }
 const semVideo = (r, ps) => {
-  const vs = videos(),
+  const vs = textos(),
     w = (r.w * r.esc) / 2,
     h = (r.h * r.esc) / 2;
   return !ps.some((p) => emVideo({ left: p[0] - w, right: p[0] + w, top: p[1] - h, bottom: p[1] + h }, vs));
@@ -4372,9 +4400,10 @@ function acender() {
     return e;
   };
   raiz = nova('obs-personagens');
+  meio = nova('obs-personagens-m');
   frente = nova('obs-personagens-f');
   frente.innerHTML = DEFS;
-  (naLive() ? D.body : R).append(raiz, frente);
+  (naLive() ? D.body : R).append(raiz, meio, frente);
   camada();
   medir(); // agora com a faixa do chão
   ouvir();
@@ -4418,6 +4447,8 @@ function apagar() {
   R.classList.remove('pers-mao', 'pers-pega');
   R.style.removeProperty('--pers-chao');
   raiz.remove();
+  meio.replaceChildren();
+  meio.remove();
   frente.remove();
 }
 
@@ -4462,13 +4493,16 @@ function saude(o) {
     if (t - s.rede > 600000 || !s.rede) { s.rede = t; avisar('internet'); }
   }
 }
+// a proteção vale no painel mesmo num tema sem personagens (aí ele segura a animação sem aparecer); na live, só com eles ligados
+const vigiando = () => !!(guardaLigado() && conf.guarda.protege && (ligado || !naLive()));
 function mudaNivel(n) {
   const de = SAUDE.nivel;
-  if (n === de || (n && !(ligado && guardaLigado() && conf.guarda.protege))) return;
+  if (n === de || (n && !vigiando())) return;
   SAUDE.nivel = n;
   try { if (API.aoFrear) API.aoFrear(n); } catch (e) { errou('freio', e); }
+  if (!ligado) return;
   if (n > de) alarme();
-  else if (!n && ligado && guardaLigado()) alivio();
+  else if (!n && guardaLigado()) alivio();
 }
 // fim da festa: ele entra correndo e põe todo mundo para fora (para o público, sem falar de técnica)
 function alarme() {
@@ -4503,7 +4537,7 @@ function alivio() {
   if (!emCena('guarda')) nascer('guarda', cena);
 }
 
-// ---- os avisos: ele entra na frente de tudo, no canto, diz e vai embora
+// ---- os avisos: ele entra no canto, diz e vai embora. No painel, só o balão pode passar na frente de um comentário (e só se não houver lugar livre)
 const AVISOS = {
   caiu: { chave: 'conexao', cada: 60, f: ['{rede} caiu! Vou ficar de olho até voltar.', 'Perdemos a conexão com {rede}!'] },
   parou: { chave: 'conexao', cada: 60, f: ['{rede} parou e não volta sozinha. Vale uma olhada nas conexões.', 'O chat de {rede} terminou ou foi cortado. Confira nas conexões.'] },
@@ -4517,7 +4551,7 @@ const ultAviso = {};
 let filaAvisos = [];
 function avisar(tipo, v) {
   const a = AVISOS[tipo], g = conf.guarda || {};
-  if (!a || !ligado || !g.ligado || !(g.avisos || {})[a.chave]) return false;
+  if (!a || !(ligado || parado) || !g.ligado || !(g.avisos || {})[a.chave]) return false;
   const k = tipo + (v && v.rede ? ':' + v.rede : ''), t = performance.now();
   if (ultAviso[k] && t - ultAviso[k] < a.cada * 1000) return false;
   ultAviso[k] = t;
@@ -4529,17 +4563,18 @@ function avisar(tipo, v) {
 async function darAvisos() {
   avisar.vez = true;
   try {
-    while (filaAvisos.length && ligado) {
+    while (filaAvisos.length && (ligado || parado)) {
       if (D.hidden) { await espera(700); continue; }
       const { f, t } = filaAvisos.shift();
       if (performance.now() - t > 120000) continue; // já passou: não vale mais a pena
+      if (parado) { await avisoParado(f); continue; }
       await new Promise((ok) => {
         const cena = async (c) => {
           try {
             const chega = c.s.x < -tam * 0.4 || c.s.x > W() + tam * 0.4 || c.s.y > H() + 4;
             if (chega) { c.poe(W() + tam * 0.7, H() - 4); c.vira(-1); }
             c.m.ocup = 1;
-            frente.appendChild(c.el);
+            if (naLive()) frente.appendChild(c.el); else porNoMeio(c.el);
             const canto = seletor(palco().canto).map(caixa).find(naTela), dir = canto && !naLive() ? canto.left - tam * 0.8 : W() - tam * 2.1;
             await c.anda(chega ? Math.max(tam, dir) : Math.max(tam, Math.min(W() - tam, c.s.x)), 2);
             c.olha(W() / 2);
@@ -4566,6 +4601,20 @@ async function darAvisos() {
   } finally {
     avisar.vez = false;
   }
+}
+// quem pediu menos animação não os vê passear: o aviso vem escrito, parado, no mesmo canto
+async function avisoParado(f) {
+  for (let i = 0; i < 40 && !falasProntas; i++) await espera(250); // as falas deste idioma ainda estão chegando
+  const e = D.createElement('div'), canto = seletor(palco().canto).map(caixa).find(naTela);
+  e.className = 'pers-fala aviso parado';
+  e.setAttribute('aria-hidden', 'true');
+  e.setAttribute('data-no-i18n', '');
+  e.style.bottom = Math.max(pe, canto ? innerHeight - canto.top : 0) + 12 + 'px';
+  e.textContent = '👮 ' + traduz(f);
+  R.appendChild(e);
+  falarParaLeitor(f);
+  await espera(Math.max(7000, 2200 + letras(f) * 75));
+  e.remove();
 }
 // o palco é só desenho (aria-hidden): o aviso também vai para o leitor de tela
 function falarParaLeitor(f) {
@@ -4785,8 +4834,15 @@ const passoDe = (e, dx, dy) => {
   return `translate(${(dx / z).toFixed(1)}px,${(dy / z).toFixed(1)}px)${b && b !== 'none' ? ' ' + b : ''}`;
 };
 // a animação de entrada da própria página termina na hora: quem manda na entrada agora são eles
-function pularEntrada(e) {
-  for (const a of e.getAnimations()) if (!ehMinha(a) && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime)) a.finish();
+const entradas = (e) => e.getAnimations().filter((a) => !ehMinha(a) && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime));
+function pularEntrada(e) { for (const a of entradas(e)) a.finish(); }
+// onde o overlay vai ficar quando a entrada da página acabar (só espia: a animação dela continua de onde estava)
+function ondeFica(e) {
+  const l = entradas(e).map((a) => [a, a.currentTime]);
+  for (const [a] of l) a.currentTime = a.effect.getComputedTiming().endTime;
+  const q = caixa(e);
+  for (const [a, t] of l) a.currentTime = t == null ? 0 : t;
+  return q;
 }
 // quem chega para o serviço: gente que ainda não está em cena
 function quemVem(n, alto) {
@@ -4874,11 +4930,11 @@ function entrou(e, tipo) {
     ultTroca[k] = t;
     largaMoldura(k);
     if (!conf.trazer || !ondeVale(tipo) || D.hidden || protecao() >= 3 || t < expulsoAte || (antes && t - antes < 2500)) return false;
-    pularEntrada(e);
-    const q = caixa(e);
+    const q = ondeFica(e);
     if (!naTela(q) || q.width < 40 || q.height < 24 || q.width * q.height > W() * H() * 0.42) return false;
     const plano = planoDe(q), n = plano.modo === 'alto' && q.width > tam * 4.4 ? 2 : 1, ids = quemVem(n, plano.modo === 'alto' && rnd() < 0.5);
-    if (!ids.length) return false;
+    if (!ids.length) return false; // ninguém pode vir agora: a entrada da página segue como a pessoa escolheu
+    pularEntrada(e);
     const o = { e, tipo, q, plano, ms: tempoDe(plano), ease: plano.dy ? 'cubic-bezier(.25,1.18,.5,1)' : 'cubic-bezier(.2,.75,.35,1)' };
     const a = e.animate([{ transform: passoDe(e, plano.dx, plano.dy) }, { transform: passoDe(e, 0, 0) }], { duration: o.ms, easing: o.ease });
     const v = { a, turma: [] };
@@ -5202,8 +5258,9 @@ const API = {
     if (tema && (tema !== TEMA || !escolhido)) { apagar(); trocaTema(tema); escolhido = true; }
     if (conf.ligado && tema && !semMovimento()) acender();
     else apagar();
-    // desligaram o Guarda, a proteção ou todos eles com a freada valendo: solta
-    if (SAUDE.nivel && !(ligado && guardaLigado() && conf.guarda.protege)) { expulsoAte = SAUDE.ruim = SAUDE.bom = 0; mudaNivel(0); }
+    parado = !!(tema && !ligado && (conf.parado || conf.ligado));
+    // desligaram o Guarda ou a proteção com a freada valendo: solta
+    if (SAUDE.nivel && !vigiando()) { expulsoAte = SAUDE.ruim = SAUDE.bom = 0; mudaNivel(0); }
     if (!ligado) return false;
     if (!conf.mexer && !naLive()) devolveTudo(300);
     if (antes.tamanho !== conf.tamanho || antes.chao !== conf.chao) medir();
@@ -5216,6 +5273,7 @@ const API = {
     return true;
   },
   ligado: () => ligado,
+  emServico: () => ligado || parado, // em cena, ou só com os avisos escritos (♿)
   semMovimento,
   // quanto a página tem colado embaixo (px da tela): o chão sobe junto
   pe(n) {
@@ -5272,7 +5330,7 @@ const API = {
     if (caixa_.dataset.feito !== marca) {
       caixa_.dataset.feito = marca;
       caixa_.setAttribute('data-no-i18n', '');
-      caixa_.innerHTML = DEFS + [...ids, 'guarda'].map((i) => {
+      caixa_.innerHTML = [...ids, 'guarda'].map((i) => {
         const d = ELENCO[i], nome = traduz(d.nome), de = traduz(d.de);
         return `<div class="pers-carta" data-id="${i}"><button type="button" class="pers-carta-a" title="${escapa(nome)} — ${escapa(de)}. ${escapa(traduz(d.lenda))}">${folha(ARTE[i]())}<b>${escapa(nomeCurto(d))}</b><small>${escapa(terraDe(d))}</small></button>`
           + (i === 'guarda' ? '' : `<button type="button" class="pers-carta-v" role="switch" title="${escapa(o.dicaPode || '')}" aria-label="${escapa(nomeCurto(d))}">✓</button>`) + '</div>';

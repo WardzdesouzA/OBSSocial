@@ -888,7 +888,7 @@ const CALENDARIO_LOGS_CSS = `
   .cal-dia.tem-log { opacity: 1; cursor: pointer; background: var(--panel2); border-color: var(--border); font-weight: 700; }
   .cal-dia.tem-log:hover { border-color: var(--accent); }
   .cal-dia.hoje { box-shadow: inset 0 0 0 2px var(--accent); }
-  .cal-dia.escolhido { background: var(--accent); color: #fff; }
+  .cal-dia.escolhido { background: var(--accent); color: var(--accent-txt, #fff); }
 `;
 
 // Versão em alta resolução de um avatar, para o zoom (🔍): os CDNs aceitam
@@ -1896,6 +1896,13 @@ function aplicarTema(tema) {
   aplicarAnimacaoDoTema(t);
 }
 
+// a luz de uma cor, de 0 (preto) a 255 (branco); o que não é cor conta como preto
+function luzDaCor(cor) {
+  if (!/^#[0-9a-f]{6}$/i.test(cor || '')) return 0;
+  const n = parseInt(cor.slice(1), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+}
+
 // ✍️ v0.193: a letra em cima da cor de destaque — branca, ou escura quando o destaque é claro demais para o branco
 // (amarelo, verde-limão, ciano): o contraste do branco abaixo de 2,5 deixava o texto dos botões ilegível
 function acertarTextoDoDestaque() {
@@ -1917,6 +1924,7 @@ function aplicarDesenhoDoTema(t) {
   for (const c of [...b.classList]) if (c.startsWith('desenho-') && c !== 'desenho-' + op.desenho) b.classList.remove(c);
   if (op.desenho) b.classList.add('desenho-' + op.desenho);
   b.classList.toggle('com-desenho', !!op.desenho);
+  b.classList.toggle('tema-claro', !!op.desenho && luzDaCor(t.corPainel) > 150); // um desenho com as cores que a pessoa quiser
   b.classList.toggle('com-fonte', !!t.fonte);
   const topo = document.querySelector('header, .cfg-header');
   if (!topo) return;
@@ -3515,10 +3523,20 @@ function pacoteOverlaysDoTema(tema, d) {
   pacote.widgets.qr = { borderRadius: cantos ?? (dw.qr || {}).borderRadius };
   return pacote;
 }
-// só as partes que a pessoa deixou vestir
-function pacoteSoDe(pacote, onde) {
-  const { chat, widgets, ...destaque } = pacote;
-  return { ...(onde.destaque ? destaque : {}), ...(onde.chat ? { chat } : {}), ...(onde.widgets ? { widgets } : {}) };
+// sem cartão — arte própria no lugar dele, ou fundo transparente —, quem manda é o visual da pessoa: o tema não mexe em nada ali
+const SEM_CARTAO = {
+  destaque: (s) => !!(s || {}).mediaCard || Number((s || {}).bgOpacity) === 0,
+  chat: (c) => (c || {}).msgStyle === 'clean' || Number((c || {}).bgOpacity) === 0,
+  widgets: (w) => !!(w || {}).mediaUrl || Number((w || {}).bgOpacity) === 0,
+};
+// só as partes que a pessoa deixou vestir («s» = os ajustes de agora)
+function pacoteSoDe(pacote, onde, s) {
+  const { chat, widgets, temaOverlays, ...destaque } = pacote, dela = s || {};
+  const w = Object.fromEntries(Object.entries(widgets || {}).filter(([k]) => !SEM_CARTAO.widgets((dela.widgets || {})[k])));
+  return {
+    ...(onde.destaque && !SEM_CARTAO.destaque(dela) ? destaque : {}), ...(onde.chat && !SEM_CARTAO.chat(dela.chat) ? { chat } : {}), ...(onde.widgets ? { widgets: w } : {}),
+    ...(temaOverlays ? { temaOverlays } : {}),
+  };
 }
 // 📅 os ajustes com o tema da festa por cima, quando os overlays seguem a temporada. Nada é regravado: acabou a festa, volta
 // tudo como estava
@@ -3531,7 +3549,7 @@ function overlaysComAFesta(s, agora) {
   if (!f) return s;
   const o = { ...TEMA_OVERLAYS_PADRAO, ...s.temaOverlays };
   const { tema } = TEMAS_PRONTOS.find((p) => p.id === f.chave);
-  const p = pacoteSoDe(pacoteOverlaysDoTema(tema, s), o);
+  const p = pacoteSoDe(pacoteOverlaysDoTema(tema, s), o, s);
   const widgets = { ...s.widgets };
   for (const [k, v] of Object.entries(p.widgets || {})) widgets[k] = { ...widgets[k], ...v };
   return { ...s, ...p, chat: { ...s.chat, ...p.chat }, widgets, temaOverlays: { ...o, desenho: tema.desenho } };
@@ -3548,14 +3566,12 @@ function classesDoDesenho(s) {
   }
   return ['ov-' + o.desenho, ...(o.enfeite ? ['ov-enfeite'] : []), ...(o.enfeite && o.movimento ? ['ov-mexe'] : [])];
 }
-// um cartão se veste quando o lugar dele está ligado e ele tem cartão de verdade: com arte própria ou fundo transparente,
-// quem manda é o visual da pessoa. «cor» é a do fundo: num cartão claro as sombras e os tons pensados para fundo escuro mudam
+// um cartão se veste quando o lugar dele está ligado e ele tem cartão de verdade (SEM_CARTAO). «cor» é a do fundo: num cartão claro as sombras e os tons pensados para fundo escuro mudam
 function vestirOverlay(el, s, lugar, semCartao, cor) {
   const o = { ...TEMA_OVERLAYS_PADRAO, ...((s || {}).temaOverlays || {}) };
   const veste = !!o.desenho && o[lugar] === true && !semCartao;
   el.classList.toggle('ov-vestido', veste);
-  const [r, g, b] = (/^#[0-9a-f]{6}$/i.test(cor || '') ? cor.slice(1).match(/../g) : ['0', '0', '0']).map((x) => parseInt(x, 16));
-  el.classList.toggle('ov-claro', veste && 0.299 * r + 0.587 * g + 0.114 * b > 150);
+  el.classList.toggle('ov-claro', veste && luzDaCor(cor) > 150);
 }
 // o nome de quem comenta num cartão claro vestido pelo tema: as cores claras (o verde do Kick, por exemplo) sumiriam
 function corDoNomeNoTema(cor, el) {
@@ -3661,7 +3677,7 @@ function carregarViagem() {
 let personagensPedido = null;
 async function porPersonagens(conf) {
   personagensPedido = conf;
-  if (!conf.ligado && !window.OBS_PERSONAGENS) return null;
+  if (!conf.ligado && !conf.parado && !conf.vigia && !window.OBS_PERSONAGENS) return null;
   const p = await carregarPersonagens();
   if (!p || personagensPedido !== conf) return p;
   if (!porPersonagens.ouve && window.OBS_I18N && OBS_I18N.aoMudar) { porPersonagens.ouve = true; OBS_I18N.aoMudar(() => p.idioma(OBS_I18N.atual)); }
@@ -3678,14 +3694,15 @@ function frearAnimacoes(n) {
   const m = aplicarAnimacaoDoTema.motor;
   if (m) m.limitar(n >= 3 ? { qps: 12, res: 0.6, pausar: n >= 5 } : null);
 }
-// o painel e as configurações. «parado» = a pessoa pediu menos animação (♿)
+const fundoSeMexe = () => { const m = aplicarAnimacaoDoTema.motor; return !!(m && m.rodando) || document.body.matches('.com-enfeite,.com-pisca'); };
+// o painel e as configurações. «parado» = a pessoa pediu menos animação (♿): ninguém aparece, e os avisos do Guarda vêm escritos
 function aplicarPersonagens(pagina, tema, parado) {
   const c = personagensLer(), doTema = c.elenco === 'tema' ? elencoDoTema(tema) : c.elenco;
   const noPainel = pagina === 'painel', vale = c.ligado && (noPainel || c.nasConfig), avisa = (k) => noPainel && c[k]; // os avisos são só no painel
   const elenco = vale && doTema ? doTema : c.guarda && c.guardaSempre && noPainel ? 'guarda' : '';
-  guardaVigia.opcoes = { destaqueMin: c.destaqueMin, fonteMic: c.fonteMic };
+  guardaVigia.opcoes = { destaqueMin: c.destaqueMin, fonteMic: c.fonteMic, segura: c.guarda && c.protege };
   return porPersonagens({
-    pagina, ligado: !!elenco && !parado, elenco, quantos: c.quantos, tamanho: c.tamanho, falas: c.falas, reunioes: c.reunioes, mexer: c.mexer, chao: c.chao,
+    pagina, ligado: !!elenco && !parado, parado: noPainel && !!elenco && !!parado, elenco, quantos: c.quantos, tamanho: c.tamanho, falas: c.falas, reunioes: c.reunioes, mexer: c.mexer, chao: c.chao,
     camada: c.frente ? 'frente' : 'atras', fora: c.fora,
     guarda: { ligado: c.guarda, protege: c.protege, ordem: c.ordem, avisos: { conexao: avisa('conexao'), microfone: avisa('microfone'), som: avisa('som'), destaque: avisa('destaque'), internet: avisa('internet') } },
   });
@@ -3696,7 +3713,7 @@ const guardaVigia = (() => {
   let obs = null, noAr = false, mudoDesde = 0, destaqueDesde = 0, som = null, somDesde = 0;
   const avisa = (tipo, v) => { const p = window.OBS_PERSONAGENS; return !!p && p.aviso(tipo, v); };
   const v = {
-    opcoes: { destaqueMin: 10, fonteMic: '' },
+    opcoes: { destaqueMin: 10, fonteMic: '', segura: false },
     // uma conexão mudou de estado
     status(id, st) {
       const estado = (st && st.state) || '', r = redes[id] || (redes[id] = { esta: '', caiu: 0, dito: false, canal: '' });
@@ -3714,6 +3731,8 @@ const guardaVigia = (() => {
       if (noAr && o && o.ligado && !o.conectado && obs && obs.conectado) avisa('caiu', { rede: 'OBS' }); // sumiu no meio da live
       obs = o || null;
       noAr = ar;
+      // 🛡️ num tema sem personagens, ele só é chamado aqui: a live no ar e algo se mexendo no fundo. Vem sem aparecer, para segurar a animação
+      if (ar && !p && v.opcoes.segura && personagensPedido && fundoSeMexe()) porPersonagens({ ...personagensPedido, vigia: true });
       if (p) p.saude(ar ? { transmitindo: true, fps: s.fps, render: s.quadrosPerdidosRender, saida: s.quadrosPerdidosSaida, rede: s.quadrosPerdidosRede } : null);
     },
     destaque(m) { destaqueDesde = m ? Date.now() : 0; vez.destaque = 0; },
@@ -3740,7 +3759,7 @@ const guardaVigia = (() => {
       else { somDesde = somDesde || t; if (t - somDesde > 60000) avisa('som'); }
     },
   };
-  setInterval(() => { if (window.OBS_PERSONAGENS && OBS_PERSONAGENS.ligado()) v.conferir(); }, 3000);
+  setInterval(() => { if (window.OBS_PERSONAGENS && OBS_PERSONAGENS.emServico()) v.conferir(); }, 3000);
   return v;
 })();
 // 📱 o mini Mesa: 'tema' = a animação que o tema traz

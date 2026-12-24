@@ -157,10 +157,10 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   // o que o Papai Noel do elenco e o cartão precisam saber (as falas vão com o modelo: quem fala traduz)
   function agora() {
     const t = agoraMs(), r = rota(ano(t)), d = new Date(t), md = (d.getMonth() + 1) * 100 + d.getDate();
-    const o = { inicio: r.inicio, fim: r.fim, dias: md >= 1201 && md < 1224 ? 1224 - md : 0 };
+    const o = { inicio: r.inicio, fim: r.fim, dias: md >= 1201 && md < 1224 ? 1224 - md : 0, hoje: md === 1224 };
     if (t < r.inicio) {
       o.fase = r.inicio - t < 12 * HORA ? 'preparando' : 'antes';
-      o.contagem = o.fase === 'preparando' ? ['Decolo em {falta}!', { falta: falta(r.inicio - t) }] : o.dias > 1 ? ['Faltam {n} dias para a viagem!', { n: o.dias }] : 'Falta 1 dia para a viagem!';
+      o.contagem = o.fase === 'preparando' || o.hoje ? ['Decolo em {falta}!', { falta: falta(r.inicio - t) }] : o.dias > 1 ? ['Faltam {n} dias para a viagem!', { n: o.dias }] : 'Falta 1 dia para a viagem!';
       return o;
     }
     if (t >= r.fim) {
@@ -240,7 +240,7 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
     if (!botao || !caixa) return;
     const n = agora(), t = agoraMs();
     const diz = (f) => (Array.isArray(f) ? tr(f[0], f[1]) : tr(f));
-    const chip = '🎅 ' + (n.fase === 'voando' ? '→ ' + cidade(n.vai) + ' · ' + horas(n.chega) : n.fase === 'preparando' ? tr('Preparando o trenó') : n.fase === 'antes' ? (n.dias ? diz(n.contagem) : tr('Viagem no dia 24')) : n.fase === 'ferias' ? tr('De férias') : tr('Missão cumprida'));
+    const chip = '🎅 ' + (n.fase === 'voando' ? '→ ' + cidade(n.vai) + ' · ' + horas(n.chega) : n.fase === 'preparando' ? tr('Preparando o trenó') : n.fase === 'antes' ? (n.dias || n.hoje ? diz(n.contagem) : tr('Viagem no dia 24')) : n.fase === 'ferias' ? tr('De férias') : tr('Missão cumprida'));
     if (botao.textContent !== chip) botao.textContent = chip;
     if (!caixa.offsetParent) return; // fechado: só o botão anda
     const q = (s) => caixa.querySelector(s), l = [], p = onde(t);

@@ -28,6 +28,8 @@
     --card: #ffffff;
     --panel: #ffffff;
     --panel2: #f6f8fb;
+    --panel-firme: #ffffff;
+    --panel2-firme: #f6f8fb;
     --border: #d5dbe5;
     --text: #1a2330;
     --muted: #5c6b7f;
@@ -215,7 +217,7 @@
   .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .settings-grid > div { display: flex; flex-direction: column; }
   .settings-grid > div > label:first-child { flex: 1; }
-  .settings-grid label, .field label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .settings-grid label, .field label, .field > .rotulo { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
   .field { margin-bottom: 8px; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; cursor: pointer; }
   .check input { accent-color: var(--accent); width: 15px; height: 15px; }
@@ -534,7 +536,7 @@
   }
   .tema-limpar:hover { border-color: var(--accent); }
   #cardPersonagens > .field + .field { border-top: 1px solid var(--border); padding-top: 12px; } /* 🎃🎄 v0.193 */
-  #cardPersonagens > .field > label:first-child { font-weight: 700; }
+  #cardPersonagens > .field > :is(label, .rotulo):first-child { font-weight: 700; }
   .temas-fundo-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
   .temas-fundo-ops label { font-size: 13px; display: block; }
   .temas-fundo-ops label > .tema-limpar { width: 24px; height: 18px; line-height: 1; padding: 0; margin: -2px 0 -2px 4px; font-size: 11px; }
@@ -1521,6 +1523,7 @@
 
     <div class="card" id="sec-destaque">
       <h3>🎨 Comentário em destaque <span class="hist-btns" data-section="featured"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
+      <div class="hint aviso-festa" data-festa-em="destaque" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
       <!-- 🎭 v0.112: ESTA aba ajusta o visual ao vivo OU o molde aberto — o
            mesmo 🎭 Editando do Organizar, espelhado aqui; e avisa quando o
            comentário no ar veste outro molde pelo automático -->
@@ -1952,6 +1955,7 @@
 
     <div class="card">
       <h3>🧩 Personalizar widgets da tela <span class="hist-btns" data-section="widget"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
+      <div class="hint aviso-festa" data-festa-em="widgets" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
       <div class="hint">Cada widget (QR, sorteio, likômetro, winstreak, audiência, avisos, relógio e clima) pode ser personalizado por completo: posição, tamanho, cores, animações de entrada e de saída, ⏱️ tempo de tela, mídia própria de fundo e CSS. Escolha o widget na lista e mexa à vontade — tudo salva sozinho e muda na tela na hora.</div>
       <div class="field">
         <label>Qual widget personalizar</label>
@@ -2193,7 +2197,7 @@
             <input type="number" id="rl-piscarFinalSegundos" min="1" max="60" step="1">
           </div>
           <div>
-            <label>Cor da reta final <button class="btn-link" id="rl-corFinalReset" title="Voltar ao amarelo original">↺</button></label>
+            <label for="rl-piscarFinalCor">Cor da reta final <button class="btn-link" id="rl-corFinalReset" title="Voltar ao amarelo original">↺</button></label>
             <input type="color" id="rl-piscarFinalCor">
           </div>
         </div>
@@ -2207,7 +2211,7 @@
             <input type="number" id="rl-piscarNoFimSegundos" min="0" max="300" step="1">
           </div>
           <div>
-            <label>Cor da piscada do fim <button class="btn-link" id="rl-corFimReset" title="Voltar ao vermelho original">↺</button></label>
+            <label for="rl-piscarNoFimCor">Cor da piscada do fim <button class="btn-link" id="rl-corFimReset" title="Voltar ao vermelho original">↺</button></label>
             <input type="color" id="rl-piscarNoFimCor">
           </div>
         </div>
@@ -2222,7 +2226,7 @@
             <input type="number" id="rl-piscarAvisoSegundos" min="1" max="60" step="1">
           </div>
           <div>
-            <label>Cor do Aviso enquanto pisca <button class="btn-link" id="rl-corAvisoReset" title="Sem cor: mantém a cor normal do texto">↺</button></label>
+            <label for="rl-piscarAvisoCor">Cor do Aviso enquanto pisca <button class="btn-link" id="rl-corAvisoReset" title="Sem cor: mantém a cor normal do texto">↺</button></label>
             <input type="color" id="rl-piscarAvisoCor">
           </div>
         </div>
@@ -2320,6 +2324,7 @@
 
     <div class="card" id="sec-chat">
       <h3>📺 Chat ao vivo fixo na tela <span class="hist-btns" data-section="chat"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
+      <div class="hint aviso-festa" data-festa-em="chat" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
       <!-- 📺 v0.179: a URL do chat não mora mais nesta página (foi para 🔗 URLs para o OBS) -->
       <div class="hint">Personalização do chat fixo na tela — a URL dele fica na página 🔗 URLs para o OBS (campo «Chat ao vivo fixo na tela»).</div>
       <div class="settings-grid">
@@ -2581,7 +2586,7 @@
             <input type="range" id="t-animQps" min="1" max="240" step="1">
           </label>
         </div>
-        <div class="hint" style="margin:6px 0 0"><span id="t-animEstado"></span> Leve é o que menos pesa na live. Em qualquer uma, a animação se segura sozinha se a tela começar a perder quadros.</div>
+        <div class="hint" style="margin:6px 0 0"><span id="t-animEstado"></span> Leve é o que menos pesa na live. Na leve e na automática, a animação se segura sozinha se a tela começar a perder quadros; na manual, vale o número que você escolher.</div>
         <!-- os ajustes de cada efeito (só o bloco da animação escolhida aparece) -->
         <div id="t-animEspecifico" style="margin-top:10px">
           <div class="temas-fundo-ops" data-anim="estrelas">
@@ -2664,7 +2669,7 @@
           <label>Opacidade dos cartões: <b id="t-cartaoOpacidadeVal">100%</b>
             <input type="range" id="t-cartaoOpacidade" min="20" max="100" step="1">
           </label>
-          <label>Opacidade das colunas: <b id="t-colunasOpacidadeVal">100%</b> <button type="button" id="t-colunasIguais" class="tema-limpar" title="Voltar a seguir a opacidade dos painéis">↺</button>
+          <label for="t-colunasOpacidade">Opacidade das colunas: <b id="t-colunasOpacidadeVal">100%</b> <button type="button" id="t-colunasIguais" class="tema-limpar" title="Voltar a seguir a opacidade dos painéis">↺</button>
             <input type="range" id="t-colunasOpacidade" min="0" max="100" step="1">
           </label>
         </div>
@@ -2694,7 +2699,7 @@
 
       <!-- 🖥️ v0.193: o desenho do tema nos overlays da live -->
       <div class="field">
-        <label>🖥️ Desenho dos overlays da live <span class="hist-btns" data-section="temaOverlays"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></label>
+        <div class="rotulo">🖥️ Desenho dos overlays da live <span class="hist-btns" data-section="temaOverlays"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></div>
         <div class="hint" style="margin:0 0 6px">A moldura, a textura e os enfeites do tema no que o público vê: neve e luzinhas no Natal, bandeirinhas na Festa Junina, gosma no Dia das Bruxas… Este ajuste é da live, igual em todas as máquinas, e muda na hora. Nenhum overlay sai do lugar e nada tapa o texto. Quem tem arte sua ou fundo transparente fica como está, e o QR mantém o fundo dele, para continuar escaneável.</div>
         <div class="temas-fundo-ops">
           <label>Desenho
@@ -2716,6 +2721,7 @@
         <label class="check lab-toggle" style="margin-top:6px"><input type="checkbox" id="t-ovTemporada" class="sw"> <span><b>Vestir também os overlays da live na data</b> — com as cores e o desenho da festa; quando ela acaba, eles voltam como estavam</span></label>
         <div id="t-temporadaOpcoes" style="margin-top:8px">
           <div class="hint" style="margin:0 0 6px"><b id="t-temporadaEstado" data-no-i18n></b></div>
+          <div class="hint" id="t-temporadaOutra" style="margin:0 0 6px" hidden>🖥️ Os overlays da live seguem outra escolha de festas, feita em outro navegador. Para usarem esta, desligue e ligue de novo «Vestir também os overlays da live na data».</div>
           <div class="row" style="flex-wrap:wrap;margin-bottom:6px">
             <button type="button" id="t-temporadaPausa" class="btn-link"></button>
             <button type="button" id="t-temporadaFabrica" class="btn-link" title="Desfaz os ajustes que você fez no tema da festa">↺ Festa como veio de fábrica</button>
@@ -2921,7 +2927,7 @@
 
       <div class="field">
         <label>🖥️ No painel e nas configurações</label>
-        <div class="hint" style="margin:0 0 6px">Vale só neste navegador, como o tema. Eles andam por trás de tudo e nunca tapam um comentário. Onde a página está vazia, dá para clicar neles, arrastar e jogar; dois cliques no vazio jogam um doce.</div>
+        <div class="hint" style="margin:0 0 6px">Vale só neste navegador, como o tema. Eles andam por trás de tudo e não tapam os comentários; só o balão de um aviso do 👮 Guarda passa na frente, por alguns segundos, quando não há lugar livre. Onde a página está vazia, dá para clicar neles, arrastar e jogar; dois cliques no vazio jogam um doce.</div>
         <label class="check lab-toggle"><input type="checkbox" data-pe="ligado" class="sw"> <span><b>Mostrar os personagens</b></span></label>
         <div class="hint" id="pe-porque" style="margin:6px 0 0" hidden></div>
         <div class="temas-fundo-ops" style="margin-top:8px">
@@ -2955,7 +2961,7 @@
 
       <div class="field">
         <label>👮 O Guarda da Live</label>
-        <div class="hint" style="margin:0 0 6px">Ele vigia a transmissão enquanto você conversa com o público. Também vale só neste navegador. Para saber dos quadros perdidos e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado.</div>
+        <div class="hint" style="margin:0 0 6px">Ele vigia a transmissão enquanto você conversa com o público. Também vale só neste navegador. Para saber dos quadros perdidos e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado. Nos temas sem personagens, ele segura as animações sem aparecer; para ele avisar ali também, ligue «👮 Em serviço também nos temas sem personagens».</div>
         <label class="check lab-toggle"><input type="checkbox" data-pe="guarda" class="sw"> <span><b>Guarda em serviço no painel</b></span></label>
         <div class="temas-fundo-ops" style="margin-top:8px">
           <label class="check"><input type="checkbox" data-pe="protege" class="sw"><span>🛡️ Protege a live: se o OBS perder quadros, segura as animações do painel até normalizar</span></label>
@@ -2976,7 +2982,7 @@
       </div>
 
       <div class="field">
-        <label>📺 Na tela de quem assiste <span class="hist-btns" data-section="personagens"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></label>
+        <div class="rotulo">📺 Na tela de quem assiste <span class="hist-btns" data-section="personagens"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></div>
         <div class="hint" style="margin:0 0 6px">Eles trazem os overlays, levam embora quando saem, brincam com os que ficam e pedem like, sininho e inscrição do jeito de cada um. Nunca passam na frente do texto nem atrasam nada. Este ajuste é da live, igual em todas as máquinas.</div>
         <label class="check lab-toggle"><input type="checkbox" data-pl="ligado" class="sw"> <span><b>Mostrar os personagens na live</b></span></label>
         <div class="hint" id="pl-porque" style="margin:6px 0 0" hidden></div>
@@ -3972,7 +3978,7 @@
       <details class="faq-item"><summary>Os overlays da live podem seguir o tema?</summary><div class="faq-resposta">Podem. Ao carregar um tema pronto, os overlays ganham o desenho dele: cores, moldura e enfeites. Em 🎨 Temas, a opção «🖥️ Os overlays da live, ao carregar um tema» permite levar só as cores ou não mexer neles, e em 🖥️ Desenho dos overlays da live você escolhe onde o desenho entra. Nenhum overlay sai do lugar, e quem usa arte própria continua com ela.</div></details>
       <details class="faq-item"><summary>O tema pode mudar sozinho nas datas de festa?</summary><div class="faq-resposta">Pode. Ligue 📅 Temas por temporada, em 🎨 Temas: na data, o tema da festa entra por cima do seu e sai sozinho quando ela acaba. Você escolhe quais festas valem, a hora da troca e se os overlays da live entram junto. Dá para pausar quando quiser.</div></details>
       <details class="faq-item"><summary>Quem são os 🎃🎄 personagens que andam pela tela?</summary><div class="faq-resposta">São figuras do folclore do mundo todo, que vêm com os temas de Dia das Bruxas e de Natal. No painel, já chegam ligados; na tela de quem assiste, só aparecem se você ligar. Tudo se ajusta em 🎨 Temas → 🎃🎄 Personagens: quem aparece, quantos, se falam, se trazem e levam os overlays e se pedem like, sininho e inscrição. Pare o mouse em cima de alguém do elenco para ler a lenda.</div></details>
-      <details class="faq-item"><summary>O que o 👮 Guarda da Live faz?</summary><div class="faq-resposta">Ele cuida da transmissão enquanto você conversa com o público. No painel, segura as animações se o OBS perder quadros, espanta os personagens travessos e avisa quando uma conexão cai, quando o microfone fica mudo com a live no ar, quando a internet derruba quadros e quando um comentário fica esquecido na tela. Cada função se desliga em 🎨 Temas → 🎃🎄 Personagens. Para saber dos quadros e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado.</div></details>
+      <details class="faq-item"><summary>O que o 👮 Guarda da Live faz?</summary><div class="faq-resposta">Ele cuida da transmissão enquanto você conversa com o público. No painel, segura as animações se o OBS perder quadros, espanta os personagens travessos e avisa quando uma conexão cai, quando o microfone fica mudo com a live no ar, quando a internet derruba quadros e quando um comentário fica esquecido na tela. Cada função se desliga em 🎨 Temas → 🎃🎄 Personagens. Para saber dos quadros e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado. Nos temas sem personagens, ele segura as animações sem aparecer e só avisa se você ligar «👮 Em serviço também nos temas sem personagens». Com «Reduzir animações», em ♿ Acessibilidade, ninguém passeia pela tela: os avisos vêm escritos no canto.</div></details>
       <details class="faq-item"><summary>A 🎵 música do tema pode dar problema de direitos autorais?</summary><div class="faq-resposta">As melodias da caixinha são de domínio público (e uma foi feita para o OBS Social), e o próprio programa toca cada nota: não há gravação de ninguém. Mesmo assim, os robôs das plataformas às vezes se enganam com música clássica; se acontecer, conteste ou desligue a música. Um arquivo seu segue os direitos da música que você escolher. O som sai do navegador do painel: ele só chega ao público se o OBS gravar o áudio do computador.</div></details>
       <details class="faq-item"><summary>Como funciona o 🌤️ Clima na tela?</summary><div class="faq-resposta">É um widget com o tempo agora e um ícone animado (sol, lua, nuvens, chuva, trovoada, neve…). Em 🎨 Temas → 🌤️ Clima você procura a sua cidade (ou adiciona as capitais do Brasil de uma vez), liga o rodízio para a tela passar por várias cidades a cada tantos segundos, escolhe se o nome da cidade aparece e de quanto em quanto tempo as informações são atualizadas (10 a 60 minutos). O rodízio também pode percorrer, sem cadastrar nada, todos os municípios do Brasil ou os de um estado (a lista do IBGE, em ordem alfabética) — o tempo de cada cidade é buscado pouco antes de ela entrar. As cidades cadastradas valem para o cartão da tela, para o mostrador do painel (ao lado do relógio, que mostra a sua cidade — ou o que está na tela, se você marcar) e para o 🗂️ cartão completo: o tempo agora com tudo, as próximas horas e os próximos dias, no meio da tela, temporário — o ✖ tira dos dois lugares sem mexer no cartão pequeno. Bairros não existem nas fontes de clima: a previsão vem numa grade de uns 10 km. As informações vêm das fontes marcadas em 🔌 Conexões → 🌤️ Fontes de clima: Open-Meteo e MET Norway funcionam sem cadastro; OpenWeatherMap, WeatherAPI, AccuWeather, Climatempo e Weather Underground pedem uma chave gratuita, que fica só no seu computador. O botão 🌤️ do painel põe e tira da tela; posição, tamanho e cores no 🖱️ Organizar a tela.</div></details>
       <details class="faq-item"><summary>O que são os 🎭 Perfis de overlay?</summary><div class="faq-resposta">Moldes completos do comentário em destaque — cores, letra, arte, posição e as peças — salvos com um nome, na barra 🎭 Perfil do 🎨 Editor visual de overlay (aba 🎨 Temas). Monte o visual, salve como perfil e troque o overlay inteiro em um clique. Com a <b>troca automática</b> ligada, cada comentário destacado veste o molde certo sozinho: um perfil para os comentários comuns e um por <b>faixa de valor</b> para Super Chats e 💝 doações — em qualquer moeda, convertida para reais pela cotação do dia. O 🧪 de cada faixa põe no ar um Super Chat de teste com aquele valor, para conferir antes da live.</div></details>
@@ -6509,6 +6515,7 @@ function renderTemasGaleria() {
         const ajustes = { ...temporadaLer().ajustes }; delete ajustes[pronto.id];
         temporadaGravar({ pausa: '', ajustes });
         aplicarTema(temaAtual());
+        if (settings && settings.deck && settings.deck.tema !== 'proprio') atualizarTemaObsDoDeck();
       } else {
         // Um tema pronto define TUDO: o que ele não traz volta ao padrão
         mandarTema({ ...TEMA_PADROES, ...limparCores(), ...pronto.tema, nome: pronto.id === 'padrao' ? '' : pronto.nome }, { trocar: true });
@@ -6516,7 +6523,7 @@ function renderTemasGaleria() {
       marcarTemaAtivo(pronto.id);
       fillTema(); // os controles (cores, 🎬 animação, cantos...) mostram o tema carregado na hora
       // 🖥️ e os overlays da live vestem o tema junto (se o interruptor deixar)
-      vestirOverlaysComTema(pronto.tema);
+      vestirOverlaysComTema(pronto.tema, pronto.id);
     };
     galeria.appendChild(card);
    }
@@ -6563,10 +6570,12 @@ function proximasFestas(conf) {
 function fillTemporada() {
   const lista = document.getElementById('t-temporadaLista');
   if (!lista) return;
-  const c = temporadaLer();
-  document.getElementById('t-temporada').checked = c.ligada;
-  // as opções servem ao painel e aos overlays: aparecem com qualquer um dos dois ligado
-  c.ligada = c.ligada || !!((settings || {}).temaOverlays || {}).temporada;
+  const daqui = temporadaLer(), daLive = temporadaDeTexto(((settings || {}).temaOverlays || {}).temporada);
+  document.getElementById('t-temporada').checked = daqui.ligada;
+  // as opções servem ao painel e aos overlays: aparecem com qualquer um dos dois ligado (só eles = a regra da live)
+  const c = daqui.ligada || !daLive.ligada ? daqui : { ...daLive, ajustes: daqui.ajustes };
+  const naoVale = (r) => { const f = temporadaAgora(r); return !!f && f.id === r.pausa; };
+  document.getElementById('t-temporadaOutra').hidden = !(daqui.ligada && daLive.ligada) || (daqui.hora === daLive.hora && String(daqui.fora) === String(daLive.fora) && naoVale(daqui) === naoVale(daLive));
   document.getElementById('t-temporadaOpcoes').hidden = !c.ligada;
   document.getElementById('t-temporadaHora').value = String(c.hora);
   if (!c.ligada) return;
@@ -6589,10 +6598,10 @@ function fillTemporada() {
     const chk = document.createElement('input');
     chk.type = 'checkbox'; chk.className = 'sw'; chk.checked = !c.fora.includes(f.chave); chk.dataset.festa = f.chave;
     chk.addEventListener('change', () => {
-      const fora = new Set(temporadaLer().fora);
+      const fora = new Set(c.fora);
       if (chk.checked) fora.delete(f.chave); else fora.add(f.chave);
       temporadaGravar({ fora: [...fora] });
-      mudouTemporada();
+      mudouTemporada({ festa: f.chave, entra: chk.checked });
     });
     const texto = document.createElement('span'), nome = document.createElement('b'), data = document.createElement('span');
     nome.textContent = nomeDaFesta(f.chave); nome.dataset.noI18n = '';
@@ -6601,9 +6610,10 @@ function fillTemporada() {
     if (f.chave === comFoco) chk.focus({ preventScroll: true });
   }
 }
-// ligou, pausou, tirou uma festa… : a página se veste de novo e o mini Mesa recebe a regra
-function mudouTemporada() {
-  temporadaParaOverlays(); // 🖥️ se eles também seguem as festas
+// ligou, pausou, tirou uma festa… : a página se veste de novo e o mini Mesa recebe a regra. «nosOverlays» = a parte que vale também
+// para eles, quando seguem as festas (ligar e desligar daqui é só deste navegador)
+function mudouTemporada(nosOverlays) {
+  if (nosOverlays) temporadaParaOverlays(nosOverlays);
   applyPanel();
   fillTema();
   if (settings && settings.deck && settings.deck.tema !== 'proprio') atualizarTemaObsDoDeck();
@@ -6625,27 +6635,33 @@ temaVestirSel.addEventListener('input', () => {
   try { localStorage.setItem('temaVestirOverlays', { nao: 'off', cores: 'cores' }[temaVestirSel.value] || 'on'); } catch {}
 });
 
-function vestirOverlaysComTema(tema) {
+function vestirOverlaysComTema(tema, id) {
   const modo = temaVestirSel.value;
   if (modo === 'nao' || !defaultSettings) return;
-  const pacote = pacoteOverlaysDoTema(tema, defaultSettings);
+  // 📅 os overlays seguem as festas: o tema da que está na data só volta a valer (nada é gravado); outro tema pausa a festa neles
+  const regra = temporadaDeTexto((settings.temaOverlays || {}).temporada), daData = regra.ligada ? temporadaAgora(regra) : null;
+  if (daData && daData.chave === id) { temporadaParaOverlays({ pausa: '' }); return; }
+  const pacote = pacoteSoDe(pacoteOverlaysDoTema(tema, defaultSettings), { destaque: true, chat: true, widgets: true }, settings); // (quem tem arte própria fica como está)
   if (modo === 'completo') {
     recordChange('temaOverlays');
     pacote.temaOverlays = { desenho: temaDesenhoOpcoes(tema).desenho };
   }
   hub.send({ type: 'settings', settings: pacote }); // (o eco do servidor atualiza as cores mostradas nos outros cartões)
-  temporadaParaOverlays(); // carregar outro tema durante a festa pausa a festa: nos overlays também
+  if (daData) temporadaParaOverlays({ pausa: daData.id });
 }
 // 🖥️ v0.193: o desenho dos overlays é um ajuste da live (do servidor), e não deste navegador
 function mandarTemaOverlays(mud) {
   recordChange('temaOverlays');
   hub.send({ type: 'settings', settings: { temaOverlays: mud } });
 }
-// 📅 a regra da temporada que os overlays seguem é a deste navegador, mandada só quando a pessoa mexe nela
-function temporadaParaOverlays(ligar) {
+// 📅 a regra da temporada que os overlays seguem é da live. Ligar a opção leva a regra deste navegador; depois, cada mudança leva
+// só a parte mexida (outro computador com outras festas não passa por cima do resto): { ligar } | { hora } | { festa, entra } | { pausa }
+function temporadaParaOverlays({ ligar, festa, entra, ...mud }) {
   const antes = ((settings || {}).temaOverlays || {}).temporada || '';
   if (!settings || (!antes && ligar !== true)) return;
-  const texto = ligar === false ? '' : temporadaEmTexto({ ...temporadaLer(), ligada: true });
+  const regra = ligar === true ? temporadaLer() : temporadaDeTexto(antes);
+  if (festa) regra.fora = [...regra.fora.filter((x) => x !== festa), ...(entra ? [] : [festa])];
+  const texto = ligar === false ? '' : temporadaEmTexto({ ...temporadaLimpa({ ...regra, ...mud }), ligada: true });
   if (texto === antes) return;
   hub.send({ type: 'settings', settings: { temaOverlays: { temporada: texto } } });
   settings.temaOverlays = { ...settings.temaOverlays, temporada: texto };
@@ -6661,6 +6677,11 @@ function fillTemaOverlays() {
     el.checked = o[k]; el.disabled = k === 'movimento' && !o.enfeite;
   }
   document.getElementById('t-ovTemporada').checked = !!o.temporada;
+  const festa = festaDosOverlays(settings);
+  for (const e of document.querySelectorAll('[data-festa-em]')) {
+    const k = e.dataset.festaEm;
+    e.hidden = !festa || !o[k] || (k !== 'widgets' && SEM_CARTAO[k](k === 'chat' ? settings.chat : settings));
+  }
   // a prévia: um cartão com as cores que os overlays têm agora (na data, as da festa)
   const vestido = overlaysComAFesta(settings), ov = { ...TEMA_OVERLAYS_PADRAO, ...vestido.temaOverlays };
   const lugar = ['destaque', 'widgets', 'chat'].find((k) => ov[k]) || 'destaque';
@@ -6850,15 +6871,16 @@ for (const btn of document.querySelectorAll('.tema-limpar')) {
   }, 1000);
   // 📅 v0.193: a temporada
   document.getElementById('t-temporada').addEventListener('change', (e) => { temporadaGravar({ ligada: e.target.checked }); mudouTemporada(); });
-  document.getElementById('t-temporadaHora').addEventListener('input', (e) => { temporadaGravar({ hora: Number(e.target.value) }); mudouTemporada(); });
-  document.getElementById('t-ovTemporada').addEventListener('change', (e) => { temporadaParaOverlays(e.target.checked); fillTemporada(); fillTemaOverlays(); });
+  document.getElementById('t-temporadaHora').addEventListener('input', (e) => { temporadaGravar({ hora: Number(e.target.value) }); mudouTemporada({ hora: Number(e.target.value) }); });
+  document.getElementById('t-ovTemporada').addEventListener('change', (e) => { temporadaParaOverlays({ ligar: e.target.checked }); fillTemporada(); fillTemaOverlays(); });
   // 🖥️ v0.193: o desenho dos overlays
   document.getElementById('t-ovDesenho').addEventListener('input', (e) => mandarTemaOverlays({ desenho: e.target.value }));
   for (const k of ['destaque', 'chat', 'widgets', 'enfeite', 'movimento']) document.getElementById('t-ov-' + k).addEventListener('change', (e) => mandarTemaOverlays({ [k]: e.target.checked }));
   document.getElementById('t-temporadaPausa').addEventListener('click', () => {
-    const c = temporadaLer(), naData = temporadaAgora(c);
-    temporadaGravar({ pausa: naData && c.pausa !== naData.id ? naData.id : '' });
-    mudouTemporada();
+    const daqui = temporadaLer(), c = daqui.ligada ? daqui : temporadaDeTexto((settings.temaOverlays || {}).temporada), naData = temporadaAgora(c);
+    const pausa = naData && c.pausa !== naData.id ? naData.id : '';
+    temporadaGravar({ pausa });
+    mudouTemporada({ pausa });
   });
   document.getElementById('t-temporadaFabrica').addEventListener('click', () => {
     const f = temporadaValendo(); if (!f) return;
@@ -12697,6 +12719,7 @@ window.addEventListener('storage', (e) => {
 });
 // 📅 v0.193: a festa começou ou acabou com a página aberta (ou outra aba mexeu na temporada)
 aoMudarTemporada(() => { applyPanel(); fillTema(); });
+aoMudarFestaDosOverlays(() => settings, fillTemaOverlays);
 
 let panelTimer = null;
 function pushPanelSettings() {

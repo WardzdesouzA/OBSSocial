@@ -1413,7 +1413,7 @@ function applyWidgets() {
     if (conf.mediaUrl) {
       el.prepend(mediaElement(conf.mediaUrl, 'w-media'));
     }
-    vestirOverlay(el, settings, 'widgets', !!conf.mediaUrl || Number(conf.bgOpacity) === 0, conf.bgColor); // 🖥️ v0.193
+    vestirOverlay(el, settings, 'widgets', SEM_CARTAO.widgets(conf), conf.bgColor); // 🖥️ v0.193
   }
 }
 
@@ -1702,7 +1702,7 @@ function buildFeatured(message) {
   card.className = 'featured';
   if (settings.animation && settings.animation !== 'none') card.classList.add('anim-' + settings.animation);
 
-  vestirOverlay(card, settings, 'destaque', !!settings.mediaCard || Number(settings.bgOpacity) === 0, settings.bgColor); // 🖥️ v0.193
+  vestirOverlay(card, settings, 'destaque', SEM_CARTAO.destaque(settings), settings.bgColor); // 🖥️ v0.193
 
   const accent = accentFor(message);
   card.style.setProperty('--card-accent', accent);

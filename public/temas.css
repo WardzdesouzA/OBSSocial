@@ -102,16 +102,19 @@ body.desenho-mar > header, body.desenho-mar .cfg-header { border-bottom-color: t
 .tema-enfeite[data-t=mar] i + i { height: 12px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='12' viewBox='0 0 80 12'><path d='M0 0H80V4C70 4 70 10 60 10S50 4 40 4 30 10 20 10 10 4 0 4Z' fill='%23063450'/><path d='M0 4C10 4 10 10 20 10S30 4 40 4 50 10 60 10 70 4 80 4' fill='none' stroke='%23bff4ff' stroke-width='1.6' stroke-opacity='.85'/></svg>") repeat-x; animation: desenhoOnda2 7s steps(105) infinite; }
 
 /* ---------- ⚡ Sala de radar: linhas grossas, cantos retos, faixa de sinalização; nada translúcido, nada de sombra ---------- */
-body.desenho-radar :is(.card, .live-col) { border: 3px solid #fff; box-shadow: none; }
-:where(body.desenho-radar) .chat-item { border-top: 2px solid #fff; border-right: 2px solid #fff; border-bottom: 2px solid #fff; border-left-width: 8px; }
+body.desenho-radar { --radar: #fff; }
+body.desenho-radar:is(.light, .tema-claro) { --radar: #000; } /* cores claras: a linha e a letra escurecem */
+body.desenho-radar:is(.light, .tema-claro) :is(header h1, .cfg-header h1) span:not(.ver) { color: var(--radar); } /* o amarelo some no branco */
+body.desenho-radar :is(.card, .live-col) { border: 3px solid var(--radar); box-shadow: none; }
+:where(body.desenho-radar) .chat-item { border-top: 2px solid var(--radar); border-right: 2px solid var(--radar); border-bottom: 2px solid var(--radar); border-left-width: 8px; }
 body.desenho-radar button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 0; font-weight: 700; }
-body.desenho-radar button:where(.icon-btn, .secondary, .modo-btn) { border: 2px solid #fff; }
-body.desenho-radar .tab { border: 2px solid #fff; border-bottom: 0; border-radius: 0; font-weight: 800; color: #fff; }
-body.desenho-radar .cfg-nav a { border-radius: 0; border-width: 2px; color: #fff; font-weight: 700; }
+body.desenho-radar button:where(.icon-btn, .secondary, .modo-btn) { border: 2px solid var(--radar); }
+body.desenho-radar .tab { border: 2px solid var(--radar); border-bottom: 0; border-radius: 0; font-weight: 800; color: var(--radar); }
+body.desenho-radar .cfg-nav a { border-radius: 0; border-width: 2px; color: var(--radar); font-weight: 700; }
 body.desenho-radar :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: var(--accent); border-color: var(--accent); color: var(--accent-txt, #000); }
-body.desenho-radar > header, body.desenho-radar .cfg-header { border-bottom: 3px solid #fff; }
-/* a borda daqui é branca: o que a usa de fundo (contadores, selos) precisa de fundo preto */
-body.desenho-radar :is(.tab .count, .live-col-head .count, .chat-item .badge:not(.sc):not(.badge-role):not(.queued), .chat-item .badge-extra) { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
+body.desenho-radar > header, body.desenho-radar .cfg-header { border-bottom: 3px solid var(--radar); }
+/* a borda deste tema é branca: o que a usa de fundo (contadores, selos) precisa de fundo preto */
+body.desenho-radar :is(.tab .count, .live-col-head .count, .chat-item .badge:not(.sc):not(.badge-role):not(.queued), .chat-item .badge-extra) { background: #000; color: #fff; box-shadow: 0 0 0 1px var(--radar); }
 body.desenho-radar :is(button, a, input, select, textarea):focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
 body.desenho-radar.com-enfeite { --enfeite-alt: 11px; }
 .tema-enfeite[data-t=radar] { height: 8px; top: calc(100% + 3px); background: repeating-linear-gradient(-45deg, #ffe600 0 12px, #000 12px 24px); }
@@ -123,6 +126,7 @@ body.desenho-reveillon :is(.card, .live-col) { border: 1px solid #a9822c; box-sh
 body.desenho-reveillon :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(105deg, #b8861b, #fff0b8 38%, #e5b53a 62%, #a87818); border-color: #ffe08a; color: #241a04; }
 body.desenho-reveillon > header, body.desenho-reveillon .cfg-header { background-image: var(--desenho-ouro); border-bottom: 2px solid #c9992e; }
 body.desenho-reveillon :is(header h1, .cfg-header h1, .card h3, .pop-title) { color: #ffe08a; }
+body.desenho-reveillon:is(.light, .tema-claro) :is(header h1, .cfg-header h1, .card h3, .pop-title) { color: #7a5600; }
 .tema-enfeite[data-t=reveillon] { top: calc(100% + 2px); background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='16' viewBox='0 0 140 16'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23fff0b8'/><stop offset='1' stop-color='%23b8861b'/></linearGradient></defs><path d='M0 0Q35 20 70 0Q105 20 140 0' fill='none' stroke='url(%23g)' stroke-width='2.6'/><path d='M0 0Q35 11 70 0Q105 11 140 0' fill='none' stroke='%23f5c542' stroke-opacity='.45'/><path d='M66 0h8l-1 5 2 9h-10l2-9z' fill='url(%23g)'/><path d='M-4 0h8l-1 5 2 9h-10l2-9zM136 0h8l-1 5 2 9h-10l2-9z' fill='url(%23g)'/></svg>") repeat-x; }
 .tema-enfeite[data-t=reveillon] i { width: 9px; height: 9px; top: 3px; background: radial-gradient(#fff 12%, rgba(255, 224, 138, 0.7) 30%, transparent 65%); animation: desenhoBrilha 2.4s steps(18) infinite; }
 

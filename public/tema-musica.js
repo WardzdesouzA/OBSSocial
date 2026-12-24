@@ -179,7 +179,10 @@ window.OBS_MUSICA = (() => {
       const a = await porArquivo(conf.arquivoEm || 0);
       if (!a) { mudou('sem-arquivo'); return false; }
       volume();
-      try { await a.play(); } catch { mudou('clique'); gesto = false; return false; }
+      try { await a.play(); } catch (e) { // «não permitido» = o navegador espera um clique; «interrompido» = pararam no meio; o resto é o arquivo que não toca
+        if (e.name === 'NotAllowedError') { mudou('clique'); gesto = false; } else if (e.name !== 'AbortError') mudou('erro');
+        return false;
+      }
     } else {
       await abrirContexto().resume().catch(() => {});
       if (ctx.state !== 'running') { mudou('clique'); gesto = false; return false; }

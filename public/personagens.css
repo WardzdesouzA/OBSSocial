@@ -1,8 +1,8 @@
 /* 🎃🎄 v0.193: os personagens (personagens.js). Atrás de tudo no painel e nas configurações; na live, atrás dos overlays. */
-#obs-personagens, #obs-personagens-f { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#obs-personagens, #obs-personagens-m, #obs-personagens-f { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #obs-personagens { z-index: -1; contain: strict; }
 #obs-personagens[data-camada="frente"] { z-index: 45; }
-#obs-personagens-f { z-index: 46; }
+#obs-personagens-m, #obs-personagens-f { z-index: 46; } /* m: quem está mexendo na barra (recortada onde há comentário); f: balões e avisos */
 #obs-personagens-voz { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .pers { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -88,7 +88,9 @@ html.pers-pega, html.pers-pega * { cursor: grabbing !important; user-select: non
 .pers-fala[data-l=e]::after, .pers-fala[data-l=d]::after { display: none; }
 .pers-fala.vai { opacity: 0; transition: opacity 0.2s; }
 @keyframes persPop { from { opacity: 0; } to { opacity: 1; } }
-.pers-fala.aviso { max-width: 300px; border: 2px solid #1e88e5; font-size: 14px; }
+.pers-fala.aviso { max-width: min(420px, 70vw); border: 2px solid #1e88e5; font-size: 14px; }
+.pers-fala.parado { position: fixed; left: auto; top: auto; right: 14px; z-index: 46; pointer-events: none; animation: none; transition: none; }
+.pers-fala.parado::after { display: none; }
 .pers-rede { display: inline-block; vertical-align: -0.18em; margin-right: 0.35em; }
 .pers-rede svg { width: 1.15em; height: 1.15em; display: block; }
 /* na live, tudo acompanha o tamanho deles */
@@ -129,4 +131,4 @@ button.pers-carta-v.pers-carta-v {
 .pers-carta.nao .pers-carta-a { opacity: 0.42; }
 button.pers-carta-v.pers-carta-v[aria-checked="false"] { background: transparent; border-color: var(--muted); color: transparent; }
 
-@media print { #obs-personagens, #obs-personagens-f { display: none !important; } }
+@media print { #obs-personagens, #obs-personagens-m, #obs-personagens-f, .pers-fala { display: none !important; } }

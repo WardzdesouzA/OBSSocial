@@ -124,6 +124,13 @@ function criarAnimadorFundo(canvas) {
   }
   const desenharHalo = (x, y, r, cor, a) => { if (r < 0.5 || a <= 0) return; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(halo(cor), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; };
   const TAU = Math.PI * 2;
+  // cantos arredondados também onde o navegador não tem roundRect (antes do Chrome 99 e do Safari 16): um tablet antigo na Mini Mesa
+  const cantos = (c, x, y, w, h, r) => {
+    if (c.roundRect) { c.roundRect(x, y, w, h, r); return; }
+    r = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  };
   const corDe = (i, padrao) => (op.cores === 'personalizadas' ? [op.cor1, op.cor2, op.cor3][i % 3] : padrao);
   const sorte = (s) => { let x = s >>> 0 || 1; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; };
   // as figuras prontas (desenhadas uma vez por cor e tamanho; depois é só carimbar)
@@ -291,7 +298,7 @@ function criarAnimadorFundo(canvas) {
       const galho = (x, y, s, a, n, cor) => { if (!n) { bola(c, x, y, s * 0.12, cor); return; } const x2 = x + Math.cos(a) * s, y2 = y + Math.sin(a) * s; c.strokeStyle = cor; c.lineWidth = s * 0.26; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); galho(x2, y2, s * 0.74, a - 0.25 - r() * 0.4, n - 1, cor); galho(x2, y2, s * 0.74, a + 0.25 + r() * 0.4, n - 1, cor); };
       const cs = ['#b8506e', '#c97a4a', '#7a5fb0', '#3d9a93', '#c9a24a'];
       for (let i = 0; i < W / H * 9; i++) { const x = r() * W, y = H * 0.98 - H * 0.1 * alturaMorro(x / H, 71) + U; if (i % 3 === 0) galho(x, y, U * (1.8 + r() * 1.4), -Math.PI / 2, 4, cs[i % 5]);
-        else if (i % 3 === 1) { for (let k = 0; k < 4; k++) { const w = U * (0.8 + r() * 0.8), al = U * (2 + r() * 4), x2 = x + (k - 1.5) * U * 1.5; c.fillStyle = cs[i % 5]; c.beginPath(); c.roundRect(x2 - w / 2, y - al, w, al + U, w / 2); c.fill(); oval(c, x2, y - al + w * 0.35, w * 0.32, w * 0.2, 0, 'rgba(0,20,30,.6)'); } }
+        else if (i % 3 === 1) { for (let k = 0; k < 4; k++) { const w = U * (0.8 + r() * 0.8), al = U * (2 + r() * 4), x2 = x + (k - 1.5) * U * 1.5; c.fillStyle = cs[i % 5]; c.beginPath(); cantos(c, x2 - w / 2, y - al, w, al + U, w / 2); c.fill(); oval(c, x2, y - al + w * 0.35, w * 0.32, w * 0.2, 0, 'rgba(0,20,30,.6)'); } }
         else { const s = U * (1.6 + r() * 2.4); c.fillStyle = '#0d3547'; c.beginPath(); c.ellipse(x, y + s * 0.2, s * 1.6, s, 0, Math.PI, 0); c.fill(); c.fillStyle = 'rgba(120,220,235,.08)'; c.beginPath(); c.ellipse(x - s * 0.3, y - s * 0.1, s * 0.9, s * 0.5, 0, Math.PI, 0); c.fill(); } }
       c.fillStyle = grad(c, 0, H * 0.92, 0, H, 0, '#1c5a68', 1, '#0d3a4a'); c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= 80; i++) c.lineTo(i / 80 * W, H * 0.965 - Math.sin(i * 0.31) * U * 0.7 - Math.sin(i * 0.13) * U); c.lineTo(W, H); c.fill();
       for (let i = 0; i < 9; i++) { const x = r() * W, y = H * 0.975 + r() * U * 1.4, s = U * (0.6 + r() * 0.5); c.fillStyle = ['#e07a5f', '#f2b15a', '#d9728f'][i % 3]; c.beginPath(); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + i, q = k % 2 ? s * 0.42 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * 0.55); } c.fill(); }
@@ -574,7 +581,7 @@ function criarAnimadorFundo(canvas) {
       const cs = [['#e53935', '#ffd23f', '#1e7fd6'], ['#ffb300', '#d81b60', '#ffffff'], ['#2e9e5b', '#ffe066', '#e53935'], ['#7a3fc0', '#ff8f3c', '#fff1cf']];
       if (q.solo) {
         ctx.globalCompositeOperation = 'lighter'; desenharHalo(fx, fy - U * 6, U * (44 + 14 * b) * treme, '#ff7a1a', (0.16 + 0.3 * b) * treme); ctx.setTransform(1, 0, 0, 0.16, 0, fy * 0.84); desenharHalo(fx, fy, U * 44 * treme, '#ff9a3c', 0.55 * treme); soltar(); ctx.globalCompositeOperation = 'source-over';
-        for (const [a, l] of [[0.26, 1], [-0.26, 1], [0.05, 0.86]]) { ctx.save(); ctx.translate(fx, fy - U * 0.8); ctx.rotate(a); ctx.fillStyle = '#4a2512'; ctx.beginPath(); ctx.roundRect(-U * 7 * l, -U * 0.95, U * 14 * l, U * 1.9, U * 0.9); ctx.fill(); oval(ctx, -U * 6.6 * l, 0, U * 0.45, U * 0.9, 0, '#c98a4a'); oval(ctx, U * 6.6 * l, 0, U * 0.45, U * 0.9, 0, '#c98a4a'); ctx.restore(); }
+        for (const [a, l] of [[0.26, 1], [-0.26, 1], [0.05, 0.86]]) { ctx.save(); ctx.translate(fx, fy - U * 0.8); ctx.rotate(a); ctx.fillStyle = '#4a2512'; ctx.beginPath(); cantos(ctx, -U * 7 * l, -U * 0.95, U * 14 * l, U * 1.9, U * 0.9); ctx.fill(); oval(ctx, -U * 6.6 * l, 0, U * 0.45, U * 0.9, 0, '#c98a4a'); oval(ctx, U * 6.6 * l, 0, U * 0.45, U * 0.9, 0, '#c98a4a'); ctx.restore(); }
         const lab = (i) => arte('lab' + i, 64, 96, (c, w, h) => { const p = [['#ff3d00', '#ff7a1a'], ['#ff8f1a', '#ffc23f'], ['#ffe27a', '#fffbe0']][i]; c.fillStyle = gradR(c, 32, 64, 46, 0, p[1], 0.5, rgba(p[0], 0.75), 1, rgba(p[0], 0)); c.beginPath(); c.moveTo(32, 2); c.bezierCurveTo(44, 34, 62, 48, 56, 72); c.bezierCurveTo(50, 98, 14, 98, 8, 72); c.bezierCurveTo(2, 48, 26, 38, 32, 2); c.fill(); });
         ctx.globalCompositeOperation = 'lighter'; mudou(3);
         for (const c of extras.cham) { c.v += c.d * q.dt * q.vV; if (c.v >= 1) { c.v -= 1; c.x = rnd() - 0.5; c.s = 0.7 + rnd() * 0.6; } const k = c.v, i = k < 0.22 ? 2 : k < 0.55 ? 1 : 0, s = U * 0.15 * c.s * (1.05 - k * 0.72) * q.k, x = fx + c.x * U * 9 * (1 - k * 0.7) + Math.sin(q.RV * 6 + c.x * 20) * U * 0.7 * k + op.vento / 100 * U * 9 * k * k; carimbar(lab(i), x, fy - U * (2.4 + k * 17 * c.s), Math.sin(q.RV * 5 + c.x * 30) * 0.16 + op.vento / 100 * k * 0.6, s * 0.85, s * 1.15, Math.sin(Math.min(1, k * 1.25 + 0.12) * Math.PI) * 0.75); }
@@ -625,7 +632,7 @@ function criarAnimadorFundo(canvas) {
         // o trenzinho: maria-fumaça e três vagões com brinquedos
         const t = extras.trem; if (t.prox > 0) { t.prox -= q.dt * q.vV; if (t.prox <= 0) { t.d = rnd() < 0.5 ? 1 : -1; t.x = t.d > 0 ? -0.05 : 1.05; } }
         else { t.x += t.d * 0.000045 * q.dt * q.v; mudou(1.6); const y = H * 0.973, X = t.x * W, sac = Math.sin(q.RV * 12) * U * 0.1, roda = (x, r2) => { bola(ctx, x, y - r2, r2, '#22304a'); bola(ctx, x, y - r2, r2 * 0.6, cs[1]); ctx.strokeStyle = '#22304a'; ctx.lineWidth = U * 0.18; for (let k = 0; k < 3; k++) { const a = X / (U * 1.6) + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * r2 * 0.55, y - r2 - Math.sin(a) * r2 * 0.55); ctx.lineTo(x + Math.cos(a) * r2 * 0.55, y - r2 + Math.sin(a) * r2 * 0.55); ctx.stroke(); } };
-          ctx.save(); ctx.translate(X, sac); ctx.scale(t.d, 1); ctx.translate(-X, 0); const L = X; const rr = (x, y2, w, h, r2, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.roundRect(x, y2, w, h, r2); ctx.fill(); };
+          ctx.save(); ctx.translate(X, sac); ctx.scale(t.d, 1); ctx.translate(-X, 0); const L = X; const rr = (x, y2, w, h, r2, cor) => { ctx.fillStyle = cor; ctx.beginPath(); cantos(ctx, x, y2, w, h, r2); ctx.fill(); };
           rr(L - U * 9, y - U * 9.6, U * 4.6, U * 7.6, U * 0.5, cs[0]); rr(L - U * 9.8, y - U * 10.4, U * 6.2, U * 1.1, U * 0.5, cs[3]); rr(L - U * 8.1, y - U * 8.7, U * 2.8, U * 2.7, U * 0.4, '#d8f0ff'); rr(L - U * 5, y - U * 6.6, U * 7, U * 4.6, U * 2, cs[3]); rr(L - U * 0.6, y - U * 6.6, U * 0.5, U * 4.6, 0, cs[1]); rr(L - U * 0.2, y - U * 9.2, U * 1.3, U * 3, U * 0.2, '#22304a'); poli(ctx, [[L - U * 0.8, y - U * 10.4], [L + U * 1.7, y - U * 10.4], [L + U * 1.1, y - U * 9], [L - U * 0.2, y - U * 9]], cs[0]); bola(ctx, L - U * 3, y - U * 6.8, U * 0.8, cs[1]); bola(ctx, L + U * 2, y - U * 4.4, U * 0.8, '#fff6c4'); poli(ctx, [[L + U * 1.6, y - U * 2], [L + U * 3.8, y - U * 0.2], [L + U * 1.6, y - U * 0.2]], cs[0]);
           for (let v = 0; v < 3; v++) { const x0 = L - U * (18.6 + v * 9.4); ctx.fillStyle = '#22304a'; ctx.fillRect(x0 + U * 7.8, y - U * 2.2, U * 2, U * 0.5); if (v === 0) { for (let k = 0; k < 3; k++) bola(ctx, x0 + U * (1.6 + k * 2.4), y - U * 6.3, U * 1.5, cs[(k + 1) % 6]); } else if (v === 1) { bola(ctx, x0 + U * 4, y - U * 8.4, U * 1.9, '#c98a4f'); bola(ctx, x0 + U * 2.6, y - U * 10, U * 0.8, '#c98a4f'); bola(ctx, x0 + U * 5.4, y - U * 10, U * 0.8, '#c98a4f'); oval(ctx, x0 + U * 4, y - U * 7.9, U * 0.9, U * 0.7, 0, '#f1d2a8'); bola(ctx, x0 + U * 3.3, y - U * 8.8, U * 0.23, '#22304a'); bola(ctx, x0 + U * 4.7, y - U * 8.8, U * 0.23, '#22304a'); bola(ctx, x0 + U * 4, y - U * 8.2, U * 0.27, '#22304a'); } else { rr(x0 + U * 1.4, y - U * 8.8, U * 5, U * 4, U * 0.3, cs[5]); ctx.fillStyle = cs[1]; ctx.fillRect(x0 + U * 3.5, y - U * 8.8, U * 0.8, U * 4); oval(ctx, x0 + U * 3.1, y - U * 9.3, U * 0.9, U * 0.5, 0.5, cs[1]); oval(ctx, x0 + U * 4.7, y - U * 9.3, U * 0.9, U * 0.5, -0.5, cs[1]); } rr(x0, y - U * 6, U * 7.8, U * 4.2, U * 0.6, cs[[2, 4, 1][v]]); rr(x0, y - U * 4.4, U * 7.8, U * 0.6, 0, 'rgba(255,255,255,.5)'); }
           roda(L - U * 7, U * 1.7); roda(L - U * 3, U * 1.3); roda(L + U * 0.2, U * 1.3); for (let v = 0; v < 3; v++) { roda(L - U * (16.8 + v * 9.4), U * 1.15); roda(L - U * (12.6 + v * 9.4), U * 1.15); } ctx.restore();
@@ -839,8 +846,10 @@ function criarAnimadorFundo(canvas) {
   const vel = () => Math.exp(lv);
   // 🌬 o ritmo da «vida» (balanço, giro, cintilação, tremular) e o do que é rápido por natureza (cadente, estouro):
   // acompanham a velocidade só de leve — devagar fica calmo, não congelado
+  // (menos nos efeitos que já existiam antes da v0.193, quando não há um cenário atrás: quem os usa não vê diferença nenhuma)
   const vida = (v) => Math.pow(v, 0.35);
   const rapido = (v) => Math.pow(v, 0.2);
+  const ANTIGOS = { aurora: 1, estrelas: 1, neve: 1, bolhas: 1, grade: 1, confete: 1 };
   // 🎞 a taxa variável: o quanto a coisa que mais mudou andou desde o desenho anterior, em px da tela (o brilho e o
   // giro contam em «px» também). andou(o, x, y, extra): o objeto o foi desenhado em x,y (px do canvas); mudou(px): direto
   // (geracao: o canvas mudou de tamanho — as posições antigas não valem para medir)
@@ -888,9 +897,9 @@ function criarAnimadorFundo(canvas) {
     if (efeito === 'grade') for (let i = 0; i < 70; i++) extras.poeira.push({ x: rnd(), y: rnd(), r: 0.3 + rnd() * 0.8, f: rnd() * 6.28, v: 0.3 + rnd() * 0.8 });
   }
   const PALETA_CONFETE = ['#ff5c5c', '#ffb300', '#4da3ff', '#43a047', '#ec407a'];
-  function poeira(dt, vV, cor, base, limiteY) {
+  function poeira(dt, ritmo, cor, base, limiteY) {
     // as estrelinhas de fundo (bem pequenas, piscando devagar — cada uma com a sua fase, que só anda)
-    const k = dt * 0.001 * (0.5 + op.cintilacao / 100) * vV;
+    const k = dt * 0.001 * (0.5 + op.cintilacao / 100) * ritmo;
     for (const p of extras.poeira) {
       p.f += p.v * k;
       if (limiteY !== undefined && p.y > limiteY) continue;
@@ -940,9 +949,10 @@ function criarAnimadorFundo(canvas) {
     if (Math.abs(forcaAlvo - forca) < 0.0005) forca = forcaAlvo;
     op.intensidade = forca * 100;
   }
+  let quebrou = '';
   function desenhar(t, dt) {
     deslizar(dt);
-    const v = vel(), vV = vida(v), rap = rapido(v);
+    const v = vel(), antigo = !!ANTIGOS[efeito] && !cenaDaVez(), vV = antigo ? v : vida(v), rap = antigo ? v : rapido(v);
     relogio += dt * v; relogioVida += dt * vV;
     const R = relogio / 1000, RV = relogioVida / 1000;
     // rastro: em vez de limpar, apaga só um pouco do quadro anterior — por TEMPO (o mesmo rastro a 30 ou a 60 quadros)
@@ -962,16 +972,20 @@ function criarAnimadorFundo(canvas) {
     } else { ctx.clearRect(0, 0, W, H); restoRastro = 1; }
     const P = paleta();
     // 🌬 o vento vem em rajadas suaves (±22%, sem ritmo fixo), como lá fora
-    const rajada = op.vento ? 1 + 0.22 * Math.sin(RV * 0.41) * Math.sin(RV * 0.13 + 1.3) : 1;
+    const rajada = op.vento && !antigo ? 1 + 0.22 * Math.sin(RV * 0.41) * Math.sin(RV * 0.13 + 1.3) : 1;
     const vento = (op.vento / 100) * 0.00012 * v * rajada;
     if (CENAS[efeito]) {
-      CENAS[efeito].quadro({ dt, t, v, vV, rap, R, RV, P, vento, U: H / 100, k: tam(), solo: cenarioDoEfeito() });
+      // uma cena com defeito não derruba a página nem enche o registro: avisa uma vez, limpa o canvas e tenta de novo no próximo quadro
+      try { CENAS[efeito].quadro({ dt, t, v, vV, rap, R, RV, P, vento, U: H / 100, k: tam(), solo: cenarioDoEfeito() }); } catch (e) {
+        canvas.width = W;
+        if (quebrou !== efeito) { quebrou = efeito; setTimeout(() => { throw e; }); }
+      }
       soltar(); ctx.globalCompositeOperation = 'source-over';
     } else if (efeito === 'aurora') {
       // 🌌 cortinas de luz ondulando (cada faixa numa cor irmã), com
       // estrelinhas atrás e um brilho respirando
       ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
-      poeira(dt, vV, cores.particula, 0.7 * forca, 0.75);
+      poeira(dt, antigo ? 1 : vV, cores.particula, 0.7 * forca, 0.75);
       const passo = Math.max(2, Math.round(4 * escala));
       const coresAurora = op.cores === 'personalizadas' ? P : [corGirar(cores.destaque, -40, 0.15, 0.05), cores.destaque, corGirar(cores.destaque, 60, 0.1, 0.1)];
       itens.forEach((a, i) => {
@@ -1008,9 +1022,9 @@ function criarAnimadorFundo(canvas) {
           ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
         }
       }
-      poeira(dt, vV, claro ? cores.destaque : '#ffffff', (0.25 + forca * 0.5), undefined);
+      poeira(dt, antigo ? 1 : vV, claro ? cores.destaque : '#ffffff', (0.25 + forca * 0.5), undefined);
       const cint = op.cintilacao / 100;
-      const kTw = dt * 0.001 * (0.4 + cint * 2.6) * vV;
+      const kTw = dt * 0.001 * (0.4 + cint * 2.6) * (antigo ? 1 : vV);
       for (const s of itens) {
         // deriva lenta (paralaxe: as maiores andam mais) e a cintilação (cada estrela com a sua fase, que só anda)
         s.x += s.dx * 0.000004 * dt * v * s.r + vento * 0.2 * dt;
@@ -1049,17 +1063,19 @@ function criarAnimadorFundo(canvas) {
     } else if (efeito === 'neve') {
       // ❄️ três profundidades (os flocos grandes caem mais rápido e giram), cristais de seis braços, vento em rajadas
       // e um halo suave. 🌬 Cada floco balança no seu ritmo natural (a velocidade quase não mexe nele), freia
-      // de leve nas pontas do balanço (como folha caindo) e, com a queda lenta, fica mais solto no ar
+      // de leve nas pontas do balanço (como folha caindo) e, com a queda lenta, fica mais solto no ar.
+      // Sem cenário, a neve cai como sempre caiu
       const cor = op.cores === 'personalizadas' ? op.cor1 : cores.particula;
       const ritmo = 0.75 + 0.25 * vV;
       const solto = 1 + 0.35 * Math.max(0, 1 - v);
+      const balanco = (f) => (antigo ? 0.001 * v : f.w * ritmo), largo = (f) => (antigo ? 0.02 : f.a * solto);
       for (const f of itens) {
-        const freio = 1 + 0.16 * Math.cos(2 * f.s);
-        f.y += f.v * dt * (0.5 + forca) * 0.06 * v * freio; f.s += dt * f.w * ritmo; f.rot += f.vr * dt * 0.0006 * vV;
+        const freio = antigo ? 1 : 1 + 0.16 * Math.cos(2 * f.s);
+        f.y += f.v * dt * (0.5 + forca) * 0.06 * v * freio; f.s += dt * balanco(f); f.rot += f.vr * dt * 0.0006 * vV;
         f.x += vento * dt * (0.5 + f.p);
         if (f.y > 1.05) { if (terminando) { f.fora = 1; continue; } f.y = -0.05; f.x = rnd(); }
         if (f.x > 1.03) f.x -= 1.06; if (f.x < -0.03) f.x += 1.06;
-        const x = (f.x + Math.sin(f.s) * f.a * solto) * W, y = f.y * H;
+        const x = (f.x + Math.sin(f.s) * largo(f)) * W, y = f.y * H;
         const r = f.r * escala * tam();
         andou(f, x, y, op.flocos === 'cristais' && f.p > 0.45 ? f.r * tam() * 1.6 * Math.abs(f.vr * dt * 0.0006 * vV) : 0);
         const a = (0.45 + forca * 0.45) * (0.5 + f.p * 0.5);
@@ -1126,7 +1142,7 @@ function criarAnimadorFundo(canvas) {
       // correndo para a pessoa, estrelas em cima e o brilho do horizonte
       const horizonte = H * (op.horizonte / 100);
       const [c1, c2, c3] = op.cores === 'personalizadas' ? P : [cores.destaque, corGirar(cores.destaque, 45, 0.15, 0.1), corGirar(cores.destaque, -50, 0.1, 0.05)];
-      poeira(dt, vV, cores.particula, 0.5 + forca * 0.4, op.horizonte / 100 - 0.02);
+      poeira(dt, antigo ? 1 : vV, cores.particula, 0.5 + forca * 0.4, op.horizonte / 100 - 0.02);
       // as linhas e as listras andam acumulando: trocar a velocidade (ou a força) não as faz pular de lugar
       const dRol = (dt / 1000) * (0.3 + forca * 0.8) * v, dLis = (dt / 1000) * 0.08 * v;
       rolagem = (rolagem + dRol) % 1;
@@ -1180,7 +1196,7 @@ function criarAnimadorFundo(canvas) {
       const paletaC = op.cores === 'personalizadas' ? [op.cor1, op.cor2, op.cor3, corGirar(op.cor2, 40), corGirar(op.cor3, -40)] : PALETA_CONFETE;
       for (const c of itens) {
         c.y += c.v * dt * (0.4 + forca) * 0.05 * v; c.a += c.va * dt * 0.001 * vV; c.b += c.vb * dt * 0.001 * vV;
-        c.x += vento * dt + Math.sin(c.b) * 0.00004 * dt * (0.6 + 0.4 * vV);
+        c.x += vento * dt + Math.sin(c.b) * 0.00004 * dt * (antigo ? 1 : 0.6 + 0.4 * vV);
         if (c.y > 1.06) { if (terminando) { c.fora = 1; continue; } c.y = -0.06; c.x = rnd(); }
         if (c.x > 1.03) c.x -= 1.06; if (c.x < -0.03) c.x += 1.06;
         const cor = paletaC[c.c % paletaC.length];
@@ -1325,9 +1341,10 @@ function criarAnimadorFundo(canvas) {
     pulados = 0;
     return true;
   }
-  // 🎞 o governador (a cada 2 s): o quanto desenhar custa e quantos quadros a tela perdeu. Na automática, caro demais
-  // (mais de 45% do tempo entre dois desenhos) ou a tela perdendo quadros com a animação a mais de 30: segura o
-  // máximo; leve de novo por 8 s, solta 25% (até sumir o limite)
+  // 🎞 o governador (a cada 2 s): o quanto desenhar custa e quantos quadros a tela perdeu. Caro demais (mais de 45% do
+  // tempo entre dois desenhos) ou a tela perdendo quadros: segura o máximo; leve de novo por 8 s, solta 25% (até sumir
+  // o limite). Se o peso não é dela, não adianta parar: vai até 30 na automática e até 15 na leve. Na manual, nada
+  // disso: vale o número da pessoa
   function governar(gasto, t) {
     custo = custo ? custo + (gasto - custo) * 0.06 : gasto;
     desenhosJanela++;
@@ -1339,8 +1356,9 @@ function criarAnimadorFundo(canvas) {
     chamadas = 0; perdidos = 0; desenhosJanela = 1; tJanela = t;
     if (alvo.fluidez === 'manual' || !medida) return;
     const perda = perdaPct / 100, orcamento = 1000 / Math.max(1, qpsAgora);
-    if (custo > orcamento * 0.45 || (perda > 0.1 && qpsAgora > 30)) {
-      capCusto = Math.max(1, Math.min(qpsAgora * 0.8, 450 / Math.max(0.01, custo)));
+    const cara = custo > orcamento * 0.45, piso = alvo.fluidez === 'leve' ? 15 : 30;
+    if (cara || (perda > 0.1 && qpsAgora > piso)) {
+      capCusto = Math.max(cara ? 1 : 15, Math.min(qpsAgora * 0.8, 450 / Math.max(0.01, custo)));
       desdeTroca = t;
     } else if (capCusto < Infinity && t - desdeTroca > 8000 && perda < 0.02 && custo < (1000 / (capCusto * 1.25)) * 0.3) {
       capCusto *= 1.25;

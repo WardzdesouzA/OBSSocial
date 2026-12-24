@@ -417,7 +417,7 @@ function montar(item, original) {
   const message = mensagemParaTela(original);
   for (const velho of [...item.children]) velho.remove();
   // 🖥️ v0.193: sem balão (estilo limpo, ou fundo transparente) não há o que vestir
-  vestirOverlay(item, settings, 'chat', chat.msgStyle === 'clean' || Number(chat.bgOpacity) === 0, chat.bgColor);
+  vestirOverlay(item, settings, 'chat', SEM_CARTAO.chat(chat), chat.bgColor);
   item.classList.remove('superchat-colored');
   item.style.removeProperty('--sc-color');
   item.style.setProperty('--msg-accent', platformColor(message.platform));
