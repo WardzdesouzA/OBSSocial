@@ -1088,7 +1088,7 @@
   "Seu dono da casa, bom coração: me vê uma prosa e um pedaço de pão!": "Señor de la casa, de buen corazón: ¡deme una charla y un pan con jamón!",
   "Vim de longe, vim a pé: quem me vê sabe quem é!": "Vine de lejos, a pie caminé: quien me ve sabe quién fue.",
   "Pulo alto, caio em pé, só não danço sem café!": "Salto alto, caigo de pie, ¡pero no bailo sin mi café!",
-  "Cambalhota de folião!": "¡Voltereta de folião!",
+  "Cambalhota de folião!": "¡Voltereta carnavalera!",
   "Tira a mão da máscara, que dá azar!": "¡Quita la mano de la máscara, que da mala suerte!",
   "Seu guarda, a folia pede licença!": "Señor guardia, ¡la folia pide permiso!",
   "Pode entrar! Tem café na guarita.": "¡Pasen! Hay café en la garita.",

@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.ko = {
     "🧩 Nos widgets": "🧩 위젯에",
     "🎀 Enfeites em volta do cartão": "🎀 카드 둘레 장식",
     "✨ Enfeites em movimento": "✨ 움직이는 장식",
+    "Exemplo da Live": "방송 예시",
     "Adorei esse tema novo!": "새 테마 정말 좋아요!",
     "📅 Temas por temporada": "📅 시즌 테마",
     "Vestir o tema da festa na data": "그날이 되면 기념일 테마 입히기",

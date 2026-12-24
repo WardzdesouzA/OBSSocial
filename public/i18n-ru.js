@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.ru = {
     "🧩 Nos widgets": "🧩 На виджетах",
     "🎀 Enfeites em volta do cartão": "🎀 Украшения вокруг карточки",
     "✨ Enfeites em movimento": "✨ Движущиеся украшения",
+    "Exemplo da Live": "Пример эфира",
     "Adorei esse tema novo!": "Обожаю эту новую тему!",
     "📅 Temas por temporada": "📅 Темы по сезонам",
     "Vestir o tema da festa na data": "Надевать тему праздника в его дату",

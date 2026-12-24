@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.zh = {
     "🧩 Nos widgets": "🧩 用在小组件上",
     "🎀 Enfeites em volta do cartão": "🎀 卡片四周的装饰",
     "✨ Enfeites em movimento": "✨ 会动的装饰",
+    "Exemplo da Live": "直播示例",
     "Adorei esse tema novo!": "太喜欢这个新主题了！",
     "📅 Temas por temporada": "📅 节日主题",
     "Vestir o tema da festa na data": "到了日子就换上节日主题",

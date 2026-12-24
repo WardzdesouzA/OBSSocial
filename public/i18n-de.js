@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.de = {
     "🧩 Nos widgets": "🧩 Bei den Widgets",
     "🎀 Enfeites em volta do cartão": "🎀 Verzierungen rund um die Karte",
     "✨ Enfeites em movimento": "✨ Bewegte Verzierungen",
+    "Exemplo da Live": "Stream-Beispiel",
     "Adorei esse tema novo!": "Ich liebe dieses neue Theme!",
     "📅 Temas por temporada": "📅 Themes nach Saison",
     "Vestir o tema da festa na data": "Zum Fest dessen Theme anlegen",

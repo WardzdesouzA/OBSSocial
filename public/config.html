@@ -6581,6 +6581,7 @@ function fillTemporada() {
   pausa.style.display = naData ? '' : 'none';
   pausa.textContent = OBS_I18N.t(valendo ? '⏸ Pausar até a festa acabar' : '▶ Voltar com a festa');
   document.getElementById('t-temporadaFabrica').style.display = valendo && Object.keys(c.ajustes[valendo.chave] || {}).length ? '' : 'none';
+  const comFoco = lista.contains(document.activeElement) ? document.activeElement.dataset.festa : ''; // quem usa o teclado não perde o lugar
   lista.replaceChildren();
   for (const f of proximas) {
     const linha = document.createElement('label');
@@ -6597,6 +6598,7 @@ function fillTemporada() {
     nome.textContent = nomeDaFesta(f.chave); nome.dataset.noI18n = '';
     data.className = 'temporada-data'; data.dataset.noI18n = ''; data.textContent = ' ' + periodoCurto(f);
     texto.append(nome, data); linha.append(chk, texto); lista.appendChild(linha);
+    if (f.chave === comFoco) chk.focus({ preventScroll: true });
   }
 }
 // ligou, pausou, tirou uma festa… : a página se veste de novo e o mini Mesa recebe a regra
@@ -6902,10 +6904,10 @@ async function fillMusica() {
     const m = await carregarMusica();
     if (!m) return;
     ouvindo = sim;
-    m.aoMudar = (e) => { estado.textContent = !ouvindo ? '' : OBS_I18N.t({ erro: 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.' }[e] || (e === 'tocando' ? 'Tocando…' : '')); };
+    m.aoMudar = (e) => { estado.textContent = !ouvindo ? '' : { erro: 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.', tocando: 'Tocando…' }[e] || ''; };
     m.aplicar({ ...musicaLer(), pausada: true }, elencoDoTema(temaAtual()));
     m.ouvir(sim);
-    ouvir.textContent = OBS_I18N.t(sim ? '⏹ Parar' : '▶ Ouvir aqui');
+    ouvir.textContent = sim ? '⏹ Parar' : '▶ Ouvir aqui'; // (em português: quem traduz é a página, e acompanha a troca de idioma)
   };
   campo.addEventListener('input', (e) => {
     const el = e.target;
@@ -6918,9 +6920,9 @@ async function fillMusica() {
   entrada.addEventListener('change', async () => {
     const f = entrada.files[0]; entrada.value = '';
     if (!f) return;
-    if (f.size > 60 * 1024 * 1024) { estado.textContent = OBS_I18N.t('Esse arquivo passa de 60 MB: escolha um menor.'); return; }
+    if (f.size > 60 * 1024 * 1024) { estado.textContent = 'Esse arquivo passa de 60 MB: escolha um menor.'; return; }
     const m = await carregarMusica();
-    try { await m.guardar(f); muda({ arquivoNome: f.name.slice(0, 120), arquivoEm: Date.now(), pausada: false }); estado.textContent = ''; } catch { estado.textContent = OBS_I18N.t('Este navegador não deixou guardar o arquivo.'); }
+    try { await m.guardar(f); muda({ arquivoNome: f.name.slice(0, 120), arquivoEm: Date.now(), pausada: false }); estado.textContent = ''; } catch { estado.textContent = 'Este navegador não deixou guardar o arquivo.'; }
   });
   document.getElementById('t-musicaTirar').addEventListener('click', async () => { const m = await carregarMusica(); await m.tirar().catch(() => {}); if (ouvindo) poeOuvir(false); muda({ arquivoNome: '', arquivoEm: 0 }); });
   window.addEventListener('storage', (e) => { if (e.key === MUSICA_LOCAL) fillMusica(); });
@@ -6952,7 +6954,7 @@ function mudarPersonagens(mud) {
 }
 function recadoPersonagens(texto) {
   const e = document.getElementById('pe-recado');
-  e.textContent = OBS_I18N.t(texto);
+  e.textContent = texto;
   e.dataset.disse = '1';
 }
 function fillPersonagens() {

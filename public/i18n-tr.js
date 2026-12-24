@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.tr = {
     "🧩 Nos widgets": "🧩 Widgetlerde",
     "🎀 Enfeites em volta do cartão": "🎀 Kartın çevresindeki süsler",
     "✨ Enfeites em movimento": "✨ Hareketli süsler",
+    "Exemplo da Live": "Yayın Örneği",
     "Adorei esse tema novo!": "Bu yeni temaya bayıldım!",
     "📅 Temas por temporada": "📅 Sezonluk temalar",
     "Vestir o tema da festa na data": "Kutlamanın temasını gününde giydir",

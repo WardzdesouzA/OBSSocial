@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.ja = {
     "🧩 Nos widgets": "🧩 ウィジェットに",
     "🎀 Enfeites em volta do cartão": "🎀 カードのまわりの飾り",
     "✨ Enfeites em movimento": "✨ 動く飾り",
+    "Exemplo da Live": "配信の例",
     "Adorei esse tema novo!": "新しいテーマ、最高！",
     "📅 Temas por temporada": "📅 シーズンのテーマ",
     "Vestir o tema da festa na data": "その日になったらイベントのテーマを着せる",

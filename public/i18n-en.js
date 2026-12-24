@@ -47,6 +47,7 @@ window.OBS_I18N_DICTS.en = {
     "🧩 Nos widgets": "🧩 On the widgets",
     "🎀 Enfeites em volta do cartão": "🎀 Decorations around the card",
     "✨ Enfeites em movimento": "✨ Moving decorations",
+    "Exemplo da Live": "Stream Example",
     "Adorei esse tema novo!": "I love this new theme!",
     "📅 Temas por temporada": "📅 Seasonal themes",
     "Vestir o tema da festa na data": "Put on the holiday theme on its date",

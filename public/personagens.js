@@ -4137,7 +4137,7 @@ function pulso() {
     for (const a of ordem.slice(lim)) if (!a.saindo) { a.saindo = 1; interromper(a, S.foge); }
   }
   if (REU) pulsoReu(t, q, lim);
-  else if (conf.reunioes && t > proxReu && !convocar()) proxReu = t + entre(50, 120) * 1000;
+  else if (conf.reunioes && !naLive() && t > proxReu && !convocar()) proxReu = t + entre(50, 120) * 1000;
   const alvo = naLive() && !conf.passear ? 0 : movimento(t, lim);
   if (!REU && q.length < alvo && t > proximo) {
     const id = proximoDaFila(q);
@@ -5139,9 +5139,11 @@ function pedindo(x, chega) {
 }
 function engajar(op = {}) {
   if (!ligado || D.hidden || !conf.falas || !falasProntas) return false;
-  const livres = atores.filter((a) => a.id !== 'guarda' && livreSocial(a) && !a.leva && !a.s.pol && a.s.y > H() - tam && a.s.x > tam && a.s.x < W() - tam);
-  const a = !op.novo && livres.length ? sorteia(livres) : null;
-  const id = a ? a.id : quemVem(1)[0], x = id && oQuePedir(id, op.so);
+  const soltos = atores.filter((a) => a.id !== 'guarda' && livreSocial(a) && !a.leva);
+  const livres = soltos.filter((a) => !a.s.pol && a.s.y > H() - tam && a.s.x > tam && a.s.x < W() - tam);
+  let a = !op.novo && livres.length ? sorteia(livres) : null, id = a ? a.id : quemVem(1)[0];
+  if (!id && soltos.length) { a = sorteia(soltos); id = a.id; } // a cena está cheia: quem já está nela é que pede
+  const x = id && oQuePedir(id, op.so);
   if (!x) return false;
   if (a) interromper(a, pedindo(x));
   else nascer(id, pedindo(x, true));
@@ -5251,7 +5253,10 @@ const API = {
   provar(o = {}) {
     if (!ligado || !naLive()) return false;
     expulsoAte = 0;
-    if (o.quem === undefined) return engajar({ novo: true, so: o.so });
+    if (o.quem === undefined) {
+      const pede = (n) => engajar({ novo: true, so: o.so }) || (n > 0 && setTimeout(() => pede(n - 1), 2000)); // todos ocupados: espera alguém terminar
+      return !!pede(4);
+    }
     return !!chamar(ELENCO[o.quem] ? o.quem : proximoDaFila(atores.filter((a) => !a.fim)));
   },
   total: (t) => Object.keys(ELENCO).filter((i) => i !== 'guarda' && [t, 'ambos'].includes(ELENCO[i].t || 'bruxas')).length,
