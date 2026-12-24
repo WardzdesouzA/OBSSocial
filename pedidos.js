@@ -31,6 +31,7 @@ const crypto = require('crypto');
 const { gravarAtomico, lerJsonSeguro, limparTemporarios } = require('./pedidos-arquivos');
 const { criarLeitor, normalizar: normalizarFrase, PALAVRAS_VAZIAS } = require('./pedidos-leitor');
 const { nomeParaMostrar, IDIOMAS } = require('./pedidos-catalogo');
+const { semNumero } = require('./public/nome-publico'); // ☎️ v0.194: a regra dos nomes é uma só
 
 // ── 📏 Limites e tempos ────────────────────────────────────────────────────
 const VERSAO = 1;
@@ -842,7 +843,7 @@ function criarPedidos(opcoes) {
         hora: num(or.hora, 0), atrasado: or.atrasado === true,
       },
       quem: {
-        nome: taparTelefones(limparLinha(q.nome, TETOS.nome)) || 'Anônimo', chave: ehHash(q.chave) ? q.chave : '',
+        nome: semNumero(limparLinha(q.nome, TETOS.nome)) || 'Anônimo', chave: ehHash(q.chave) ? q.chave : '',
         hashes: (Array.isArray(q.hashes) ? q.hashes : []).filter(ehHash).slice(0, 3), contato: contatoDoArquivo(q.contato),
         telefone: q.telefone === true, civil: q.civil === true, sinalizada: q.sinalizada === true, liberado: q.liberado === true,
       },
@@ -920,7 +921,7 @@ function criarPedidos(opcoes) {
       if (!ehObjeto(r)) continue;
       dados.registro.push({
         hora: num(r.hora, 0), tipo: limparLinha(r.tipo, 30), motivo: limparLinha(r.motivo, 40) || null,
-        n: Number.isInteger(r.n) ? r.n : null, nome: taparTelefones(limparLinha(r.nome, TETOS.nome)) || null, pago: r.pago === true,
+        n: Number.isInteger(r.n) ? r.n : null, nome: semNumero(limparLinha(r.nome, TETOS.nome)) || null, pago: r.pago === true,
       });
     }
     return { dados, descartados };
@@ -1123,7 +1124,7 @@ function criarPedidos(opcoes) {
       nome = apelidoDeTelefone(typeof message.author === 'string' ? message.author : nomeBruto);
       telefone = true;
     } else {
-      const tapado = taparTelefones(nome);
+      const tapado = semNumero(nome);
       if (tapado !== nome) { nome = tapado; telefone = true; }
     }
     const chaveMsg = msgId ? `msg:${plataforma}:${msgId}` : null;
@@ -1701,7 +1702,7 @@ function criarPedidos(opcoes) {
     let nome = cortar(bruto, TETOS.nome).trim() || 'Anônimo';
     let telefone = false;
     if (pareceTelefone(nome)) { nome = apelidoDeTelefone(nome); telefone = true; } else {
-      const tapado = taparTelefones(nome);
+      const tapado = semNumero(nome);
       if (tapado !== nome) { nome = tapado; telefone = true; }
     }
     const partidas = temValor(d.partidas) ? inteiro(d.partidas, 1, TETOS.partidas, null) : 1;

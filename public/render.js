@@ -380,12 +380,10 @@ function nomeParaTela(nome) {
   return '📱 Convidado ' + h.toString(36).slice(-3).toUpperCase();
 }
 // ☎️ v0.194: o número que a pessoa escreveu no MEIO do nome (e o CPF que alguns bancos mandam
-// junto do nome de quem paga pelo Pix): na tela some só ele, o nome fica. Nas outras redes o
-// nome é um apelido público, com os números que a pessoa quis.
-const REDES_NOME_PESSOAL = new Set(['whatsapp', 'telegram', 'pix', 'doacao']);
-const NUMERO_NO_NOME = /[+\uff0b]?[\p{Nd}\p{No}](?:[\s().\-\p{Pd}\p{Cf}\p{M}\u00b7\u2212\u2800\u3164\uff08\uff09\uff0e]*[\p{Nd}\p{No}]){7,}/gu;
+// junto do nome de quem paga pelo Pix): na tela some só ele, o nome fica. A regra mora em
+// /nome-publico.js, a mesma que o servidor usa.
 function autorParaTela(m) {
-  return pareceTelefone(m.author) ? nomeParaTela(m.author) : REDES_NOME_PESSOAL.has(m.platform) ? String(m.author || '').replace(NUMERO_NO_NOME, '📱') : m.author;
+  return pareceTelefone(m.author) ? nomeParaTela(m.author) : OBS_NOME_PUBLICO.doNome(m.author, m.platform);
 }
 // 📱 v0.190: a @menção do WhatsApp («@<número>», ou «@<lid>» nos grupos novos)
 // já sai tapada do servidor; aqui fica a última barreira, para o que veio de

@@ -21,7 +21,10 @@ const SorteiosDoDia = (() => {
     sem: ['💾', 'Este dia ainda não tem cópia automática.'],
     'na-frente': ['⚠️', 'A cópia automática tem linhas que faltam neste registro. Para trazer de volta: Configurações → 🗄️ Logs e dados → 📜 Registro dos sorteios.'],
     outra: ['⚠️', 'A cópia automática é diferente deste registro: um dos dois foi mexido.'],
+    'nao-leu': ['⚠️', 'A pasta dos backups não respondeu: não deu para conferir a cópia automática. Abra este dia de novo para tentar outra vez.'],
   };
+  // a lista mexida à mão antes da rodada
+  const LISTA_MEXIDA = (z) => (z.backup ? '📦 Lista trazida de um backup antes desta rodada' : '↺ Lista zerada antes desta rodada');
   const QUEM_MANDOU = { painel: 'Sorteado neste computador', rede: 'Sorteado por um aparelho da rede', controle: 'Sorteado pelo controle externo' };
 
   const t = (x) => OBS_I18N.t(x);
@@ -87,7 +90,7 @@ const SorteiosDoDia = (() => {
     const quando = (ms) => new Date(ms).toLocaleString(idioma()), par = (frase, valor) => t(frase) + (valor ? ': ' + valor : ''), titulo = (frase) => l.push('', `== ${t(frase)} ==`), l = [];
     l.push('OBS Social — ' + t('Registro do sorteio'), '', `${t('Rodada')} ${r.n} · ${quando(r.em)}`, par('Código da rodada', r.codigo), par('👥 Participantes', numero(r.pessoas)), par('🎟️ Fichas', numero(r.fichas)));
     if (QUEM_MANDOU[r.por]) l.push(t(QUEM_MANDOU[r.por]));
-    if (r.zerada) l.push(par('↺ Lista zerada antes desta rodada', `${quando(r.zerada.em)} (${numero(r.zerada.pessoas)})`));
+    if (r.zerada) l.push(par(LISTA_MEXIDA(r.zerada), `${quando(r.zerada.em)} (${numero(r.zerada.pessoas)})`));
     titulo('Pódio');
     r.podio.forEach((g, i) => {
       l.push(`${i + 1}. ${nomeNoArquivo(g, inteiro)} (${rede(g.platform)}) ${g.id}`, `   ${par('Fichas', numero(g.fichas))} · ${par('Chance', chance(g, r))} · ${par('Número sorteado', `${g.bilhete} / ${g.total}`)} · ${par('Números desta pessoa', `${g.de}–${g.ate}`)}`);
@@ -184,7 +187,7 @@ const SorteiosDoDia = (() => {
       const resumo = el('div', 'so-dados', dado('👥 Participantes', numero(r.pessoas)), dado('🎟️ Fichas', numero(r.fichas)));
       if (r.fora) resumo.append(dado('Na lista sem ficha, fora do sorteio', numero(r.fora)));
       if (QUEM_MANDOU[r.por]) resumo.append(el('span', 'so-dado', QUEM_MANDOU[r.por]));
-      if (r.zerada) resumo.append(dado('↺ Lista zerada antes desta rodada', `${hora(r.zerada.em)} · ${numero(r.zerada.pessoas)} 👥`));
+      if (r.zerada) resumo.append(dado(LISTA_MEXIDA(r.zerada), `${hora(r.zerada.em)} · ${numero(r.zerada.pessoas)} 👥`));
       const lista = el('div', 'so-lista'), a = abertas.get(r.n);
       const ver = botao(a ? 'Esconder a lista' : '👥 Quem participou · ⬇ baixar', () => {
         if (abertas.has(r.n)) abertas.delete(r.n);

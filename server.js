@@ -261,7 +261,7 @@ const { Clima: ClimaServico, sanitizeClima, sanitizeCidade: sanitizeCidadeClima,
 // leitura do site oficial do Dead by Daylight (só no clique). Requeridos aqui em
 // cima, junto do clima: o DEFAULT_SETTINGS e o mergeSettings usam o padrão e o
 // sanitizador deles enquanto o «const state = {» nasce (zona morta, TDZ)
-const { criarPedidos, sanitizarConfiguracao: sanitizarPedidosConf, CONFIG_PADRAO: PEDIDOS_CONFIG_PADRAO, nomeCivil: nomeCivilPedidos, taparTelefones } = require('./pedidos');
+const { criarPedidos, sanitizarConfiguracao: sanitizarPedidosConf, CONFIG_PADRAO: PEDIDOS_CONFIG_PADRAO, nomeCivil: nomeCivilPedidos } = require('./pedidos');
 const { criarRegistroSorteios, sortear, PASTA_DA_COPIA } = require('./sorteio-registro'); // 📜 v0.194
 const { criarCatalogos } = require('./pedidos-catalogo');
 const { criarDbd } = require('./pedidos-dbd');
@@ -270,6 +270,7 @@ const { gravarAtomico: gravarAtomicoPedidos } = require('./pedidos-arquivos');
 // páginas usam — o sanitizador só aceita o que existe, e o que existe mora
 // num lugar só (nunca mais um botão novo sumindo da ordem salva)
 const PAINEL_ORDEM = require('./public/painel-ordem');
+const NOME_PUBLICO = require('./public/nome-publico'); // ☎️ v0.194: a mesma regra que as telas usam
 
 const { TwitchConnector, twitchPedir, TWITCH_GQL } = require('./connectors/twitch');
 const { KickConnector, kickApi, kickApiConfigurar } = require('./connectors/kick');
@@ -6180,12 +6181,9 @@ function apelidoDeTelefone(nome) {
   return '📱 Convidado ' + h.toString(36).slice(-3).toUpperCase();
 }
 // ☎️ v0.194: o número que a pessoa escreveu no MEIO do nome (e o CPF que alguns bancos mandam
-// junto do nome de quem paga) também não sai deste computador: some só ele, o nome fica.
-// Nas outras redes o nome é um apelido público, com os números que a pessoa quis.
-const REDES_NOME_PESSOAL = new Set(['whatsapp', 'telegram', 'pix', 'doacao']);
-function semNumeroNoNome(nome, rede) {
-  return typeof nome === 'string' && REDES_NOME_PESSOAL.has(rede) && !pareceTelefoneSrv(nome) ? taparTelefones(nome) : nome;
-}
+// junto do nome de quem paga) também não sai deste computador: some só ele, o nome fica. A
+// regra, uma só para o servidor e para as telas, mora em public/nome-publico.js.
+const semNumeroNoNome = (nome, rede) => (pareceTelefoneSrv(nome) ? nome : NOME_PUBLICO.doNome(nome, rede));
 const nomeParaFora = (nome, rede) => (pareceTelefoneSrv(nome) ? apelidoDeTelefone(nome) : semNumeroNoNome(nome, rede));
 // (o JID do WhatsApp é «número@s.whatsapp.net» ou «número:aparelho@…»)
 const semSufixoJid = (v) => String(v || '').replace(/@.*$/, '').replace(/:.*$/, '');
@@ -6320,6 +6318,8 @@ function pixParaRede(m, viewer) {
     const nome = nomeCivilPedidos(m.author, modo);
     if (nome !== m.author) out = { ...m, author: nome };
   }
+  // 🎁 v0.194: a chave do ganhador do sorteio é o nome como o banco mandou
+  if (modo !== 'completo' && typeof m.chave === 'string') out = { ...out, chave: m.platform + ':oculto' };
   if (viewer) {
     if ('pix' in out) { if (out === m) out = { ...m }; delete out.pix; }
     if (idPixParaViewer(out.id) !== out.id) {
@@ -6355,17 +6355,21 @@ function temFullConectado() {
 }
 function mensagemParaViewer(original) {
   let m = pixParaRede(original, true);
-  const nome = semNumeroNoNome(m.author, m.platform);
-  if (nome !== m.author) m = { ...m, author: nome };
+  // ☎️ v0.194: o número no meio do nome sai de onde o nome estiver: no da pessoa, no da conversa
+  // (quem escreve no privado dá o nome dele a ela) e no usuário do Telegram
+  for (const campo of ['author', 'channel', 'authorLogin']) {
+    const limpo = semNumeroNoNome(m[campo], m.platform);
+    if (limpo !== m[campo]) m = { ...m, [campo]: limpo };
+  }
+  // 📱 v0.189: o ganhador do sorteio tem platform e author, então cai aqui — e a
+  // troca da chave «whatsapp:id:<número>» lá embaixo, em semTelefonesParaViewer,
+  // nunca era alcançada por ele: o init e o 'raffle' levavam os números inteiros
+  // a quem só assiste (v0.194: a do Pix leva o nome inteiro, e a do Telegram, o id)
+  if (typeof m.chave === 'string' && NOME_PUBLICO.REDES.has(m.platform)) m = { ...m, chave: m.platform + ':oculto' };
   if (!mensagemComTelefone(m)) return m;
   const { authorId, authorLogin, waChatId, ...resto } = m;
   if (pareceTelefoneSrv(resto.author)) resto.author = apelidoDeTelefone(resto.author);
   if (pareceTelefoneSrv(semSufixoJid(resto.channel))) resto.channel = '';
-  // 📱 v0.189: o ganhador do sorteio tem platform e author, então cai aqui — e a
-  // troca da chave «whatsapp:id:<número>» lá embaixo, em semTelefonesParaViewer,
-  // nunca era alcançada por ele: o init e o 'raffle' levavam os números inteiros
-  // a quem só assiste
-  if (typeof resto.chave === 'string' && /^whatsapp:/i.test(resto.chave)) resto.chave = 'whatsapp:oculto';
   if (resto.platform === 'whatsapp' && typeof resto.conta === 'string') resto.conta = canalWaSemTelefone(resto.conta);
   // 📱 v0.190: menção que veio de antes (log do dia, histórico) sai tapada
   if (resto.platform === 'whatsapp' && Array.isArray(resto.runs)) resto.runs = runsSemMencaoWa(resto.runs, null);
@@ -7275,20 +7279,56 @@ function todayLogPath() {
 }
 
 let logErrorShown = false;
+function avisarErroDoLog(err) {
+  if (logErrorShown) return;
+  logErrorShown = true;
+  console.error('Não consegui gravar o log de comentários:', err.message);
+}
+// 🗒️ v0.194: uma gravação de cada vez, na ordem em que as coisas aconteceram. Com várias ao
+// mesmo tempo, as linhas trocavam de lugar: quem falou depois de «↺ Zerar» podia ficar
+// antes dele no arquivo, e sumia do sorteio quando o programa reiniciava.
+let logEspera = []; // [{ arquivo, texto }]: o que chega enquanto o disco grava vai junto na próxima
+let logIndo = null; // o que está sendo gravado agora
 function appendLog(entry) {
+  try { logEspera.push({ arquivo: todayLogPath(), texto: JSON.stringify(entry) + '\n' }); } catch (err) { avisarErroDoLog(err); return; }
+  if (!logIndo) gravarLog();
+}
+// O que está esperando, do mesmo arquivo (à meia-noite muda)
+function tirarDoLog() {
+  const arquivo = logEspera[0].arquivo, ate = logEspera.findIndex((x) => x.arquivo !== arquivo);
+  return { arquivo, texto: logEspera.splice(0, ate === -1 ? logEspera.length : ate).map((x) => x.texto).join('') };
+}
+function gravarLog() {
+  const lote = logIndo = tirarDoLog();
+  const pronto = (err) => {
+    logIndo = null;
+    if (err) avisarErroDoLog(err);
+    if (logEspera.length) gravarLog();
+  };
   try {
     fs.mkdirSync(LOGS_DIR, { recursive: true });
-    fs.appendFile(todayLogPath(), JSON.stringify(entry) + '\n', (err) => {
-      if (err && !logErrorShown) {
-        logErrorShown = true;
-        console.error('Não consegui gravar o log de comentários:', err.message);
-      }
+    fs.open(lote.arquivo, 'a', (err, fd) => {
+      if (err) { pronto(err); return; }
+      lote.saiu = true;
+      fs.appendFile(fd, lote.texto, (erro) => fs.close(fd, () => pronto(erro)));
     });
-  } catch (err) {
-    if (!logErrorShown) {
-      logErrorShown = true;
-      console.error('Não consegui gravar o log de comentários:', err.message);
-    }
+  } catch (err) { setImmediate(pronto, err); }
+}
+// Fechando o programa: o que ainda esperava a vez vai já. O lote que já saiu daqui chega ao
+// disco em milissegundos: espera por ele, para o resto não passar na frente.
+process.on('exit', () => {
+  try {
+    if (logIndo && logIndo.saiu) esperarNoArquivo(logIndo);
+    else if (logIndo) logEspera.unshift(logIndo);
+    while (logEspera.length) { const { arquivo, texto } = tirarDoLog(); if (texto) fs.appendFileSync(arquivo, texto); }
+  } catch { /* sem disco, não há o que fazer */ }
+});
+function esperarNoArquivo({ arquivo, texto }) {
+  const lote = Buffer.from(texto), fim = Buffer.alloc(lote.length), fd = fs.openSync(arquivo, 'r');
+  for (const ate = Date.now() + 500; Date.now() < ate;) {
+    const de = fs.fstatSync(fd).size - lote.length;
+    if (de >= 0 && fs.readSync(fd, fim, 0, fim.length, de) === fim.length && fim.equals(lote)) return;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
   }
 }
 
@@ -7381,6 +7421,9 @@ function cleanOldLogs() {
 }
 
 function clearAllLogs() {
+  // (o que ainda ia para o arquivo não nasce de novo depois de apagado)
+  logEspera = [];
+  if (logIndo) logIndo.texto = '';
   try {
     for (const file of fs.readdirSync(LOGS_DIR)) {
       if (file.endsWith('.jsonl')) {
@@ -7676,10 +7719,10 @@ function limitarTextos(obj, prof = 0) {
 const backupItemDef = (item) => (Object.prototype.hasOwnProperty.call(BACKUP_ITENS, item) ? BACKUP_ITENS[item] : null);
 const backupEstado = {}; // item -> { ultimo, marca, erro, pulado, assinatura, rodouEm }
 
-function backupBase() {
-  const escolhida = String(state.settings.backup?.pasta || '').trim();
+const pastaDosBackups = () => String(state.settings.backup?.pasta || '').trim();
+// canon: o caminho real da pasta escolhida
+function baseDosBackups(escolhida, base, canon) {
   // Sub-pasta com o nome do programa: apontar para Documentos não espalha nada
-  const base = path.resolve(escolhida || DATA_DIR);
   // 🔒 v0.127.1: a pasta do backup NUNCA pode ser uma que o servidor entrega
   // pela rede (public/, uploads/) — senão as cópias das conexões (com a chave
   // que protege as senhas) viravam arquivos baixáveis por qualquer um da rede.
@@ -7689,13 +7732,27 @@ function backupBase() {
   // atalho para public/ passavam pela conferência de texto e o backup das
   // conexões (com a chave) ia parar numa pasta servida pela rede.
   const dentro = (p, dir) => { const d = caminhoCanonico(dir); return p === d || p.startsWith(d + path.sep); };
-  const canon = caminhoCanonico(base);
   if (/^\\\\/.test(escolhida) || dentro(canon, PUBLIC_DIR) || dentro(canon, UPLOADS_DIR)
     || (dentro(canon, __dirname) && !dentro(canon, DATA_DIR))) {
     return path.join(DATA_DIR, 'obs-social-backup');
   }
   return path.join(base, 'obs-social-backup');
 }
+function backupBase() {
+  const escolhida = pastaDosBackups(), base = path.resolve(escolhida || DATA_DIR);
+  return baseDosBackups(escolhida, base, caminhoCanonico(base));
+}
+// 📜 v0.194: a mesma pasta, sem segurar o programa: num disco de rede lento (ou dormindo), achar o
+// caminho real leva segundos, e o registro dos sorteios copia no meio da live
+async function backupBaseSemTravar() {
+  const escolhida = pastaDosBackups(), base = path.resolve(escolhida || DATA_DIR);
+  return baseDosBackups(escolhida, base, await caminhoCanonicoSemTravar(base));
+}
+async function caminhoCanonicoSemTravar(p) {
+  const alvo = path.resolve(p), pai = path.dirname(alvo);
+  try { return semCaixa(await fs.promises.realpath(alvo)); } catch { return semCaixa(pai === alvo ? alvo : path.join(await caminhoCanonicoSemTravar(pai), path.basename(alvo))); }
+}
+const semCaixa = (p) => (process.platform === 'win32' || process.platform === 'darwin' ? p.toLowerCase() : p);
 // Caminho real (links resolvidos até o ancestral que existe) e, onde o sistema
 // de arquivos ignora maiúsculas, tudo em minúsculas
 function caminhoCanonico(p) {
@@ -7709,8 +7766,7 @@ function caminhoCanonico(p) {
       alvo = pai;
     }
   }
-  const cheio = resto ? path.join(alvo, resto) : alvo;
-  return (process.platform === 'win32' || process.platform === 'darwin') ? cheio.toLowerCase() : cheio;
+  return semCaixa(resto ? path.join(alvo, resto) : alvo);
 }
 
 // O que existe agora, em (nome, tamanho, mtime) — muda a assinatura, muda o dado
@@ -7805,26 +7861,27 @@ function fazerBackup(item, forcado = false) {
   }
 }
 
-function listarBackups(item) {
+function listarBackups(item, base) {
   try {
-    return fs.readdirSync(path.join(backupBase(), item))
+    return fs.readdirSync(path.join(base, item))
       .filter((n) => /^[0-9_\-]+$/.test(n)).sort().reverse().slice(0, 30);
   } catch { return []; }
 }
 
+let ultimoResumoBackup = null;
 function resumoBackup() {
-  const itens = {};
+  const itens = {}, base = backupBase();
   for (const item of Object.keys(BACKUP_ITENS)) {
     const est = backupEstado[item] || {};
-    itens[item] = { ultimo: est.ultimo || null, marca: est.marca || null, erro: est.erro || null, marcas: listarBackups(item) };
-    if (item === 'sorteios') Object.assign(itens[item], { copia: registroSorteios.temCopia(), copiaErro: copiaSorteiosErro }); // 📜 v0.194
+    itens[item] = { ultimo: est.ultimo || null, marca: est.marca || null, erro: est.erro || null, marcas: listarBackups(item, base) };
+    if (item === 'sorteios') Object.assign(itens[item], { copia: registroSorteios.temCopia(path.join(base, 'sorteios')), copiaErro: copiaSorteiosErro }); // 📜 v0.194
   }
-  return { pasta: backupBase(), itens };
+  return (ultimoResumoBackup = { pasta: base, itens });
 }
 // 🔒 v0.127.1: a pasta e as marcas do backup são assunto do computador do
 // streamer (como no init) — não vão para quem está na rede
-function broadcastBackup() {
-  const mensagem = JSON.stringify({ type: 'backup', backup: resumoBackup() });
+function broadcastBackup(backup = resumoBackup()) {
+  const mensagem = JSON.stringify({ type: 'backup', backup });
   for (const client of wss.clients) {
     if (client.readyState === WebSocket.OPEN && client.role === 'local') client.send(mensagem);
   }
@@ -7899,12 +7956,9 @@ function restaurarBackup(item, marcaBruta) {
       broadcast({ type: 'trilhas', trilhas: trilhasParaTela() });
       broadcastAvisos();
     } else if (item === 'participantes') {
-      const bruto = JSON.parse(fs.readFileSync(path.join(origem, 'participantes.json'), 'utf8'));
-      // Só entradas com cara de participante: um arquivo mexido não pode
-      // deixar um "null" na lista (estourava no próximo cálculo de fichas)
-      const validas = (Array.isArray(bruto) ? bruto : []).filter((e) => Array.isArray(e) && typeof e[0] === 'string'
-        && e[1] && typeof e[1] === 'object' && typeof e[1].platform === 'string' && typeof e[1].author === 'string');
-      state.participants = new Map(validas);
+      const em = Date.now();
+      const lista = trazerParticipantes(JSON.parse(fs.readFileSync(path.join(origem, 'participantes.json'), 'utf8')), em);
+      appendLog({ t: 'participantes', at: em, lista }); // 📜 v0.194 (senão, ao reabrir, voltava a lista de antes)
       broadcast({ type: 'participants', count: state.participants.size, porRede: participantesPorRede(), fichas: fichasTotais() });
       broadcast({ type: 'raffle', raffle: { ...state.raffle, participants: state.participants.size } });
     } else if (item === 'configuracoes') {
@@ -7987,11 +8041,15 @@ function normSearch(value) {
   return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-function messageSearchText(message, semTelefone = false) {
+// papel: de quem procura. Cada um acha a pessoa pelo nome que vê (v0.194: quem entra pela
+// rede confirmava o sobrenome de quem pagou pelo Pix do banco, que a tela dele esconde)
+function messageSearchText(message, papel = 'local') {
+  const semTelefone = papel === 'viewer';
   // 📱 v0.190: para quem só assiste, a menção antiga do log não acha pelo número
   const runs = semTelefone && message.platform === 'whatsapp' ? runsSemMencaoWa(message.runs, null) : message.runs;
   const text = (runs || []).map((r) => (r.type === 'emote' ? (r.alt || '') : (r.text || ''))).join('');
-  const autor = (semTelefone ? nomeParaFora(message.author, message.platform) : message.author) || '';
+  const nome = papel === 'local' ? message.author : pixParaRede(message, false).author;
+  const autor = (semTelefone ? nomeParaFora(nome, message.platform) : nome) || '';
   return normSearch(autor + ' ' + text);
 }
 
@@ -8030,7 +8088,7 @@ async function searchLogs(query, opts = {}) {
       const entry = JSON.parse(line);
       // (v0.177: comentários de TESTE não voltam pela busca — o 🧹 os tirou de tudo)
       if (entry.t === 'chat' && entry.m && entry.m.id && !seen.has(entry.m.id)
-          && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.semTelefone === true).includes(q)) {
+          && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.papel).includes(q)) {
         seen.add(entry.m.id);
         dayMatches.push(entry.m);
       }
@@ -8120,7 +8178,7 @@ function pedirBusca(ws, query) {
     const executar = async () => {
       if (ctrl.cancelado || ws.readyState !== 1) return;
       const r = await searchLogs(q, {
-        semTelefone: ws.role === 'viewer',
+        papel: ws.role,
         maxBytes: local ? SEARCH_MAX_BYTES : SEARCH_MAX_BYTES_REDE,
         cpuMs: local ? SEARCH_CPU_MS_LOCAL : SEARCH_CPU_MS_REDE,
         ctrl,
@@ -8153,12 +8211,15 @@ function restoreFromLog() {
     let total = 0;
     const recentes = []; // janela deslizante com as últimas mensagens
     const porRede = {};  // e a janela de cada rede
-    // 📜 v0.194: a lista zerada continua zerada — quem falou antes não volta a concorrer
-    const zerou = (e) => { state.participants.clear(); sorteioZerada = { em: Number(e.at) || 0, pessoas: Number(e.pessoas) || 0, por: String(e.por || '') }; };
+    // 📜 v0.194: a lista zerada continua zerada — quem falou antes não volta a concorrer —, e a
+    // que veio de um backup também continua valendo
     const olhar = (entry) => {
       if (entry.t === 'chat' && entry.m) guardar(entry.m);
-      else if (entry.t === 'zerou') zerou(entry);
-      else if (entry.t === 'raffle' && (entry.winners || []).length) sorteioZerada = null; // (essa rodada já contou)
+      else if (entry.t === 'zerou') {
+        state.participants.clear();
+        if (entry.pessoas > 0) listaMexida = { em: Number(entry.at) || 0, pessoas: Number(entry.pessoas), por: String(entry.por || '') };
+      } else if (entry.t === 'participantes') trazerParticipantes(entry.lista, Number(entry.at) || 0);
+      else if (entry.t === 'raffle' && (entry.winners || []).length) listaMexida = null; // (essa rodada já contou)
     };
     const guardar = (message) => {
       // 🧪 v0.158.2: comentário de teste não volta do log — nem na tela, nem
@@ -8760,11 +8821,19 @@ function drawWinners(count) {
 // Aqui fica o que depende do programa: quem é cada um, as regras valendo e o que pode
 // ser guardado — telefone nunca entra, nem no nome, nem no identificador, nem na resposta.
 let copiaSorteiosErro = null;
+// A cópia automática falhou, ou voltou: só isso muda no resumo que as telas já têm (montar outro
+// lista todas as pastas de backup, e num disco lento isso pararia a live bem no sorteio)
+function avisarCopiaDosSorteios() {
+  if (!ultimoResumoBackup) return;
+  const { sorteios } = ultimoResumoBackup.itens;
+  Object.assign(sorteios, { copia: sorteios.copia || !copiaSorteiosErro, copiaErro: copiaSorteiosErro });
+  broadcastBackup(ultimoResumoBackup);
+}
 const registroSorteios = criarRegistroSorteios({
   pasta: path.join(DATA_DIR, 'sorteios'),
-  backup: () => path.join(backupBase(), 'sorteios'),
+  backup: async () => path.join(await backupBaseSemTravar(), 'sorteios'),
   avisar: (oque, err) => {
-    if (oque === 'copia') { copiaSorteiosErro = err ? String(err.message || err).slice(0, 200) : null; broadcastBackup(); }
+    if (oque === 'copia') { copiaSorteiosErro = err ? String(err.message || err).slice(0, 200) : null; avisarCopiaDosSorteios(); }
     if (err) console.error(`  ⚠️ 📜 Registro dos sorteios: ${oque === 'copia' ? 'a cópia automática falhou' : 'não consegui gravar a rodada'}:`, err.message);
   },
 });
@@ -8772,16 +8841,17 @@ const registroSorteios = criarRegistroSorteios({
 // de quem doou) vai um código que só este computador sabe refazer: a mesma pessoa tem
 // sempre o mesmo código, e dele não se chega a ela.
 const REDES_ID_PUBLICO = new Set(['youtube', 'twitch', 'kick', 'bilibili']);
+const umaLinha = (s) => s.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim();
 function pessoaNoRegistro(p) {
   const nome = String(p.author || ''), chave = String(p.chave || chaveParticipante(p)), foneNoNome = pareceTelefoneSrv(nome);
   const id = String(p.idRede || (/:id:(.*)$/.exec(chave) || [])[1] || ''); // (a lista vinda de um backup antigo só tem a chave)
   const publico = id && !foneNoNome && REDES_ID_PUBLICO.has(p.platform) && (p.platform === 'bilibili' || !pareceTelefoneSrv(id));
   return {
-    nome: nomeParaFora(nome, p.platform).slice(0, 100),
+    nome: umaLinha(nomeParaFora(nome, p.platform)).slice(0, 100),
     rede: p.platform,
     id: publico ? id.slice(0, 80) : '#' + crypto.createHmac('sha256', chaveLocal()).update('sorteio|' + chave).digest('hex').slice(0, 10),
     ...(p.subTier ? { nivel: p.subTier } : {}),
-    ...(p.memberLevel ? { membro: String(p.memberLevel).slice(0, 60) } : {}),
+    ...(p.memberLevel ? { membro: umaLinha(String(p.memberLevel)).slice(0, 60) } : {}),
     fichas: p.weight,
     entrou: Number(p.entrou) || 0,
     ...(participantesDeTeste.has(chave) ? { teste: true } : {}),
@@ -8802,24 +8872,36 @@ function regrasDoSorteio() {
 const fotoNoRegistro = (p) => (p.platform !== 'whatsapp' && typeof p.avatar === 'string' && /^https:\/\//i.test(p.avatar) && p.avatar.length <= 400 ? p.avatar : null);
 // De onde veio a ordem de sortear ou de zerar: este computador, a rede ou o controle externo
 const quemMandou = (ws) => (ws.controleExterno ? 'controle' : ws.role === 'local' ? 'painel' : 'rede');
-let sorteioZerada = null; // { em, pessoas, por }: a lista zerada vai escrita na rodada seguinte
+// A lista mudou à mão antes da rodada: zerada, ou trazida de um backup. Vai escrito na rodada
+// seguinte ({ em, pessoas, por, backup }), e no log do dia, que refaz a lista ao reabrir o programa.
+let listaMexida = null;
 function zerarParticipantes(por, anotar = true) {
-  const pessoas = state.participants.size;
+  const pessoas = state.participants.size, em = Date.now();
   state.participants.clear();
-  if (!pessoas) return;
-  sorteioZerada = { em: Date.now(), pessoas, por };
-  if (anotar) appendLog({ t: 'zerou', at: sorteioZerada.em, pessoas, por }); // (o reinício não traz a lista antiga de volta)
+  if (pessoas) listaMexida = { em, pessoas, por };
+  // (até com a lista vazia: quem falou hoje e está fora dela, por um ajuste, não entra ao reabrir)
+  if (anotar) appendLog({ t: 'zerou', at: em, pessoas, por });
+}
+// Só entradas com cara de participante: um arquivo mexido não pode deixar um «null» na lista
+// (estourava no próximo cálculo de fichas)
+const participantesValidos = (bruto) => (Array.isArray(bruto) ? bruto : []).filter((e) => Array.isArray(e) && typeof e[0] === 'string'
+  && e[1] && typeof e[1] === 'object' && typeof e[1].platform === 'string' && typeof e[1].author === 'string');
+function trazerParticipantes(bruto, em) {
+  const lista = participantesValidos(bruto);
+  state.participants = new Map(lista);
+  listaMexida = { em, pessoas: state.participants.size, por: 'painel', backup: true };
+  return lista;
 }
 // → { dia, n, codigo } · { falhou: true } se não deu para gravar · null com o registro desligado
 function registrarRodada(r, em, por) {
   if (!r.lista.length) return null;
-  if (state.settings.raffle?.registro === false) { sorteioZerada = null; return null; }
+  if (state.settings.raffle?.registro === false) { listaMexida = null; return null; }
   const feita = registroSorteios.rodada({
-    em, por, versao: APP_VERSION, regras: regrasDoSorteio(), zerada: sorteioZerada, fora: r.fora, escala: r.escala,
+    em, por, versao: APP_VERSION, regras: regrasDoSorteio(), zerada: listaMexida, fora: r.fora, escala: r.escala,
     podio: r.podio.map((x) => ({ ...x, foto: fotoNoRegistro(r.lista[x.i]) })),
     lista: r.lista.map(pessoaNoRegistro),
   });
-  if (feita) sorteioZerada = null;
+  if (feita) listaMexida = null;
   return feita || { falhou: true };
 }
 // Os sorteios de antes do registro: o log do chat guardava só o pódio (com a chave,
@@ -8949,7 +9031,7 @@ function raffleObservarMensagem(message) {
   // prêmio já entregue (ou tudo expirado), nada mais entra no pódio.
   if (modoUm && i !== r.vez) return;
   // ☎️ v0.194: o ganhador que responde com o telefone dele não o vê na live, nem no registro
-  const texto = taparTelefones(textoDosRuns(message.runs)).slice(0, 200);
+  const texto = NOME_PUBLICO.semNumero(textoDosRuns(message.runs)).slice(0, 200);
   r.respostas[i] = { texto, em: Date.now() };
   registroSorteios.depois(r.registro, { t: 'resposta', lugar: i, texto });
   if (r.vez === i) {
@@ -16780,6 +16862,7 @@ currency.init(DATA_DIR);
 loadClimaChaves(); // 🌤️ v0.167
 sincronizarClima(); // 🌤️ v0.168.3: com cidade cadastrada, já busca no boot (o painel mostra o tempo mesmo fora da tela)
 restoreFromLog();
+registroSorteios.completarDaqui(5000); // 📜 v0.194: leva à cópia automática os dias que faltarem nela
 cleanOldLogs();
 const logCleanTimer = setInterval(cleanOldLogs, 6 * 60 * 60 * 1000);
 if (logCleanTimer.unref) logCleanTimer.unref();

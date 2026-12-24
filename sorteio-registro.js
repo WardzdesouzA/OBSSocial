@@ -8,7 +8,8 @@
 //   lugar quebra a corrente, e a conferência diz qual;
 // · a lista fica na ordem do sorteio, com as fichas de cada um e o bilhete sorteado:
 //   dá para refazer a conta e chegar ao mesmo pódio;
-// · cada linha vai também para a cópia automática, na pasta dos backups;
+// · cada linha vai também para a cópia automática, na pasta dos backups; o dia que ficou para
+//   trás (a pasta sumiu, mudou, ou o programa fechou no meio) vai assim que der;
 // · telefone não entra: quem chega já vem com o nome tapado e um código no lugar do número
 //   (quem chama é que prepara a lista).
 'use strict';
@@ -18,13 +19,15 @@ const crypto = require('crypto');
 
 const RE_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const RE_ARQUIVO = /^sorteio-(\d{4}-\d{2}-\d{2})\.jsonl$/;
-const RE_LINHA = /^(\{.*),"hash":"([0-9a-f]{64})"\}$/;
+const RE_LINHA = /^(\{.*),"hash":"([0-9a-f]{64})"\}$/s; // (o «s»: U+2028 num nome não é fim de linha)
 const PASTA_DA_COPIA = 'copia-automatica';
 const nomeDoArquivo = (dia) => `sorteio-${dia}.jsonl`;
 const resumir = (texto) => crypto.createHash('sha256').update(texto).digest('hex');
 // o código da rodada: o começo do resumo da linha dela (64 bits: com menos, um computador
 // forte acharia outra lista com o mesmo código)
 const codigoDe = (hash) => hash.slice(0, 16).match(/.{4}/g).join('-');
+// duas trocas no mesmo segundo não ficam com o mesmo nome (a segunda apagaria a primeira)
+const nomeLivre = (existem, base) => { let nome = `${base}.jsonl`; for (let i = 2; existem.includes(nome); i++) nome = `${base}-${i}.jsonl`; return nome; };
 const p2 = (n) => String(n).padStart(2, '0');
 const diaDe = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
 const marcaDe = (ms) => { const d = new Date(ms); return `${diaDe(ms)}_${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}`; };
@@ -104,14 +107,12 @@ async function criarPasta(destino) {
 }
 
 // ---------- o registro ----------
-// pasta: data/sorteios · backup(): a pasta dos backups deste item
+// pasta: data/sorteios · backup(): a pasta dos backups deste item (ou uma promessa dela)
 // avisar(oque, erro): 'gravar' ou 'copia', uma vez de cada; erro null = voltou a dar certo
-function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.now }) {
-  const pontas = new Map(); // dia → { hash, n, bytes, cortada }: onde a próxima linha se prende
+function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.now, tentarDeNovoMs = 60000, esperaMs = 3000 }) {
+  const pontas = new Map(); // dia → { hash, n, codigos, bytes, cortada }: onde a próxima linha se prende
   const falhou = new Set();
-  let fila = Promise.resolve();
   const arquivo = (dia) => path.join(pasta, nomeDoArquivo(dia));
-  const pastaDaCopia = () => path.join(backup(), PASTA_DA_COPIA);
   const deuCerto = (oque) => { if (falhou.delete(oque)) avisar(oque, null); };
   const deuErrado = (oque, err) => { if (!falhou.has(oque)) { falhou.add(oque); avisar(oque, err); } };
   const doDia = (dir) => { try { return fs.readdirSync(dir).filter((f) => RE_ARQUIVO.test(f)).sort(); } catch { return []; } };
@@ -120,7 +121,7 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
   function ponta(dia) {
     const bytes = tamanho(arquivo(dia)), tem = pontas.get(dia);
     if (tem && tem.bytes === bytes) return tem;
-    const nova = { hash: '', n: 0, bytes, cortada: false };
+    const nova = { hash: '', n: 0, codigos: new Map(), bytes, cortada: false };
     if (bytes) {
       const texto = fs.readFileSync(arquivo(dia), 'utf8');
       nova.cortada = !texto.endsWith('\n'); // (o computador desligou no meio da gravação)
@@ -128,7 +129,7 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
         const l = linha && abrirLinha(linha);
         if (!l) continue;
         nova.hash = l.hash;
-        if (l.dados.t === 'rodada') nova.n = Math.max(nova.n, Number(l.dados.n) || 0);
+        if (l.dados.t === 'rodada') { nova.n = Math.max(nova.n, Number(l.dados.n) || 0); nova.codigos.set(l.dados.n, codigoDe(l.hash)); }
       }
     }
     pontas.clear(); // (só o dia em uso fica na memória)
@@ -143,7 +144,8 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
       const l = fecharLinha(dados, p.hash), texto = `${p.cortada ? '\n' : ''}${l.texto}\n`;
       fs.mkdirSync(pasta, { recursive: true });
       fs.appendFileSync(arquivo(dia), texto, { mode: 0o600 });
-      Object.assign(p, { hash: l.hash, cortada: false, bytes: p.bytes + Buffer.byteLength(texto), n: dados.t === 'rodada' ? dados.n : p.n });
+      Object.assign(p, { hash: l.hash, cortada: false, bytes: p.bytes + Buffer.byteLength(texto) });
+      if (dados.t === 'rodada') { p.n = dados.n; p.codigos.set(dados.n, codigoDe(l.hash)); }
       deuCerto('gravar');
       copiarDia(dia);
       return { dados, hash: l.hash };
@@ -154,25 +156,86 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
     }
   }
 
-  // A cópia automática anda atrás do registro, fora da linha principal: um disco de
-  // backup lento não segura a live. Se a cópia conta outra história (o registro foi
-  // apagado, trocado ou mexido), ela não é jogada fora: muda de nome e começa outra.
-  function copiarDia(dia) {
-    fila = fila.then(async () => {
-      const novo = await fs.promises.readFile(arquivo(dia));
-      const dir = pastaDaCopia(), alvo = path.join(dir, nomeDoArquivo(dia));
-      await criarPasta(dir);
-      let velho = null;
-      try { velho = await fs.promises.readFile(alvo); } catch { /* primeira linha do dia */ }
-      if (velho && !(velho.length <= novo.length && novo.subarray(0, velho.length).equals(velho))) {
-        await fs.promises.rename(alvo, path.join(dir, `sorteio-${dia}.outra-${marcaDe(agora())}.jsonl`));
-        velho = null;
-      }
-      if (!velho) await fs.promises.writeFile(alvo, novo, { mode: 0o600 });
-      else if (velho.length < novo.length) await fs.promises.appendFile(alvo, novo.subarray(velho.length));
-      deuCerto('copia');
-    }).catch((err) => { if (err && err.code === 'ENOENT' && !tamanho(arquivo(dia))) return; deuErrado('copia', err); });
-    return fila;
+  // ---------- a cópia automática ----------
+  // Anda atrás do registro. Tudo o que mexe na pasta dos backups passa por esta fila, uma coisa
+  // de cada vez e fora da linha principal: um disco lento não segura a live, e um que parou de
+  // responder prende uma leitura, não o programa.
+  let fila = Promise.resolve();
+  const naFila = (faz) => { const feito = fila.then(faz); fila = feito.catch(() => {}); return feito; };
+  const pastaDaCopia = async () => path.join(await backup(), PASTA_DA_COPIA);
+  const lerSeHouver = async (p) => { try { return await fs.promises.readFile(p); } catch (err) { if (err.code === 'ENOENT') return null; throw err; } };
+  const comecaCom = (inteiro, comeco) => comeco.length <= inteiro.length && inteiro.subarray(0, comeco.length).equals(comeco);
+  let completa = null; // a pasta que já tem todos os dias
+  let relogio = null;  // a próxima vez que os dias que faltam vão para a cópia
+
+  // Se a cópia conta outra história (o registro foi apagado, trocado ou mexido), ela não é
+  // jogada fora: muda de nome e começa outra. Sem «trocar», fica como está, e a conferência mostra.
+  async function copiar(dia, dir, trocar) {
+    const novo = await lerSeHouver(arquivo(dia)), alvo = path.join(dir, nomeDoArquivo(dia));
+    if (!novo) return; // (o registro foi apagado enquanto esperava a vez)
+    let velho = await lerSeHouver(alvo);
+    if (velho && !comecaCom(novo, velho)) {
+      if (!trocar) return;
+      await fs.promises.rename(alvo, path.join(dir, nomeLivre(await fs.promises.readdir(dir), `sorteio-${dia}.outra-${marcaDe(agora())}`)));
+      velho = null;
+    }
+    if (!velho) await fs.promises.writeFile(alvo, novo, { mode: 0o600 });
+    else if (velho.length < novo.length) await fs.promises.appendFile(alvo, novo.subarray(velho.length));
+  }
+  async function copiarOsQueFaltam(dir) {
+    let erro = null;
+    for (const dia of dias()) {
+      try {
+        const st = await fs.promises.stat(path.join(dir, nomeDoArquivo(dia))).catch(() => null);
+        if (!st || st.size !== tamanho(arquivo(dia))) await copiar(dia, dir, false);
+      } catch (err) { erro = erro || err; }
+    }
+    if (erro) throw erro;
+    completa = dir;
+  }
+  // (o aviso de falha só sai quando não falta mais nenhum dia)
+  const copiou = (feito) => feito.then(() => deuCerto('copia'), (err) => { completa = null; deuErrado('copia', err); if (!relogio) completarDaqui(tentarDeNovoMs); });
+  const copiarDia = (dia) => copiou(naFila(async () => {
+    const dir = await pastaDaCopia();
+    await criarPasta(dir);
+    await copiar(dia, dir, true);
+    if (completa !== dir) await copiarOsQueFaltam(dir); // (a primeira cópia nesta pasta leva os outros dias junto)
+  }));
+  const completar = () => copiou(naFila(async () => {
+    if (!dias().length) return;
+    const dir = await pastaDaCopia();
+    await criarPasta(dir);
+    await copiarOsQueFaltam(dir);
+  }));
+  function completarDaqui(ms) {
+    clearTimeout(relogio);
+    relogio = setTimeout(() => { relogio = null; completar(); }, ms);
+    if (relogio.unref) relogio.unref();
+  }
+
+  // O registro do dia e a cópia dele, lado a lado: 'igual' · 'atras' (a cópia ainda não tem
+  // tudo) · 'na-frente' (falta linha no registro) · 'outra' · 'sem' (não há cópia deste dia)
+  async function comparar(dia) {
+    const dir = await pastaDaCopia(), copia = await lerSeHouver(path.join(dir, nomeDoArquivo(dia)));
+    const registro = await lerSeHouver(arquivo(dia)) || Buffer.alloc(0);
+    return {
+      copia: !copia ? 'sem' : copia.equals(registro) ? 'igual' : comecaCom(registro, copia) ? 'atras' : comecaCom(copia, registro) ? 'na-frente' : 'outra',
+      naCopia: await guardados(dir, dia, 'outra'),
+    };
+  }
+  // Entra na fila atrás das cópias que estão a caminho, mas não espera para sempre: 'nao-leu'
+  let presa = false; // (uma conferência que não voltou: não põe outra atrás dela)
+  async function conferirCopia(dia) {
+    const NAO_LEU = { copia: 'nao-leu', naCopia: 0 };
+    if (presa) return NAO_LEU;
+    let prazo;
+    const feita = naFila(() => comparar(dia)).catch(() => NAO_LEU);
+    const r = await Promise.race([feita, new Promise((ok) => { prazo = setTimeout(ok, esperaMs, null); })]);
+    clearTimeout(prazo);
+    if (r) return r;
+    presa = true;
+    feita.then(() => { presa = false; });
+    return NAO_LEU;
   }
 
   // ---------- gravar ----------
@@ -189,8 +252,8 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
   }
   // o que aconteceu depois com alguém do pódio: { t: 'resposta', lugar, texto } ou { t: 'expirou', lugar }
   function depois(qual, evento) {
-    // (o registro pode ter sido apagado no meio da rodada: aí não há a que prender)
-    return !!qual && qual.n > 0 && !!acrescentar(qual.dia, (p) => (p.n < qual.n ? null : { ...evento, n: qual.n, em: agora() }));
+    // (o registro pode ter sido apagado ou trocado no meio da rodada: aí não há a que prender)
+    return !!qual && qual.n > 0 && !!acrescentar(qual.dia, (p) => (p.codigos.get(qual.n) === qual.codigo ? { ...evento, n: qual.n, em: agora() } : null));
   }
 
   // ---------- ler ----------
@@ -200,10 +263,11 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
   }
   const pessoa = (p) => ({ author: String(p.nome || ''), platform: String(p.rede || ''), id: String(p.id || ''), subTier: p.nivel || null, memberLevel: p.membro || null, fichas: Number(p.fichas) || 0, entrou: Number(p.entrou) || 0, ...(p.teste ? { teste: true } : {}) });
 
-  // As rodadas do dia (sem a lista de quem participou, que vai à parte) e a conferência.
-  // «outros» = quantos registros deste dia já foram trocados (na cópia automática e aqui)
+  // quantos registros deste dia já foram trocados, numa pasta
+  const guardados = async (dir, dia, marca) => { try { return (await fs.promises.readdir(dir)).filter((f) => f.startsWith(`sorteio-${dia}.${marca}-`)).length; } catch { return 0; } };
+
+  // As rodadas do dia (sem a lista de quem participou, que vai à parte) e a conferência
   async function lerDia(dia) {
-    await copiaEmDia();
     const tudo = await textoDoDia(dia), rodadas = [], problemas = [];
     let anterior = '', lidas = 0;
     (tudo || '').split('\n').forEach((texto, i) => {
@@ -232,23 +296,13 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
         else if (quem && d.t === 'expirou') quem.expirou = Number(d.em) || 0;
       }
     });
-    const guardados = async (dir, marca) => { try { return (await fs.promises.readdir(dir)).filter((f) => f.startsWith(`sorteio-${dia}.${marca}-`)).length; } catch { return 0; } };
-    const outros = RE_DIA.test(dia) ? { naCopia: await guardados(pastaDaCopia(), 'outra'), aqui: await guardados(pasta, 'antes') } : { naCopia: 0, aqui: 0 };
-    let copia = RE_DIA.test(dia) ? await comparaCopia(dia, tudo || '') : 'sem';
-    if (copia === 'na-frente' || copia === 'outra') { // (pode ter entrado uma linha entre uma leitura e a outra)
-      await copiaEmDia();
-      copia = await comparaCopia(dia, await textoDoDia(dia) || '');
+    let c = { copia: 'sem', naCopia: 0 }, aqui = 0;
+    if (RE_DIA.test(dia)) {
+      c = await conferirCopia(dia);
+      if (c.copia === 'atras') c = await conferirCopia(dia); // (entrou uma linha no meio da leitura: a cópia dela vem logo atrás)
+      aqui = await guardados(pasta, dia, 'antes');
     }
-    return { rodadas, conferencia: { linhas: lidas, problemas: problemas.slice(0, 50), copia, outros } };
-  }
-  // A cópia anda atrás do registro: antes de comparar, espera ela acabar, mas sem ficar
-  // preso a um disco lento
-  const copiaEmDia = () => Promise.race([fila, new Promise((ok) => { setTimeout(ok, 1500).unref(); })]);
-  // 'igual' · 'atras' (a cópia ainda não tem tudo) · 'na-frente' (falta linha no registro) · 'outra' · 'sem'
-  async function comparaCopia(dia, texto) {
-    let copia;
-    try { copia = await fs.promises.readFile(path.join(pastaDaCopia(), nomeDoArquivo(dia)), 'utf8'); } catch { return 'sem'; }
-    return copia === texto ? 'igual' : texto.startsWith(copia) ? 'atras' : copia.startsWith(texto) ? 'na-frente' : 'outra';
+    return { rodadas, conferencia: { linhas: lidas, problemas: problemas.slice(0, 50), copia: c.copia, outros: { naCopia: c.naCopia, aqui } } };
   }
   // Quem participou de uma rodada, com os bilhetes de cada um
   async function lerLista(dia, n) {
@@ -280,7 +334,7 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
       let atual = null;
       try { atual = fs.readFileSync(alvo); } catch { /* o dia não existe aqui */ }
       if (atual && atual.length >= novo.length && atual.subarray(0, novo.length).equals(novo)) continue;
-      if (atual && !novo.subarray(0, atual.length).equals(atual)) fs.renameSync(alvo, path.join(pasta, f.replace(/\.jsonl$/, `.antes-${marcaDe(agora())}.jsonl`)));
+      if (atual && !novo.subarray(0, atual.length).equals(atual)) fs.renameSync(alvo, path.join(pasta, nomeLivre(fs.readdirSync(pasta), f.replace(/\.jsonl$/, `.antes-${marcaDe(agora())}`))));
       fs.writeFileSync(alvo, novo, { mode: 0o600 });
       copiarDia(RE_ARQUIVO.exec(f)[1]); // (a cópia automática acompanha o que voltou)
     }
@@ -290,9 +344,10 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
     try { for (const f of fs.readdirSync(pasta)) if (/^sorteio-.*\.jsonl$/.test(f)) { try { fs.unlinkSync(path.join(pasta, f)); } catch { /* em uso */ } } } catch { /* nunca houve sorteio */ }
     pontas.clear();
   }
-  const temCopia = () => doDia(pastaDaCopia()).length > 0;
+  // (na pasta dos backups deste item, que quem chama já conferiu)
+  const temCopia = (pastaDoBackup) => doDia(path.join(pastaDoBackup, PASTA_DA_COPIA)).length > 0;
 
-  return { rodada, depois, lerDia, lerLista, dias, guardado, assinatura, copiarPara, restaurar, apagar, temCopia, esperar: () => fila };
+  return { rodada, depois, lerDia, lerLista, dias, guardado, assinatura, copiarPara, restaurar, apagar, temCopia, completar, completarDaqui, esperar: () => fila.then(() => {}) };
 }
 
 module.exports = { criarRegistroSorteios, sortear, contaConfere, PASTA_DA_COPIA };

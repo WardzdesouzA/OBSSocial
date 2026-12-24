@@ -4,8 +4,8 @@
     "itens": [
       "📜 Each round of the 🎁 Giveaway is now recorded with that day’s stream: who took part, everyone’s tickets, the drawn numbers, the rules in force and the podium. Click the 🎁 and then «See today’s giveaways» or, for another day, open the 📅 and the 🎁 Giveaways tab.",
       "🔎 You can check any round: search for a name, download the list as a spreadsheet or text and redo the math. The program warns you if anyone touched the record. And each round has a code: shown on stream right away, it proves that nothing changed afterwards.",
-      "🗄️ The record is separate from the comments, is never deleted on its own and has an automatic copy in the backup folder. In 🗄️ Logs and data you can back up, restore or delete just the giveaways. The phone number of anyone writing from WhatsApp never goes in. To keep nothing, turn off «📜 Keep a record of each round» in the 🎁.",
-      "🔧 «Reset participants» now also holds after restarting the program. Before, anyone who had already commented that day came back to the list.",
+      "🗄️ The record is separate from the comments, is never deleted on its own and has an automatic copy in the backup folder. In 🗄️ Logs and data you can back up, restore or delete just the giveaways. The phone number of anyone writing from WhatsApp never goes in. To keep only the podium, in the comment log, turn off «📜 Keep a record of each round» in the 🎁.",
+      "🔧 «Reset participants» now also holds after restarting the program, and so does a list restored from a backup. Before, anyone who had already commented that day came back to the list.",
       "☎️ Anyone who puts their own phone number in their WhatsApp or Telegram name no longer shows up with it on stream: only the number goes away, the name stays. The same goes for the CPF (tax ID) some banks send along with the name on Pix, for the winner’s reply and for people who only watch over the network. On your dashboard, comments stay just as the person wrote them."
     ]
   },
