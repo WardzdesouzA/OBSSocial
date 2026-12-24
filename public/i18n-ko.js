@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.ko = {
     "Rota estimada e fuso horário": "추정 경로와 시간대",
     "Rota estimada": "추정 경로",
     "As próximas cidades de um país": "한 나라의 다음 도시들",
-    "O país deste computador": "이 컴퓨터의 나라",
+    "O país do fuso horário": "시간대의 나라",
     "Nenhum país": "표시 안 함",
     "Quantas cidades dele:": "그 나라의 도시 수:",
     "{lugar}, às {hora} (em {falta})": "{lugar}, {hora} ({falta} 후)",

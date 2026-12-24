@@ -2167,7 +2167,7 @@
           <label class="check lab-toggle"><input type="checkbox" id="w-vnFim" class="sw"> <span>Termina às</span></label>
           <label class="check lab-toggle"><input type="checkbox" id="w-vnRodape" class="sw"> <span>Rota estimada e fuso horário</span></label>
           <label style="margin-top:10px">As próximas cidades de um país</label>
-          <select id="w-vnPais"><option value="auto">O país deste computador</option><option value="">Nenhum país</option></select>
+          <select id="w-vnPais"><option value="auto">O país do fuso horário</option><option value="">Nenhum país</option></select>
           <label style="margin-top:10px">Quantas cidades dele: <b id="w-vnCidades-val">4</b></label>
           <input type="range" id="w-vnCidades" min="0" max="11" step="1">
         </div>
@@ -6701,6 +6701,7 @@ function temporadaParaOverlays({ ligar, festa, entra, ...mud }) {
 function fillTemaOverlays() {
   const sel = document.getElementById('t-ovDesenho');
   if (!sel || !settings) return;
+  viagemNoEditor(); // 🎅 v0.193.2 (toda troca de tema, daqui ou dos overlays, passa por aqui)
   const o = { ...TEMA_OVERLAYS_PADRAO, ...settings.temaOverlays };
   if (!sel.options.length) for (const d of TEMA_DESENHOS) sel.add(new Option(d.id ? d.nome : 'Nenhum', d.id));
   if (document.activeElement !== sel) sel.value = o.desenho;
@@ -12786,7 +12787,7 @@ function pushWidgetSettings() {
   }, 250);
 }
 
-wSelect.addEventListener('change', () => { fillWidgetForm(); updateHistoryButtons(); });
+wSelect.addEventListener('change', () => { fillWidgetForm(); updateHistoryButtons(); viagemNoEditor(); });
 for (const key of Object.keys(WIDGET_FIELDS)) {
   const el = document.getElementById('w-' + key);
   if (el) el.addEventListener('input', pushWidgetSettings);
@@ -13747,9 +13748,17 @@ const LAYOUT_ITEMS = [
 // da peça 🖼️ Sua arte — são coisas diferentes: ESTA é a moldura que cobre a
 // tela inteira (o seletor 🖼️ Moldura de tela inteira, em Suas artes), e a
 // outra é o fundo do cartão do comentário em destaque.
-// 🎅 v0.193.2: a viagem do Papai Noel só ocupa lugar no editor na época dela, ou enquanto está na tela
-let viagemNaTela = false;
-const semViagem = () => !viagemNaTela && !ehTempoDoNoel();
+// 🎅 v0.193.2: a viagem do Papai Noel só ocupa lugar no editor enquanto está na tela, escolhida em «Personalizar widgets»
+// ou, na época dela, com o tema de Natal (deste navegador ou dos overlays)
+let viagemNaTela = false, viagemNoMapa = null;
+const semViagem = () => !viagemNaTela && wSelect.value !== 'viagem' && !(ehTempoDoNoel()
+  && (elencoDoTema(temaAtual()) === 'natal' || (overlaysComAFesta(settings || {}).temaOverlays || {}).desenho === 'natal'));
+function viagemNoEditor() { // mudou o tema ou o widget escolhido: o mapa acompanha
+  if (!settings) return;
+  const ve = !semViagem(), mudou = viagemNoMapa !== null && viagemNoMapa !== ve;
+  viagemNoMapa = ve;
+  if (mudou) renderLayout();
+}
 const MEDIA_ITEM = { key: 'media', label: '🖼️ Moldura de tela inteira', w: 100, h: 100, color: '#607d8b' };
 let layoutDragging = false;
 let layoutSelected = null;
@@ -13961,7 +13970,7 @@ function gravarOrdemCamadas(ordem) {
   renderLayout();
 }
 function renderCamadas() {
-  const ordem = ordemCamadas();
+  const ordem = ordemCamadas().filter((c) => c !== 'viagem' || !semViagem()); // (escondida do editor, ela não conta nem no número nem nas setas)
   camadasLista.innerHTML = '';
   // 🎯 v0.97: o foco também vale AQUI. Só o overlay em foco abre as fichas das
   // peças dele; os outros ficam como uma ficha só, apagada — assim os elementos
@@ -13970,7 +13979,6 @@ function renderCamadas() {
   const focado = itemEmFoco();
   // Da esquerda para a direita = de cima para baixo na pilha da live
   for (const camada of [...ordem].reverse()) {
-    if (camada === 'viagem' && semViagem()) continue;
     const linha = document.createElement('div');
     linha.className = 'camada';
     linha.dataset.camada = camada;
@@ -13995,10 +14003,9 @@ function renderCamadas() {
     const baixo = document.createElement('span'); baixo.textContent = '▼';
     baixo.title = 'Uma camada para baixo';
     const mover = (delta) => {
-      const nova = ordemCamadas().slice();
-      const i = nova.indexOf(camada);
-      const j = i + delta;
-      if (i < 0 || j < 0 || j >= nova.length) return;
+      const outra = ordem[ordem.indexOf(camada) + delta];
+      if (!outra) return;
+      const nova = ordemCamadas(), i = nova.indexOf(camada), j = nova.indexOf(outra);
       [nova[i], nova[j]] = [nova[j], nova[i]];
       gravarOrdemCamadas(nova);
     };
@@ -14337,13 +14344,15 @@ function focarPrevia(quadro) {
     let doc;
     try { doc = quadro.contentDocument; } catch { return; }
     if (!doc || !doc.head) return;
+    const daViagem = quadro.contentWindow.previaViagem;
+    if (daViagem) daViagem(!semViagem()); // 🎅 v0.193.2
     const regras = [];
     // 🧩 O widget com peças soltas aparece AQUI mesmo sem ter dado nenhum,
     // para dar onde arrastar as peças dele. Isso é só do editor: na live ele
     // continua entrando pela regra de sempre (ver v0.96 no overlay.html).
     for (const kind of Object.keys(PECAS_WIDGETS_NOMES)) {
       const c = (settings && settings.widgets && settings.widgets[kind]) || {};
-      if (c.pecasLivre !== true) continue;
+      if (c.pecasLivre !== true || (kind === 'viagem' && semViagem())) continue;
       regras.push(`.widget[data-widget="${kind}"] { display: block !important;`
         + ` box-sizing: border-box; width: ${Number(c.pecasLargura) || 300}px;`
         + ` height: ${Number(c.pecasAltura) || 200}px; }`);

@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.zh = {
     "Rota estimada e fuso horário": "估算路线和时区",
     "Rota estimada": "估算路线",
     "As próximas cidades de um país": "某个国家接下来的城市",
-    "O país deste computador": "这台电脑所在的国家",
+    "O país do fuso horário": "时区所在的国家",
     "Nenhum país": "不显示",
     "Quantas cidades dele:": "显示该国几座城市：",
     "{lugar}, às {hora} (em {falta})": "{lugar}，{hora}（还有{falta}）",

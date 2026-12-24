@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.es = {
     "Rota estimada e fuso horário": "Ruta estimada y zona horaria",
     "Rota estimada": "Ruta estimada",
     "As próximas cidades de um país": "Las próximas ciudades de un país",
-    "O país deste computador": "El país de este equipo",
+    "O país do fuso horário": "El país de la zona horaria",
     "Nenhum país": "Ningún país",
     "Quantas cidades dele:": "Cuántas de sus ciudades:",
     "{lugar}, às {hora} (em {falta})": "{lugar}, a las {hora} (en {falta})",

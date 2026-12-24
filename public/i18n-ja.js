@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.ja = {
     "Rota estimada e fuso horário": "推定ルートとタイムゾーン",
     "Rota estimada": "推定ルート",
     "As próximas cidades de um país": "次に訪れる街（国ごと）",
-    "O país deste computador": "このパソコンの国",
+    "O país do fuso horário": "タイムゾーンの国",
     "Nenhum país": "表示しない",
     "Quantas cidades dele:": "その国の街の数：",
     "{lugar}, às {hora} (em {falta})": "{lugar}（{hora}、あと{falta}）",

@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.ru = {
     "Rota estimada e fuso horário": "Примерный маршрут и часовой пояс",
     "Rota estimada": "Примерный маршрут",
     "As próximas cidades de um país": "Ближайшие города одной страны",
-    "O país deste computador": "Страна этого компьютера",
+    "O país do fuso horário": "Страна часового пояса",
     "Nenhum país": "Не показывать",
     "Quantas cidades dele:": "Сколько городов этой страны:",
     "{lugar}, às {hora} (em {falta})": "{lugar}, в {hora} (через {falta})",

@@ -7582,9 +7582,9 @@ function pintarClimaPainel(soSeTrocou) {
   const olho = document.getElementById('climaBtn');
   if (olho) { olho.innerHTML = visivel ? EYE_OPEN : EYE_CLOSED; olho.classList.toggle('active', visivel); }
   const rot = document.getElementById('climaBtnLabel');
-  if (rot) rot.textContent = visivel ? OBS_I18N.t('Tirar da tela') : OBS_I18N.t('Mostrar na tela');
+  if (rot) rot.textContent = visivel ? 'Tirar da tela' : 'Mostrar na tela'; // (o motor de idiomas traduz, e troca junto com a página)
   const tag = document.getElementById('climaPageTag');
-  if (tag) tag.textContent = visivel ? OBS_I18N.t('na tela') : '';
+  if (tag) tag.textContent = visivel ? 'na tela' : '';
   const lab = document.getElementById('climaPageLabel');
   if (lab) lab.textContent = total ? (i + 1) + '/' + total : '0/0';
   const sem = document.getElementById('climaSemCidade');
@@ -8275,8 +8275,8 @@ function updateViagem(v) {
   b.innerHTML = viagemNaTela ? EYE_OPEN : EYE_CLOSED;
   b.classList.toggle('active', viagemNaTela);
   document.getElementById('noelBtn').classList.toggle('active', viagemNaTela);
-  document.getElementById('viagemBtnLabel').textContent = OBS_I18N.t(viagemNaTela ? 'Tirar da tela' : 'Mostrar na tela');
-  document.getElementById('viagemTag').textContent = viagemNaTela ? OBS_I18N.t('na tela') : '';
+  document.getElementById('viagemBtnLabel').textContent = viagemNaTela ? 'Tirar da tela' : 'Mostrar na tela'; // (o motor de idiomas traduz, e troca junto com a página)
+  document.getElementById('viagemTag').textContent = viagemNaTela ? 'na tela' : '';
   if (muda && settings) viagemDoPainel(temaValendo(temaLocalLer() || settings.tema));
 }
 document.getElementById('viagemBtn').onclick = () => hub.send({ type: 'viagemToggle', visible: !viagemNaTela });

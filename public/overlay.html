@@ -3508,8 +3508,9 @@ function showClimaCompleto() {
 // ---------- 🎅 v0.193.2: «Onde está o Papai Noel» para o público ----------
 // O mapa e a rota moram em viagem-noel.js, pedido só quando ele vai para a tela; anda a cada segundo enquanto está nela
 const viagemEl = document.getElementById('viagemWidget');
-let viagemAtual = null, viagemAnda = 0;
-const viagemNaTela = () => !!(viagemAtual && viagemAtual.visible) || (PREVIA && ehTempoDoNoel()); // (na prévia do editor, aparece durante toda a época dela)
+let viagemAtual = null, viagemAnda = 0, viagemNoEditor = false; // (na prévia do editor, quem diz se ela aparece é o editor)
+const viagemNaTela = () => !!(viagemAtual && viagemAtual.visible) || viagemNoEditor;
+window.previaViagem = (ve) => { if (PREVIA && !!ve !== viagemNoEditor) { viagemNoEditor = !!ve; showViagem(null); } };
 function showViagem(v) {
   if (v) viagemAtual = v;
   if (!viagemNaTela()) { clearInterval(viagemAnda); viagemAnda = 0; hideWidgetEl(viagemEl, 'viagem'); return; }

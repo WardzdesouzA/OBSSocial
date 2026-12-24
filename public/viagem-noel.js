@@ -157,12 +157,14 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
     return { i, a, b, la: a.c.la + (b.c.la - a.c.la) * u, lo: ((a.c.lo + d * u + 540) % 360) - 180, r };
   }
   // o que o Papai Noel do elenco e o cartão precisam saber (as falas vão com o modelo: quem fala traduz)
+  // (o dia do calendário, em dias corridos, no fuso que está valendo)
+  const dia = (t) => { const [m, d, a] = new Date(t).toLocaleDateString('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: fuso }).split('/'); return Date.UTC(a, m - 1, d) / 864e5; };
   function agora() {
-    const t = agoraMs(), r = rota(ano(t)), d = new Date(t), md = (d.getMonth() + 1) * 100 + d.getDate();
-    const o = { inicio: r.inicio, fim: r.fim, dias: md >= 1201 && md < 1224 ? 1224 - md : 0, hoje: md === 1224 };
+    const t = agoraMs(), r = rota(ano(t)), faltam = dia(r.inicio) - dia(t);
+    const o = { inicio: r.inicio, fim: r.fim, dias: faltam > 0 && faltam < 24 ? faltam : 0, hoje: !faltam };
     if (t < r.inicio) {
       o.fase = r.inicio - t < 12 * HORA ? 'preparando' : 'antes';
-      o.contagem = o.fase === 'preparando' || o.hoje ? ['Decolo em {falta}!', { falta: falta(r.inicio - t) }] : o.dias > 1 ? ['Faltam {n} dias para a viagem!', { n: o.dias }] : 'Falta 1 dia para a viagem!';
+      o.contagem = o.fase === 'preparando' || o.hoje ? ['Decolo em {falta}!', { falta: falta(r.inicio - t) }] : o.dias > 1 ? ['Faltam {n} dias para a viagem!', { n: o.dias }] : o.dias ? 'Falta 1 dia para a viagem!' : 'Viagem no dia 24';
       return o;
     }
     if (t >= r.fim) {
@@ -254,7 +256,7 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   function pintar() {
     if (!botao || !caixa) return;
     const n = agora(), t = agoraMs();
-    const chip = '🎅 ' + (n.fase === 'voando' ? '→ ' + cidade(n.vai) + ' · ' + horas(n.chega) : n.fase === 'preparando' ? tr('Preparando o trenó') : n.fase === 'antes' ? (n.dias || n.hoje ? diz(n.contagem) : tr('Viagem no dia 24')) : n.fase === 'ferias' ? tr('De férias') : tr('Missão cumprida'));
+    const chip = '🎅 ' + (n.fase === 'voando' ? '→ ' + cidade(n.vai) + ' · ' + horas(n.chega) : n.fase === 'preparando' ? tr('Preparando o trenó') : n.fase === 'antes' ? diz(n.contagem) : n.fase === 'ferias' ? tr('De férias') : tr('Missão cumprida'));
     if (botao.textContent !== chip) botao.textContent = chip;
     if (!caixa.offsetParent) return; // fechado: só o botão anda
     const q = (s) => caixa.querySelector(s), l = [], p = onde(t);
@@ -281,12 +283,13 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   // ---- 📺 v0.193.2: a mesma tela para o público, num overlay da live
   // o país de quem transmite sai do fuso (o navegador do OBS pode estar em outro idioma); se não der, do idioma
   const PAISES = [...new Set(CIDADES.map((c) => c.pais).filter(Boolean))], daqui = {};
+  const DOIS_NOMES = { 'Asia/Kolkata': 'Asia/Calcutta', 'Asia/Calcutta': 'Asia/Kolkata' }; // (o fuso da Índia: cada navegador usa um)
   function paisDaqui() {
     if (daqui[fuso] === undefined) {
       daqui[fuso] = casa;
       try {
-        const tz = fuso || Intl.DateTimeFormat().resolvedOptions().timeZone;
-        daqui[fuso] = PAISES.find((p) => { const l = new Intl.Locale('und-' + p); return ((l.getTimeZones ? l.getTimeZones() : l.timeZones) || []).includes(tz); }) || casa;
+        const tz = fuso || Intl.DateTimeFormat().resolvedOptions().timeZone, nomes = [tz, DOIS_NOMES[tz]];
+        daqui[fuso] = PAISES.find((p) => { const l = new Intl.Locale('und-' + p); return ((l.getTimeZones ? l.getTimeZones() : l.timeZones) || []).some((z) => nomes.includes(z)); }) || casa;
       } catch { /* navegador antigo: vale o idioma */ }
     }
     return daqui[fuso];

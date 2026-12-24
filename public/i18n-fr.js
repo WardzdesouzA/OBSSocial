@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.fr = {
     "Rota estimada e fuso horário": "Trajet estimé et fuseau horaire",
     "Rota estimada": "Trajet estimé",
     "As próximas cidades de um país": "Les prochaines villes d’un pays",
-    "O país deste computador": "Le pays de cet ordinateur",
+    "O país do fuso horário": "Le pays du fuseau horaire",
     "Nenhum país": "Aucun pays",
     "Quantas cidades dele:": "Combien de ses villes :",
     "{lugar}, às {hora} (em {falta})": "{lugar}, à {hora} (dans {falta})",

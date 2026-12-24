@@ -4,8 +4,8 @@
     "itens": [
       "🎅 Santa’s trip can now go on stream: the map, the last and the next stop, the cities after that, the next ones in your country, the presents delivered and the time it ends. With the Christmas theme, click the 🎅 at the top of the dashboard and then «Show on screen»; the same button takes it away.",
       "🧩 It’s a widget like the others: in 🎨 Themes → 🧩 Customize screen widgets, choose «🎅 Where is Santa?» to change the size, the position, the colors, the animations and the screen time, and to turn each piece of information on or off. It’s also in 🖱️ Arrange the screen, on the vertical screen and in 🕹️ External Control.",
-      "🌍 You choose the country for the next cities (this computer’s, by default) and how many show. Times use the time zone chosen in 🕐 Clock, and the card says which one it is. The route is estimated: he visits each city around its midnight.",
-      "🧹 In 🧩 Customize screen widgets, the 🕐 Clock no longer shows two fields that did nothing for it."
+      "🌍 You choose the country for the next cities (your time zone’s, by default) and how many show. Times use the time zone chosen in 🕐 Clock, and the card says which one it is. The route is estimated: he visits each city around its midnight.",
+      "🧹 In 🧩 Customize screen widgets, the 🕐 Clock no longer shows two fields that did nothing for it. And the 🌤️ Weather button on the dashboard switches language along with everything else."
     ]
   },
   "0.193.1": {

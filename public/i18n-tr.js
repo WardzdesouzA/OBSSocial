@@ -299,7 +299,7 @@ window.OBS_I18N_DICTS.tr = {
     "Rota estimada e fuso horário": "Tahmini rota ve saat dilimi",
     "Rota estimada": "Tahmini rota",
     "As próximas cidades de um país": "Bir ülkenin sıradaki şehirleri",
-    "O país deste computador": "Bu bilgisayarın ülkesi",
+    "O país do fuso horário": "Saat diliminin ülkesi",
     "Nenhum país": "Hiçbir ülke",
     "Quantas cidades dele:": "Bu ülkeden kaç şehir:",
     "{lugar}, às {hora} (em {falta})": "{lugar}, saat {hora} ({falta} sonra)",
