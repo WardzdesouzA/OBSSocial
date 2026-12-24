@@ -57,7 +57,7 @@ main.com-laterais .deck-trilho { flex: 0 0 var(--grade-largura); width: var(--gr
   flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always;
   display: flex; align-items: center; justify-content: center; box-sizing: border-box;
 }
-.deck-vazio { color: var(--muted); font-size: 13px; text-align: center; padding: 0 24px; line-height: 1.45; }
+.deck-vazio { color: var(--muted); font-size: 13px; text-align: center; margin: 0 24px; padding: 10px 14px; border-radius: 12px; background: var(--panel); line-height: 1.45; }
 #deckBarra {
   position: relative; z-index: 2; display: flex; align-items: center; gap: 6px;
   padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); min-height: 40px; box-sizing: border-box;
@@ -179,6 +179,7 @@ body.a11y-contraste { --muted: var(--text); --border: #98a4b5; }
 </video>
 <script src="/i18n.js"></script>
 <script src="/render.js"></script>
+<script src="/temas-motor.js"></script>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -652,6 +653,8 @@ function atualizarAviso() {
 
 // ---------- cara: tema + animação ----------
 const animador = criarAnimadorFundo($('deckFundo'));
+// 📅 v0.193: com a temporada ligada no computador, a festa começa e acaba com o mini Mesa aberto
+setInterval(() => { if (settings && settings.deck && (settings.deck.temaObs || {}).temporada) aplicarCara(); }, 60000);
 
 function caraEfetiva() {
   return deckResolverTema((settings && settings.deck) || {}, local.ajuste);

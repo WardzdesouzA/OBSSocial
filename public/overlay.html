@@ -50,8 +50,9 @@
     padding: calc(0.55em * var(--pad-scale, 1)) calc(0.9em * var(--pad-scale, 1));
     max-width: var(--max-width, 640px);
     font-size: var(--font-size, 26px);
+    box-shadow: var(--ov-aro, none); /* 🖥️ v0.193: a moldura do desenho do tema (temas-overlays.css) */
   }
-  body.card-shadow .featured { box-shadow: var(--ov-sombra, 0 1.5vmin 6vmin rgba(0,0,0,0.55)); }
+  body.card-shadow .featured { box-shadow: var(--ov-aro, 0 0 #0000), var(--ov-sombra, 0 1.5vmin 6vmin rgba(0,0,0,0.55)); }
   body.text-shadow .featured { text-shadow: 0 2px 6px rgba(0,0,0,0.8); }
 
   .featured .media-layer {
@@ -227,7 +228,7 @@
     background: var(--w-bg, rgba(17,24,39,0.92));
     color: var(--w-text, #fff);
     border-radius: var(--w-radius, 16px);
-    box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+    box-shadow: var(--ov-aro, 0 0 #0000), 0 8px 32px rgba(0,0,0,0.45);
     display: none; overflow: hidden;
   }
   .widget { transform: var(--pos-tf, none); }
@@ -338,12 +339,12 @@
   .widget[data-widget="winstreak"].marco-nivel-3 .ws-faiscas i:nth-child(3n+2) { background: #ffd700; box-shadow: 0 0 10px #ffd700; }
   /* O cartão inteiro ganha um halo nas dobras */
   .widget[data-widget="winstreak"].marco-nivel-3 {
-    box-shadow: 0 0 22px rgba(255,45,149,0.55), 0 0 44px rgba(124,58,237,0.4), 0 8px 32px rgba(0,0,0,0.45);
+    box-shadow: var(--ov-aro, 0 0 #0000), 0 0 22px rgba(255,45,149,0.55), 0 0 44px rgba(124,58,237,0.4), 0 8px 32px rgba(0,0,0,0.45);
     animation: ovHalo 1.1s ease-in-out infinite;
   }
-  @keyframes ovHalo { 50% { box-shadow: 0 0 30px rgba(255,215,0,0.7), 0 0 60px rgba(34,211,238,0.5), 0 8px 32px rgba(0,0,0,0.45); } }
+  @keyframes ovHalo { 50% { box-shadow: var(--ov-aro, 0 0 #0000), 0 0 30px rgba(255,215,0,0.7), 0 0 60px rgba(34,211,238,0.5), 0 8px 32px rgba(0,0,0,0.45); } }
   .widget[data-widget="winstreak"].marco-nivel-2 {
-    box-shadow: 0 0 18px rgba(255,174,0,0.5), 0 8px 32px rgba(0,0,0,0.45);
+    box-shadow: var(--ov-aro, 0 0 #0000), 0 0 18px rgba(255,174,0,0.5), 0 8px 32px rgba(0,0,0,0.45);
   }
 
   /* Audiencia ao vivo */
@@ -969,6 +970,9 @@ function applySettings(next) {
   }
   document.body.classList.remove('avatar-circle', 'avatar-rounded', 'avatar-square');
   document.body.classList.add('avatar-' + (settings.avatarShape || 'circle'));
+  // 🖥️ v0.193: o desenho do tema nos overlays
+  document.body.classList.remove(...[...document.body.classList].filter((c) => c.startsWith('ov-')));
+  document.body.classList.add(...classesDoDesenho(settings));
 
   // Moldura em tela inteira (posicao e tamanho livres, ajustados no editor 🖱️)
   fullscreenMedia.innerHTML = '';
@@ -1005,6 +1009,60 @@ function applySettings(next) {
     startFeaturedLoop(card);
     aplicarMidiaPlayer(); // 🎧 v0.179: o <audio> do cartão segue o estado do servidor (tocando/pausado, posição, volume)
   }
+  personagensDaLive(); // 🎃🎄 v0.193
+}
+
+// ---------- 🎃🎄 v0.193: os personagens e o 👮 Guarda na tela de quem assiste ----------
+// Desligados de fábrica (settings.personagens). Eles trazem, levam e brincam com os overlays, sempre por trás (personagens.js, carregado
+// só quando ligados). Aqui fica o que só esta página sabe: o que está na tela, o que chegou e o que saiu. A prévia do editor não tem
+// personagens, e ?personagens=nao no endereço tira de uma fonte só do OBS.
+const SEM_PERSONAGENS = /[?&](previa=1|personagens=n)/i.test(location.search);
+const persOv = () => (SEM_PERSONAGENS ? null : window.OBS_PERSONAGENS || null);
+const TAPAM_TUDO = ['climaCompleto', 'midiaPublico', 'midiaTrilha', 'midiaDireta', 'avatarZoom']; // ninguém mexe: só não se fala por cima
+function overlaysNaTela() {
+  const l = [], card = featuredSlot.lastElementChild;
+  if (card && !/(^| )fout-/.test(card.className)) {
+    const solto = card.classList.contains('featured--livre') || card.classList.contains('featured--soArte');
+    l.push({ e: card, tipo: 'featured', solto, quieto: !!card.querySelector('video, audio, iframe') });
+  }
+  for (const e of document.querySelectorAll('.widget.visible')) {
+    if (e.dataset.leaving) continue;
+    const tipo = e.dataset.widget, w = settings?.widgets?.[tipo] || {};
+    // o QR fica parado para continuar legível pelo celular; o sorteio, enquanto sorteia
+    l.push({ e, tipo, fixo: tipo === 'qr', solto: w.pecasLivre === true, quieto: tipo === 'raffle' && !!e.querySelector('.raffle-spinner') });
+  }
+  for (const id of TAPAM_TUDO) {
+    const e = document.getElementById(id);
+    if (e && e.offsetWidth && e.offsetHeight) l.push({ e, tipo: id, quieto: true });
+  }
+  return l;
+}
+let redesDaLive = {}; // as conexões, para eles só pedirem o que existe na rede em que a live está
+function redesDosPersonagens() {
+  const p = persOv();
+  if (!p) return;
+  p.redes(Object.keys(redesDaLive).filter((id) => PLATFORMS[id] && redesDaLive[id] && redesDaLive[id].state === 'connected').map((id) => ({
+    id, nome: PLATFORMS[id].name, icone: `<svg viewBox="0 0 24 24" fill="${PLATFORMS[id].color}"><path d="${PLATFORMS[id].icon}"/></svg>`,
+  })));
+}
+function personagensDaLive() {
+  if (SEM_PERSONAGENS || !settings) return;
+  const c = { ...PERSONAGENS_LIVE_PADRAO, ...settings.personagens }, elenco = c.elenco === 'tema' ? (settings.temaOverlays || {}).desenho : c.elenco;
+  const vale = c.ligado && (elenco === 'bruxas' || elenco === 'natal');
+  // atrás de todos os overlays; se a moldura de tela inteira é a camada mais de baixo, na frente dela (senão ninguém os veria)
+  const zAtras = ordemDasCamadas()[0] === 'media' ? 10 : 9;
+  porPersonagens({
+    pagina: 'overlay', ligado: vale, elenco: vale ? elenco : null, quantos: c.quantos, tamanho: c.tamanho, falas: c.falas, fora: c.fora,
+    passear: c.passear, trazer: c.trazer, onde: { destaque: c.destaque, widgets: c.widgets }, brincar: c.brincar,
+    engajar: c.engajar, engajarMin: c.engajarMin, frases: c.frases, pedir: { like: c.like, sino: c.sino, inscrever: c.inscrever, seguir: c.seguir, geral: c.geral },
+    guarda: { ligado: c.guarda, protege: true, ordem: true, avisos: { conexao: c.guardaAvisos, microfone: c.guardaAvisos, destaque: c.guardaAvisos, internet: c.guardaAvisos, som: false } },
+    zAtras, zFrente: 40,
+  }).then((p) => {
+    if (!p || p.overlaysNaTela) return;
+    p.overlaysNaTela = overlaysNaTela;
+    p.aoFrear = (n) => document.body.classList.toggle('ov-freado', n >= 3); // o OBS está perdendo quadros: os enfeites param
+    redesDosPersonagens();
+  });
 }
 
 // ---------- Loop do comentario em destaque ----------
@@ -1074,24 +1132,30 @@ function clearWidgetLeaving(el) {
   delete el.dataset.leaving;
   // 🔒 v0.127.1: a saída anterior (ainda no meio) não pode esconder o widget que voltou
   if (el._hideTimer) { clearTimeout(el._hideTimer); el._hideTimer = null; }
-  el.classList.remove(...ANIM_OUT.map((a) => 'wout-' + a));
+  el.classList.remove(...ANIM_OUT.map((a) => 'wout-' + a), 'pers-levado');
   // 🎬 v0.162: a classe da entrada (tirada durante a saída) volta ao lugar
   if (el.dataset.wanim) { el.classList.add('wanim-' + el.dataset.wanim); delete el.dataset.wanim; }
 }
 
 function showWidgetEl(el, kind) {
+  const chegou = !el.classList.contains('visible') || !!el.dataset.leaving;
   clearWidgetLeaving(el);
   el.classList.add('visible');
   if (kind) armWidgetLoop(el, kind);
   // 🧩 v0.96: agora que ele tem tamanho de verdade, dá para saber se alguma
   // peça dele passa da borda (e o recorte precisa cair)
-  requestAnimationFrame(() => atualizarRecorteDoWidget(el));
+  requestAnimationFrame(() => {
+    atualizarRecorteDoWidget(el);
+    // 🎃🎄 v0.193: montado e ainda não pintado: é a hora de um personagem trazer o widget
+    if (chegou && el.classList.contains('visible') && !el.dataset.leaving) persOv()?.entrou(el, el.dataset.widget);
+  });
 }
 
 function hideWidgetEl(el, kind) {
   clearWidgetLoop(el);
   if (!el.classList.contains('visible')) { clearWidgetLeaving(el); return; }
   if (el.dataset.leaving) return;
+  if (settings) persOv()?.saiu(el, el.dataset.widget); // 🎃🎄 v0.193: um personagem leva embora
   const conf = confFor(el) || {};
   const anim = conf.animationOut || 'fade';
   if (anim === 'none' || !settings) {
@@ -1349,6 +1413,7 @@ function applyWidgets() {
     if (conf.mediaUrl) {
       el.prepend(mediaElement(conf.mediaUrl, 'w-media'));
     }
+    vestirOverlay(el, settings, 'widgets', !!conf.mediaUrl || Number(conf.bgOpacity) === 0, conf.bgColor); // 🖥️ v0.193
   }
 }
 
@@ -1637,11 +1702,13 @@ function buildFeatured(message) {
   card.className = 'featured';
   if (settings.animation && settings.animation !== 'none') card.classList.add('anim-' + settings.animation);
 
+  vestirOverlay(card, settings, 'destaque', !!settings.mediaCard || Number(settings.bgOpacity) === 0, settings.bgColor); // 🖥️ v0.193
+
   const accent = accentFor(message);
   card.style.setProperty('--card-accent', accent);
   // ✍️ v0.100: a cor escolhida para o nome (vazia = segue o destaque)
   const corDoNome = nomeColorFor(message);
-  if (corDoNome) card.style.setProperty('--card-nome', corDoNome);
+  if (corDoNome) card.style.setProperty('--card-nome', settings.nameColorMode === 'custom' ? corDoNome : corDoNomeNoTema(corDoNome, card));
   if (isSuperchat(message) && corHexOk(message.superchat?.color)) {
     card.style.setProperty('--card-bg', `color-mix(in srgb, ${corHexOk(message.superchat.color)} 35%, var(--bg-color))`);
   } else if (isResgate(message)) {
@@ -1900,7 +1967,7 @@ function aplicarComPerfil(forcar) {
   // a arte em vídeo da moldura nem re-desenhar os widgets sem motivo
   if (!forcar && chave === perfilChave) return;
   perfilChave = chave;
-  let pronto = comTela(aplicarPerfilNoDestaque(settingsBase, perfil));
+  let pronto = comTela(aplicarPerfilNoDestaque(overlaysComAFesta(settingsBase), perfil)); // 📅 v0.193: a festa da vez
   // 📱 v0.62: na tela VERTICAL um molde tem posição PRÓPRIA (posXV/posYV,
   // gravadas na aba 📱 do editor) — ela vence a posição compartilhada do
   // layoutV. Molde sem posição vertical se auto-encaixa: centrado na
@@ -1922,6 +1989,9 @@ function aplicarComPerfil(forcar) {
   }
   applySettings(pronto);
 }
+
+// 📅 v0.193: a festa que começa ou acaba com a tela aberta veste (ou despe) os overlays na hora
+const festaVestida = aoMudarFestaDosOverlays(() => settingsBase, () => aplicarComPerfil(true));
 
 // 🔍 Avatar em destaque: foto ampliada no centro da tela (ou inicial colorida)
 // 🪟 v0.79: o miolo do avatar ampliado (foto/inicial + nome) — usado pelo
@@ -2714,6 +2784,7 @@ function showFeatured(message) {
     if (card) {
       featuredLoopTimers.forEach(clearTimeout);
       featuredLoopTimers = [];
+      persOv()?.saiu(card, 'featured'); // 🎃🎄 v0.193
       const animOut = settings?.animationOut || 'fade';
       if (animOut === 'none') {
         card.remove();
@@ -2741,6 +2812,7 @@ function showFeatured(message) {
   startFeaturedLoop(newCard);
   updateFullscreenVisibility();
   renderMidiaPublico();
+  persOv()?.entrou(newCard, 'featured'); // 🎃🎄 v0.193
   // ⏱️ v0.179: o tempo de tela de um destaque DE VERDADE é do servidor (que
   // avisa o painel e todas as telas com featured:null). O relógio local fica
   // só para o exemplo da prévia do editor, que o servidor não conhece.
@@ -3895,6 +3967,10 @@ const hubOv = connectHub((event) => {
       destaqueNoAr = destaqueParaMostrar(); // 📺 na prévia, sem nada no ar, é o exemplo
       if (event.midiaPlayer) midiaPlayerState = event.midiaPlayer; // 🎛️ antes do cartão montar
       aplicarComPerfil(true);
+      festaVestida();
+      redesDaLive = { ...event.status }; redesDosPersonagens(); // 🎃🎄 v0.193
+      for (const [id, st] of Object.entries(redesDaLive)) guardaVigia.status(id, st);
+      guardaVigia.obs(event.obs); guardaVigia.destaque(event.featured);
       showFeatured(destaqueNoAr);
       showAvatarZoom(event.avatarZoom);
       showAvatarZooms(event.avatarZooms || []);
@@ -3922,6 +3998,7 @@ const hubOv = connectHub((event) => {
     case 'settings':
       settingsBase = event.settings;
       aplicarComPerfil(true);
+      festaVestida();
       showAudience(null); // re-renderiza com o modo novo
       showAvisos(null);    // idem para os avisos (fonte, cores, tamanho)
       showRelogio(null);
@@ -3954,8 +4031,21 @@ const hubOv = connectHub((event) => {
       trilhaTelaAtual = event.tela || null;
       renderMidiaTrilha();
       break;
+    // 🎃🎄👮 v0.193: as conexões e o OBS, para os personagens e para o Guarda da Live
+    case 'status':
+      redesDaLive[event.platform] = event.status;
+      redesDosPersonagens();
+      guardaVigia.status(event.platform, event.status);
+      break;
+    case 'obs':
+      guardaVigia.obs(event.obs);
+      break;
+    case 'personagemTeste': // os botões ▶ das configurações
+      persOv()?.provar(event.pede ? {} : { quem: event.id });
+      break;
     case 'featured':
       destaqueReal = event.featured || null;
+      guardaVigia.destaque(event.featured);
       guardarTranscricao(event.transcricaoDestaque); // 🎙️ v0.140: antes de montar o cartão
       if (event.featured) {
         // 🎭 Primeiro o molde certo, depois o cartão — tudo no mesmo tick

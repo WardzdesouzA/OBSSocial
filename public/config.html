@@ -77,7 +77,7 @@
   }
   .overlay-url code { color: var(--green); font-size: 12px; }
   button {
-    background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    background: var(--accent); color: var(--accent-txt, #fff); border: none; border-radius: 10px;
     padding: 8px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
     font-family: inherit;
   }
@@ -262,7 +262,7 @@
   .pop-toggle { position: relative; }
   .mini-badge {
     position: absolute; top: -6px; right: -6px;
-    background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+    background: var(--accent); color: var(--accent-txt, #fff); font-size: 10px; font-weight: 700;
     border-radius: 9px; padding: 1px 5px; min-width: 17px; text-align: center;
     pointer-events: none;
   }
@@ -346,7 +346,7 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   .chat-item .actions button.saved-on { color: var(--yellow); opacity: 1; }
-  .badge.queued { background: var(--accent); color: #fff; }
+  .badge.queued { background: var(--accent); color: var(--accent-txt, #fff); }
 
   /* ---------- Menu flutuante (botão direito) ---------- */
   #ctxMenu {
@@ -360,7 +360,7 @@
     display: flex; align-items: center; gap: 10px;
     padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
   }
-  .ctx-item:hover { background: var(--accent); color: #fff; }
+  .ctx-item:hover { background: var(--accent); color: var(--accent-txt, #fff); }
   .ctx-item.danger:hover { background: #b62324; }
   .emote { height: 1.4em; vertical-align: middle; }
   .platform-icon { flex-shrink: 0; }
@@ -403,9 +403,9 @@
   }
   .cfg-nav a:hover { color: var(--text); background: var(--panel2); border-color: var(--border); }
   .cfg-nav a.active {
-    color: #fff; background: var(--accent); border-color: var(--accent); font-weight: 700;
+    color: var(--accent-txt, #fff); background: var(--accent); border-color: var(--accent); font-weight: 700;
   }
-  .cfg-nav a.active:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .cfg-nav a.active:hover { color: var(--accent-txt, #fff); background: var(--accent); border-color: var(--accent); }
   .cfg-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   /* Labs: cada funcao experimental com seu seletor liga/desliga */
   .lab-item {
@@ -510,6 +510,15 @@
   .tema-card .tema-selo { font-size: 10px; color: var(--accent); font-weight: 700; margin: -6px 0 6px; }
   .tema-card .tema-amostra { display: flex; gap: 4px; }
   .tema-card .tema-amostra i { width: 100%; height: 18px; border-radius: 5px; display: block; }
+  /* 🏞️ v0.193: a galeria em grupos; o cartão dos temas com cenário mostra a paisagem dele */
+  .temas-galeria .tema-grupo { grid-column: 1 / -1; font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 6px; }
+  .temas-galeria .tema-grupo:first-child { margin-top: 0; }
+  .tema-card .tema-mini { display: block; width: 100%; height: 74px; border-radius: 8px; margin-bottom: 7px; background: var(--panel2); }
+  /* 📅 v0.193: as festas da temporada */
+  .temporada-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 14px; margin: 8px 0; }
+  .temporada-lista label { font-size: 13px; }
+  .temporada-lista .temporada-data { color: var(--muted); font-size: 12px; }
+  .temporada-lista .agora > span b { color: var(--accent); }
   /* 🎨 v0.120: cada linha carrega rótulo + cor + HEX + ↺ (≈ 300 px); a célula
      da grade precisa caber tudo, senão o ↺ vaza para cima do rótulo vizinho e
      os rótulos quebram em duas linhas */
@@ -524,9 +533,16 @@
     background: var(--panel); color: var(--text); cursor: pointer; font-size: 12px;
   }
   .tema-limpar:hover { border-color: var(--accent); }
+  #cardPersonagens > .field + .field { border-top: 1px solid var(--border); padding-top: 12px; } /* 🎃🎄 v0.193 */
+  #cardPersonagens > .field > label:first-child { font-weight: 700; }
   .temas-fundo-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
   .temas-fundo-ops label { font-size: 13px; display: block; }
+  .temas-fundo-ops label > .tema-limpar { width: 24px; height: 18px; line-height: 1; padding: 0; margin: -2px 0 -2px 4px; font-size: 11px; }
   .temas-fundo-ops input[type=range] { width: 100%; accent-color: var(--accent); }
+  /* 🖥️ v0.193: a prévia do desenho dos overlays (um cartão por cima de um «jogo») */
+  .ov-previa { margin-top: 10px; padding: 78px 66px 44px 30px; border-radius: 12px; overflow: hidden; background: linear-gradient(120deg, #27553a, #5b7c4a 40%, #8a9a6b 60%, #33506b); }
+  .ov-previa-cartao { position: relative; display: inline-flex; flex-direction: column; gap: 4px; padding: 14px 20px; border-left: 6px solid var(--previa-cor); box-shadow: var(--ov-aro, 0 0 #0000), 0 8px 32px rgba(0, 0, 0, 0.45); font-size: 17px; }
+  .ov-previa-cartao.ov-vestido { --ov-esq: -6px; }
 
   /* 🧹 Central de limpeza */
   .limpeza-item, .limpeza-critico {
@@ -579,7 +595,7 @@
   /* Feedback / Apoie / Sobre */
   .btn-link {
     display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px;
-    background: var(--accent); color: #fff; border-radius: 10px; font-weight: 700;
+    background: var(--accent); color: var(--accent-txt, #fff); border-radius: 10px; font-weight: 700;
     font-size: 13px; text-decoration: none;
   }
   .btn-link:hover { filter: brightness(1.1); }
@@ -768,7 +784,7 @@
     background: var(--panel); cursor: pointer; user-select: none;
   }
   .camada:hover, .subcamada:hover { border-color: var(--accent); }
-  .camada.selecionada, .subcamada.selecionada { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .camada.selecionada, .subcamada.selecionada { background: var(--accent); color: var(--accent-txt, #fff); border-color: var(--accent); }
   .subcamada { font-size: 11px; border-style: dotted; padding: 4px 7px; }
   .camada .camada-nome, .subcamada .camada-nome { white-space: nowrap; }
   .camada button, .subcamada button { border: 0; background: none; cursor: pointer; font-size: 12px; padding: 1px 2px; line-height: 1; color: inherit; }
@@ -1127,6 +1143,7 @@
   .ped-dlg-id { font-family: monospace; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 
 </style>
+<link rel="stylesheet" href="/temas.css">
 </head>
 <body>
 <div class="cfg-header">
@@ -2455,13 +2472,19 @@
 
     <div class="card" id="sec-painel">
       <h3>🎨 Temas <span class="hist-btns" data-section="panel"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
-      <div class="hint">Deixe o OBS Social com a sua cara: cores, imagem de fundo, tamanhos de texto e de ícones, cantos e espaçamento. Isto muda o <b>painel e as configurações</b> — e, com o 🖥️ abaixo ligado, os <b>overlays da live</b> vestem o tema junto. O <b>🔍 Tamanho da interface</b> (no painel) continua funcionando por cima disto, para aumentar tudo de uma vez.</div>
-      <div class="hint">🔒 <b>O tema é pessoal: vale só neste navegador/máquina.</b> Cada pessoa que abre o OBS Social escolhe o seu — uma pode usar claro, outra escuro, outra retrô — sem mudar o tema de ninguém. É a única coisa, junto com o 🌐 Idioma, que não sincroniza entre as máquinas.</div>
+      <div class="hint">Deixe o OBS Social com a sua cara: cores, imagem de fundo, tamanhos de texto e de ícones, cantos e espaçamento. Isto muda o <b>painel e as configurações</b>; os <b>overlays da live</b> vestem o tema junto, só as cores ou nada: escolha no 🖥️ abaixo. O <b>🔍 Tamanho da interface</b> (no painel) continua funcionando por cima disto, para aumentar tudo de uma vez.</div>
+      <div class="hint">🔒 <b>O tema é pessoal: vale só neste navegador/máquina.</b> Cada pessoa que abre o OBS Social escolhe o seu — uma pode usar claro, outra escuro, outra retrô — sem mudar o tema de ninguém. O tema, com a temporada, a música e os personagens do painel, e o 🌐 Idioma são as únicas coisas que não sincronizam entre as máquinas.</div>
 
       <div class="field">
         <label>✨ Carregar um tema pronto</label>
         <div class="hint" style="margin-bottom:6px">Escolha um tema para personalizar tudo de uma vez — depois é só ajustar o que quiser.</div>
-        <label class="check lab-toggle" style="margin-bottom:8px"><input type="checkbox" id="t-vestirOverlays" class="sw" checked> <span>🖥️ <b>Vestir também os overlays da live</b> — ao carregar um tema, o cartão do destaque, o chat fixo e os widgets ganham as cores, os cantos e a fonte dele (o QR mantém o fundo branco, para continuar escaneável)</span></label>
+        <label style="display:block;margin-bottom:8px;font-size:13px">🖥️ Os overlays da live, ao carregar um tema:
+          <select id="t-vestirOverlays" style="width:auto;max-width:100%">
+            <option value="completo">Tema completo: cores, moldura e enfeites</option>
+            <option value="cores">Só as cores, os cantos e a fonte</option>
+            <option value="nao">Não mexer nos overlays</option>
+          </select>
+        </label>
         <label class="check lab-toggle" style="margin-bottom:8px"><input type="checkbox" class="sw" data-painel-mostrar="tema"> <span>👁️ Mostrar o botão 🌙 claro/escuro no painel</span></label><!-- 👁️ v0.188 -->
         <div class="temas-galeria" id="temasGaleria"></div>
       </div>
@@ -2504,10 +2527,13 @@
       <!-- 🎬 v0.164: o fundo animado do tema (o mesmo do mini Mesa do celular) -->
       <div class="field">
         <label>🎬 Animação de fundo</label>
-        <div class="hint" style="margin:0 0 6px">Aurora, estrelas, neve, bolhas, grade retrô ou confete — no painel e nas configurações. Os temas prontos marcados com 🎬 já vêm com a sua; aqui dá para trocar, desligar e afinar tudo: força, velocidade, quantidade, tamanho, brilho, rastro, vento, cores e os detalhes de cada efeito. Esta página é a prévia — o que você mexer aparece no fundo dela. Com ♿ «reduzir animações» ligado, nada se mexe.</div>
+        <div class="hint" style="margin:0 0 6px">Neve, estrelas, fogos, confete… ou uma cena inteira, com o cenário dela — no painel e nas configurações. Os temas prontos animados já vêm com a sua; aqui dá para trocar, desligar e afinar tudo: força, velocidade, quantidade, tamanho, brilho, rastro, vento, cores e os detalhes de cada efeito. Esta página é a prévia — o que você mexer aparece no fundo dela. Com ♿ «reduzir animações» ligado, nada se mexe.</div>
         <div class="temas-fundo-ops">
           <label>Animação
             <select id="t-animacao"></select>
+          </label>
+          <label>🏞️ Cenário
+            <select id="t-animCenario"></select>
           </label>
           <label>Intensidade: <b id="t-animIntensidadeVal">60%</b>
             <input type="range" id="t-animIntensidade" min="10" max="100" step="5">
@@ -2528,7 +2554,7 @@
             <input type="range" id="t-animRastro" min="0" max="100" step="5">
           </label>
           <label>Vento: <b id="t-animVentoVal">0%</b>
-            <input type="range" id="t-animVento" min="-100" max="100" step="5">
+            <input type="range" id="t-animVento" min="-100" max="100" step="1">
           </label>
         </div>
         <div class="temas-fundo-ops" style="margin-top:10px">
@@ -2542,6 +2568,20 @@
           <label class="t-anim-cor">Cor 2 <input type="color" id="t-animCor2"></label>
           <label class="t-anim-cor">Cor 3 <input type="color" id="t-animCor3"></label>
         </div>
+        <!-- 🎞️ v0.193: os quadros por segundo da animação -->
+        <div class="temas-fundo-ops" style="margin-top:10px">
+          <label>🎞️ Fluidez
+            <select id="t-animFluidez">
+              <option value="leve">Leve (até 30 por segundo)</option>
+              <option value="auto">Automática (até o máximo da tela)</option>
+              <option value="manual">Manual</option>
+            </select>
+          </label>
+          <label id="t-animQpsLinha">Quadros por segundo: <b id="t-animQpsVal">30</b>
+            <input type="range" id="t-animQps" min="1" max="240" step="1">
+          </label>
+        </div>
+        <div class="hint" style="margin:6px 0 0"><span id="t-animEstado"></span> Leve é o que menos pesa na live. Em qualquer uma, a animação se segura sozinha se a tela começar a perder quadros.</div>
         <!-- os ajustes de cada efeito (só o bloco da animação escolhida aparece) -->
         <div id="t-animEspecifico" style="margin-top:10px">
           <div class="temas-fundo-ops" data-anim="estrelas">
@@ -2563,7 +2603,11 @@
               <input type="range" id="t-animNebulosa" min="0" max="100" step="5">
             </label>
           </div>
-          <div class="temas-fundo-ops" data-anim="aurora">
+          <div class="temas-fundo-ops" data-anim="virada">
+            <div><button type="button" id="t-ensaiarVirada" class="btn-link">🎆 Ver o show da virada agora</button>
+              <div class="hint" style="margin:4px 0 0">O show grande, com o ano novo escrito em faíscas, roda sozinho na virada: das 23:59:50 de 31/12 até 00:12.</div></div>
+          </div>
+          <div class="temas-fundo-ops" data-anim="aurora boreal">
             <label>Cortinas: <b id="t-animFaixasVal">4</b>
               <input type="range" id="t-animFaixas" min="1" max="8" step="1">
             </label>
@@ -2603,7 +2647,7 @@
       <!-- 🪟 v0.168: onde a animação aparece — camada, opacidade e os painéis translúcidos -->
       <div class="field">
         <label>🪟 Onde a animação aparece</label>
-        <div class="hint" style="margin:0 0 6px">De fábrica a animação fica atrás de tudo, e painéis e cartões são opacos (100%): ela só aparece nos vãos. Baixe a opacidade dos painéis (colunas, barras e caixas) e a dos cartões (os cards e os comentários) para ela atravessar qualquer lugar da tela, ou ponha a camada por cima de tudo — ela nunca atrapalha o mouse.</div>
+        <div class="hint" style="margin:0 0 6px">De fábrica a animação fica atrás de tudo, e painéis e cartões são opacos (100%): ela só aparece nos vãos. Baixe a opacidade dos painéis (colunas, barras e caixas) e a dos cartões (os cards e os comentários) para ela atravessar qualquer lugar da tela, ou ponha a camada por cima de tudo — ela nunca atrapalha o mouse. As colunas de comentários podem ter uma opacidade só delas: baixa, o cenário aparece entre os comentários.</div>
         <div class="temas-fundo-ops">
           <label>Camada
             <select id="t-animCamada">
@@ -2615,12 +2659,117 @@
             <input type="range" id="t-animOpacidade" min="0" max="100" step="5">
           </label>
           <label>Opacidade dos painéis: <b id="t-painelOpacidadeVal">100%</b>
-            <input type="range" id="t-painelOpacidade" min="20" max="100" step="5">
+            <input type="range" id="t-painelOpacidade" min="20" max="100" step="1">
           </label>
           <label>Opacidade dos cartões: <b id="t-cartaoOpacidadeVal">100%</b>
-            <input type="range" id="t-cartaoOpacidade" min="20" max="100" step="5">
+            <input type="range" id="t-cartaoOpacidade" min="20" max="100" step="1">
+          </label>
+          <label>Opacidade das colunas: <b id="t-colunasOpacidadeVal">100%</b> <button type="button" id="t-colunasIguais" class="tema-limpar" title="Voltar a seguir a opacidade dos painéis">↺</button>
+            <input type="range" id="t-colunasOpacidade" min="0" max="100" step="1">
           </label>
         </div>
+      </div>
+
+      <!-- 🖌️ v0.193: o desenho da interface, o enfeite da barra e o pisca-pisca -->
+      <div class="field">
+        <label>🖌️ Desenho da interface</label>
+        <div class="hint" style="margin:0 0 6px">A forma dos cartões, dos botões, das abas e das barras. Cada tema com cenário traz o seu, e dá para usar qualquer desenho com as cores que quiser. As cores de aviso (perigo, no ar, ligado) nunca mudam.</div>
+        <div class="temas-fundo-ops">
+          <label>Desenho
+            <select id="t-desenho"></select>
+          </label>
+          <label>💡 Pisca-pisca
+            <select id="t-pisca">
+              <option value="tema">O do desenho (só o de Natal tem)</option>
+              <option value="sim">Ligado</option>
+              <option value="nao">Desligado</option>
+            </select>
+          </label>
+          <label id="t-piscaVelLinha">Velocidade do pisca-pisca: <b id="t-piscaVelVal">100%</b>
+            <input type="range" id="t-piscaVel" min="25" max="300" step="5">
+          </label>
+          <label class="check"><input type="checkbox" id="t-enfeite" class="sw"><span>🎏 Enfeite debaixo da barra de cima</span></label>
+        </div>
+      </div>
+
+      <!-- 🖥️ v0.193: o desenho do tema nos overlays da live -->
+      <div class="field">
+        <label>🖥️ Desenho dos overlays da live <span class="hist-btns" data-section="temaOverlays"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></label>
+        <div class="hint" style="margin:0 0 6px">A moldura, a textura e os enfeites do tema no que o público vê: neve e luzinhas no Natal, bandeirinhas na Festa Junina, gosma no Dia das Bruxas… Este ajuste é da live, igual em todas as máquinas, e muda na hora. Nenhum overlay sai do lugar e nada tapa o texto. Quem tem arte sua ou fundo transparente fica como está, e o QR mantém o fundo dele, para continuar escaneável.</div>
+        <div class="temas-fundo-ops">
+          <label>Desenho
+            <select id="t-ovDesenho"></select>
+          </label>
+          <label class="check"><input type="checkbox" id="t-ov-destaque" class="sw"><span>💬 No comentário em destaque</span></label>
+          <label class="check"><input type="checkbox" id="t-ov-chat" class="sw"><span>📺 No chat fixo</span></label>
+          <label class="check"><input type="checkbox" id="t-ov-widgets" class="sw"><span>🧩 Nos widgets</span></label>
+          <label class="check"><input type="checkbox" id="t-ov-enfeite" class="sw"><span>🎀 Enfeites em volta do cartão</span></label>
+          <label class="check"><input type="checkbox" id="t-ov-movimento" class="sw"><span>✨ Enfeites em movimento</span></label>
+        </div>
+        <div class="ov-previa" id="t-ovPrevia" aria-hidden="true"><div class="ov-previa-cartao"><b>Exemplo da Live</b><span>Adorei esse tema novo!</span></div></div>
+      </div>
+
+      <!-- 📅 v0.193: o tema da festa entra e sai sozinho -->
+      <div class="field">
+        <label>📅 Temas por temporada</label>
+        <label class="check lab-toggle"><input type="checkbox" id="t-temporada" class="sw"> <span><b>Vestir o tema da festa na data</b> — ele entra e sai sozinho, por cima do seu tema de todo dia, que volta como estava</span></label>
+        <label class="check lab-toggle" style="margin-top:6px"><input type="checkbox" id="t-ovTemporada" class="sw"> <span><b>Vestir também os overlays da live na data</b> — com as cores e o desenho da festa; quando ela acaba, eles voltam como estavam</span></label>
+        <div id="t-temporadaOpcoes" style="margin-top:8px">
+          <div class="hint" style="margin:0 0 6px"><b id="t-temporadaEstado" data-no-i18n></b></div>
+          <div class="row" style="flex-wrap:wrap;margin-bottom:6px">
+            <button type="button" id="t-temporadaPausa" class="btn-link"></button>
+            <button type="button" id="t-temporadaFabrica" class="btn-link" title="Desfaz os ajustes que você fez no tema da festa">↺ Festa como veio de fábrica</button>
+          </div>
+          <div class="temporada-lista" id="t-temporadaLista"></div>
+          <label style="font-size:13px">Hora da troca
+            <select id="t-temporadaHora" style="width:auto">
+              <option value="0">Meia-noite</option>
+              <option value="6">6h</option>
+              <option value="8">8h</option>
+              <option value="12">Meio-dia</option>
+            </select>
+          </label>
+          <div class="hint" style="margin:6px 0 0">Durante a festa, mexer nos controles acima ajusta só o tema dela, e carregar outro tema pausa a temporada até a festa acabar. O 💾 salva o seu tema de todo dia.</div>
+        </div>
+      </div>
+
+      <!-- 🎵 v0.193: a música dos temas de festa (deste navegador) -->
+      <div class="field" id="t-musicaCampo">
+        <label>🎵 Música do tema</label>
+        <div class="hint" style="margin:0 0 6px">Para os temas de Natal e do Dia das Bruxas, no painel deste navegador; vem desligada. O som sai do navegador: se o OBS grava o áudio do computador, o público ouve junto.</div>
+        <div class="temas-fundo-ops">
+          <label>O que toca
+            <select data-mu="modo">
+              <option value="nao">Nada</option>
+              <option value="caixinha">Caixinha de música</option>
+              <option value="arquivo">Um arquivo meu</option>
+            </select>
+          </label>
+          <label>Quando
+            <select data-mu="quando">
+              <option value="tema">Só nos temas de festa</option>
+              <option value="sempre">Em qualquer tema</option>
+            </select>
+          </label>
+          <label>Volume: <b data-val="%">35%</b>
+            <input type="range" data-mu="volume" min="0" max="100" step="1">
+          </label>
+          <label class="check"><input type="checkbox" data-mu="soVisivel" class="sw"><span>👁️ Só com o painel à vista</span></label>
+          <label class="check"><input type="checkbox" data-mu="silencio" class="sw"><span>🌙 Silêncio em parte do dia</span></label>
+          <label id="t-musicaHoras">Das <input type="time" data-mu="silencioDe" style="width:auto"> às <input type="time" data-mu="silencioAte" style="width:auto"></label>
+        </div>
+        <div class="temas-fundo-ops" id="t-musicaLista" style="margin-top:8px"></div>
+        <div class="row" id="t-musicaArquivo" style="flex-wrap:wrap;margin-top:8px">
+          <button type="button" id="t-musicaEscolher" class="btn-link">📁 Escolher o arquivo</button>
+          <button type="button" id="t-musicaTirar" class="btn-link">✕ Tirar</button>
+          <span id="t-musicaNome" data-no-i18n style="font-size:13px"></span>
+          <input type="file" id="t-musicaEntrada" accept="audio/*" hidden>
+        </div>
+        <div class="row" style="flex-wrap:wrap;margin-top:8px">
+          <button type="button" id="t-musicaOuvir" class="btn-link">▶ Ouvir aqui</button>
+          <span class="hint" id="t-musicaEstado" role="status" style="margin:0;align-self:center"></span>
+        </div>
+        <div class="hint" style="margin:6px 0 0">As melodias da caixinha são de domínio público e tocam sem arquivo nenhum. O seu arquivo fica só neste navegador. No painel, o 🎵 do topo toca e pausa; com o painel aberto em várias abas, só uma toca.</div>
       </div>
 
       <div class="field">
@@ -2762,6 +2911,138 @@
       <div class="field" style="margin-bottom:0">
         <label>CSS personalizado do painel (avançado)</label>
         <textarea id="p-customCSS" rows="3" placeholder="/* exemplo: .chat-item { font-size: 16px; } */" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <!-- 🎃🎄 v0.193: os personagens dos temas de festa e o 👮 Guarda da Live. Os ajustes data-pe são deste navegador; os data-pl, da live -->
+    <div class="card" id="cardPersonagens">
+      <h3>🎃🎄 Personagens</h3>
+      <div class="hint">Nos temas de <b>Dia das Bruxas</b> e de <b>Natal</b>, figuras do folclore do mundo todo passeiam pela tela: chegam, conversam, aprontam e vão embora, cada uma do jeito da lenda dela. No painel elas já vêm ligadas. Na tela de quem assiste, só quando você ligar.</div>
+
+      <div class="field">
+        <label>🖥️ No painel e nas configurações</label>
+        <div class="hint" style="margin:0 0 6px">Vale só neste navegador, como o tema. Eles andam por trás de tudo e nunca tapam um comentário. Onde a página está vazia, dá para clicar neles, arrastar e jogar; dois cliques no vazio jogam um doce.</div>
+        <label class="check lab-toggle"><input type="checkbox" data-pe="ligado" class="sw"> <span><b>Mostrar os personagens</b></span></label>
+        <div class="hint" id="pe-porque" style="margin:6px 0 0" hidden></div>
+        <div class="temas-fundo-ops" style="margin-top:8px">
+          <label>Quem aparece
+            <select data-pe="elenco">
+              <option value="tema">Os do tema</option>
+              <option value="bruxas">Sempre os do Dia das Bruxas</option>
+              <option value="natal">Sempre os do Natal</option>
+            </select>
+          </label>
+          <label>Quantos, no máximo: <b data-val>4</b>
+            <input type="range" data-pe="quantos" min="1" max="45" step="1">
+          </label>
+          <label>Tamanho: <b data-val="%">100%</b>
+            <input type="range" data-pe="tamanho" min="50" max="200" step="5">
+          </label>
+          <label class="check"><input type="checkbox" data-pe="falas" class="sw"><span>💬 Eles falam</span></label>
+          <label class="check"><input type="checkbox" data-pe="reunioes" class="sw"><span>📣 De vez em quando, fazem uma reunião</span></label>
+          <label class="check"><input type="checkbox" data-pe="chao" class="sw"><span>👣 Deixar um chão para eles embaixo do painel</span></label>
+          <label class="check"><input type="checkbox" data-pe="nasConfig" class="sw"><span>⚙️ Aparecem também nas configurações</span></label>
+          <label class="check"><input type="checkbox" data-pe="frente" class="sw"><span>⬆️ Andam na frente dos cartões (aí podem tapar texto)</span></label>
+          <label class="check"><input type="checkbox" data-pe="mexer" class="sw"><span>😈 Os travessos podem mexer nos botões e nos títulos</span></label>
+          <label class="check"><input type="checkbox" data-pe="viagem" class="sw"><span>🎅 A viagem do Papai Noel no topo do painel (tema de Natal, de 1 a 26 de dezembro)</span></label>
+        </div>
+        <div class="hint" style="margin:6px 0 0">Quando um travesso mexe num botão, é só no desenho: ele continua funcionando e volta para o lugar sozinho. Com muitos em cena, o computador trabalha mais.</div>
+        <div class="row" style="flex-wrap:wrap;margin-top:8px">
+          <button type="button" id="pe-reunir" class="btn-link">📣 Chamar uma reunião agora</button>
+          <button type="button" id="pe-fabrica" class="btn-link" title="Volta tudo deste bloco e o Guarda ao que veio de fábrica">↺ Como veio de fábrica</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>👮 O Guarda da Live</label>
+        <div class="hint" style="margin:0 0 6px">Ele vigia a transmissão enquanto você conversa com o público. Também vale só neste navegador. Para saber dos quadros perdidos e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado.</div>
+        <label class="check lab-toggle"><input type="checkbox" data-pe="guarda" class="sw"> <span><b>Guarda em serviço no painel</b></span></label>
+        <div class="temas-fundo-ops" style="margin-top:8px">
+          <label class="check"><input type="checkbox" data-pe="protege" class="sw"><span>🛡️ Protege a live: se o OBS perder quadros, segura as animações do painel até normalizar</span></label>
+          <label class="check"><input type="checkbox" data-pe="ordem" class="sw"><span>🔦 Faz a ronda e espanta os travessos</span></label>
+          <label class="check"><input type="checkbox" data-pe="conexao" class="sw"><span>🔌 Avisa quando uma conexão cai e quando volta</span></label>
+          <label class="check"><input type="checkbox" data-pe="microfone" class="sw"><span>🎤 Avisa se o microfone ficar mudo com a live no ar</span></label>
+          <label class="check"><input type="checkbox" data-pe="internet" class="sw"><span>📡 Avisa se a internet estiver derrubando quadros</span></label>
+          <label class="check"><input type="checkbox" data-pe="som" class="sw"><span>🔇 Avisa se o som dos alertas ficar preso</span></label>
+          <label class="check"><input type="checkbox" data-pe="destaque" class="sw"><span>⏰ Avisa de comentário esquecido na tela</span></label>
+          <label>Esquecido depois de: <b data-val=" min">10 min</b>
+            <input type="range" data-pe="destaqueMin" min="1" max="120" step="1">
+          </label>
+          <label>Microfone que ele vigia
+            <select data-pe="fonteMic"></select>
+          </label>
+          <label class="check"><input type="checkbox" data-pe="guardaSempre" class="sw"><span>👮 Em serviço também nos temas sem personagens</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>📺 Na tela de quem assiste <span class="hist-btns" data-section="personagens"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></label>
+        <div class="hint" style="margin:0 0 6px">Eles trazem os overlays, levam embora quando saem, brincam com os que ficam e pedem like, sininho e inscrição do jeito de cada um. Nunca passam na frente do texto nem atrasam nada. Este ajuste é da live, igual em todas as máquinas.</div>
+        <label class="check lab-toggle"><input type="checkbox" data-pl="ligado" class="sw"> <span><b>Mostrar os personagens na live</b></span></label>
+        <div class="hint" id="pl-porque" style="margin:6px 0 0" hidden></div>
+        <div id="pl-opcoes">
+          <div class="temas-fundo-ops" style="margin-top:8px">
+            <label>Quem aparece
+              <select data-pl="elenco">
+                <option value="tema">Os do desenho dos overlays</option>
+                <option value="bruxas">Sempre os do Dia das Bruxas</option>
+                <option value="natal">Sempre os do Natal</option>
+              </select>
+            </label>
+            <label>Quantos, no máximo: <b data-val>3</b>
+              <input type="range" data-pl="quantos" min="1" max="12" step="1">
+            </label>
+            <label>Tamanho: <b data-val="%">100%</b>
+              <input type="range" data-pl="tamanho" min="50" max="200" step="5">
+            </label>
+            <label>🤸 Brincam com o que está na tela
+              <select data-pl="brincar">
+                <option value="nao">Não</option>
+                <option value="pouco">Pouco</option>
+                <option value="normal">Normal</option>
+                <option value="muito">Muito</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" data-pl="passear" class="sw"><span>🚶 Passeiam pela tela entre um serviço e outro</span></label>
+            <label class="check"><input type="checkbox" data-pl="falas" class="sw"><span>💬 Eles falam</span></label>
+            <label class="check"><input type="checkbox" data-pl="trazer" class="sw"><span>📦 Trazem e levam os overlays</span></label>
+            <label class="check"><input type="checkbox" data-pl="destaque" class="sw"><span>💬 Mexem no comentário em destaque</span></label>
+            <label class="check"><input type="checkbox" data-pl="widgets" class="sw"><span>🧩 Mexem nos widgets</span></label>
+            <label class="check"><input type="checkbox" data-pl="guarda" class="sw"><span>👮 O Guarda faz a ronda e arruma a bagunça</span></label>
+            <label class="check"><input type="checkbox" data-pl="guardaAvisos" class="sw"><span>📢 O Guarda dá os avisos técnicos na live (o público vê)</span></label>
+          </div>
+          <label class="check lab-toggle" style="margin-top:10px"><input type="checkbox" data-pl="engajar" class="sw"> <span><b>📣 Pedem o apoio do público</b> — só o que existe na rede em que a live está</span></label>
+          <div class="temas-fundo-ops" id="pl-pedidos" style="margin-top:8px">
+            <label>Um pedido a cada: <b data-val=" min">10 min</b>
+              <input type="range" data-pl="engajarMin" min="1" max="120" step="1">
+            </label>
+            <label class="check"><input type="checkbox" data-pl="like" class="sw"><span>👍 Deixar o like</span></label>
+            <label class="check"><input type="checkbox" data-pl="sino" class="sw"><span>🔔 Ativar o sininho</span></label>
+            <label class="check"><input type="checkbox" data-pl="inscrever" class="sw"><span>❤️ Se inscrever no canal</span></label>
+            <label class="check"><input type="checkbox" data-pl="seguir" class="sw"><span>➕ Seguir o canal</span></label>
+            <label class="check"><input type="checkbox" data-pl="geral" class="sw"><span>💬 Comentar e chamar os amigos</span></label>
+          </div>
+          <label style="display:block;margin-top:8px;font-size:13px">✍️ Frases suas, uma por linha (opcional)
+            <textarea id="pl-frases" rows="3" maxlength="6000" placeholder="Ex.: Entra no nosso Discord, o link está na descrição!"></textarea>
+          </label>
+          <div class="row" style="flex-wrap:wrap;margin-top:8px">
+            <button type="button" id="pl-chamar" class="btn-link">▶ Chamar um personagem na live</button>
+            <button type="button" id="pl-pedir" class="btn-link">▶ Fazer um pedido agora</button>
+          </div>
+          <div class="hint" style="margin:6px 0 0">Para deixar uma fonte do OBS sem eles, ponha <code data-no-i18n>?personagens=nao</code> no fim do endereço do overlay.</div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:0">
+        <label>🎭 O elenco</label>
+        <div class="row" style="flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:4px">
+          <label style="font-size:13px">Elenco <select id="pe-tema" style="width:auto"><option value="bruxas">🎃 Dia das Bruxas</option><option value="natal">🎄 Natal</option></select></label>
+          <label style="font-size:13px">Ajustar <select id="pe-onde" style="width:auto"><option value="pe">🖥️ No painel</option><option value="pl">📺 Na live</option></select></label>
+          <button type="button" id="pe-todos" class="btn-link">✓ Todos</button>
+          <button type="button" id="pe-nenhum" class="btn-link">✕ Nenhum</button>
+        </div>
+        <div class="hint" id="pe-recado" style="margin:0" role="status">Clique em alguém para chamar; pare o mouse em cima para ler a lenda. O ✓ marca quem pode aparecer.</div>
+        <div class="pers-elenco" id="pe-grade"></div>
       </div>
     </div>
 
@@ -3829,6 +4110,7 @@
 <script src="/painel-ordem.js"></script>
 <script src="/i18n.js"></script>
 <script src="/render.js"></script>
+<script src="/temas-motor.js"></script>
 <script>
 'use strict';
 
@@ -3991,6 +4273,7 @@ const hub = connectHub((event) => {
       fillSecurity(event.security);
       // 🎬🎵 Labs: OBS e Mesa de trilhas
       cfgObs = event.obs || null;
+      guardaVigia.obs(cfgObs); // 👮 v0.193
       fillObsLab();
       // 🎛️ v0.122: vMix
       cfgVmix = event.vmix || null;
@@ -4203,6 +4486,8 @@ const hub = connectHub((event) => {
     }
     case 'obs':
       cfgObs = event.obs || null;
+      guardaVigia.obs(cfgObs); // 👮 v0.193
+      if (document.getElementById('pe-grade').offsetParent) fillPersonagens(); // (a lista de microfones)
       fillObsLab();
       // 🎬 O editor da tecla pode estar aberto: as listas de cenas, fontes e
       // filtros e o ▶ Testar agora acompanham a conexão na hora
@@ -5208,6 +5493,9 @@ function fillSettingsForm() {
   }
   // 🎬🎵 v0.82: as páginas exclusivas aparecem/somem junto com os seletores
   atualizarPaginasLabs();
+  fillTemaOverlays(); fillTemporada(); // 🖥️ v0.193
+  fillPersonagens(); // 🎃🎄 v0.193
+  fillMusica(); // 🎵 v0.193
   try { fillPedidosForm(); } catch (e) { console.error('🙋 Pedidos: erro ao preencher as opções:', e); } // 🙋 v0.192
   fillTaxas(); // 💰 v0.170
   { // 💜 v0.174: o intervalo de consulta à LivePix
@@ -6130,19 +6418,35 @@ for (const b of document.querySelectorAll('[data-aov-ir]')) b.addEventListener('
 
 const TEMA_CAMPOS_COR = ['corDestaque', 'corFundo', 'corPainel', 'corPainel2', 'corTexto', 'corSuave', 'corBorda'];
 const TEMA_PADROES = { fundoAjuste: 'cover', fundoOpacidade: 0.35, fundoDesfoque: 0, fonte: '', tamTexto: 100, tamIcone: 100, cantos: 14, densidade: 100,
-  animacao: 'nenhuma', ...TEMA_ANIM_PADROES }; // 🎬 v0.164/v0.168: o fundo animado do tema e todas as opções dele (render.js)
+  animacao: 'nenhuma', ...TEMA_ANIM_PADROES, // 🎬 v0.164/v0.168: o fundo animado do tema e todas as opções dele (render.js)
+  ...TEMA_DESENHO_PADROES }; // 🖌️ v0.193: o desenho da interface
 
-function temaAtual() {
+function temaDeTodoDia() {
   // 🔒 v0.50: o tema da interface é PESSOAL (deste navegador); quem nunca
   // escolheu herda o tema salvo nas configurações (o antigo "da casa")
   return temaLocalLer() || (settings && settings.tema) || {};
 }
+// o que está na tela: na data de uma festa, com a 📅 temporada ligada, o tema dela por cima (v0.193)
+function temaAtual() { return temaValendo(temaDeTodoDia()); }
 
-function mandarTema(mudancas) {
+// 📅 v0.193: { trocar: true } = a pessoa escolheu outro tema inteiro (galeria ou arquivo)
+function mandarTema(mudancas, { trocar = false } = {}) {
+  const festa = temporadaValendo();
+  if (festa && !trocar) {
+    // mexeu num controle durante a festa: o ajuste é só do tema dela; o de todo dia não é tocado
+    const c = temporadaLer();
+    temporadaGravar({ ajustes: { ...c.ajustes, [festa.chave]: { ...(c.ajustes[festa.chave] || {}), ...mudancas } } });
+    aplicarTema(temaAtual());
+    fillTemporada();
+    if (settings && settings.deck && settings.deck.tema !== 'proprio') atualizarTemaObsDoDeck();
+    return;
+  }
+  if (festa) temporadaGravar({ pausa: festa.id }); // escolheu outro tema: a festa espera a próxima
   // O tema não sincroniza mais: fica gravado NESTA máquina/navegador
-  const novo = { ...temaAtual(), ...mudancas };
+  const novo = { ...temaDeTodoDia(), ...mudancas };
   temaLocalGravar(novo);
   if (typeof aplicarTema === 'function') aplicarTema(novo);
+  if (festa) fillTemporada();
   // 📱 v0.163: o mini Mesa no modo «igual ao OBS Social» veste uma cópia
   // deste tema — a cópia acompanha a troca
   if (settings && settings.deck && settings.deck.tema !== 'proprio') atualizarTemaObsDoDeck();
@@ -6152,22 +6456,30 @@ function renderTemasGaleria() {
   const galeria = document.getElementById('temasGaleria');
   if (!galeria || galeria.dataset.pronto) return;
   galeria.dataset.pronto = '1';
-  for (const pronto of TEMAS_PRONTOS) {
+  const minis = [];
+  for (const grupo of TEMA_GRUPOS) {
+   const titulo = document.createElement('div');
+   titulo.className = 'tema-grupo';
+   titulo.textContent = grupo.nome;
+   galeria.appendChild(titulo);
+   for (const pronto of TEMAS_PRONTOS) {
+    if (temaGrupo(pronto) !== grupo.id) continue;
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'tema-card';
     card.dataset.tema = pronto.id;
+    if (pronto.tema.desenho) {
+      // 🏞️ v0.193: a paisagem do tema, desenhada pelo mesmo motor (parada)
+      const mini = document.createElement('canvas');
+      mini.className = 'tema-mini';
+      mini.setAttribute('aria-hidden', 'true');
+      card.appendChild(mini);
+      minis.push([mini, pronto]);
+    }
     const nome = document.createElement('div');
     nome.className = 'tema-nome';
     nome.textContent = pronto.nome;
     card.appendChild(nome);
-    if (pronto.tema && pronto.tema.animacao && pronto.tema.animacao !== 'nenhuma') {
-      // 🎬 v0.164: tema com fundo animado
-      const selo = document.createElement('div');
-      selo.className = 'tema-selo';
-      selo.textContent = '🎬 animado';
-      card.appendChild(selo);
-    }
     const amostra = document.createElement('div');
     amostra.className = 'tema-amostra';
     // as cores do cartão: as do tema ou, no Padrão, as de fábrica do programa
@@ -6180,21 +6492,114 @@ function renderTemasGaleria() {
     card.appendChild(amostra);
     card.onclick = async () => {
       const ok = await obsConfirmar(
-        pronto.id === 'padrao'
+        OBS_I18N.t(pronto.id === 'padrao'
           ? 'Voltar ao tema padrão do OBS Social? As cores e ajustes que você mudou aqui serão descartados.'
-          : `Carregar o tema "${pronto.nome}"? Ele substitui as cores e os ajustes de aparência que estão valendo agora.`,
+          : `Carregar o tema "${pronto.nome}"? Ele substitui as cores e os ajustes de aparência que estão valendo agora.`) + avisoDosOverlays(),
         { icone: '🎨', ok: 'Carregar tema' }
       );
       if (!ok) return;
-      // Um tema pronto define TUDO: o que ele não traz volta ao padrão
-      mandarTema({ ...TEMA_PADROES, ...limparCores(), ...pronto.tema, nome: pronto.id === 'padrao' ? '' : pronto.nome });
+      const daData = temporadaLer().ligada ? temporadaAgora() : null;
+      if (daData && daData.chave === pronto.id) {
+        // 📅 v0.193: carregou o tema da própria festa: a temporada volta, com ele de fábrica; o de todo dia fica guardado
+        const ajustes = { ...temporadaLer().ajustes }; delete ajustes[pronto.id];
+        temporadaGravar({ pausa: '', ajustes });
+        aplicarTema(temaAtual());
+      } else {
+        // Um tema pronto define TUDO: o que ele não traz volta ao padrão
+        mandarTema({ ...TEMA_PADROES, ...limparCores(), ...pronto.tema, nome: pronto.id === 'padrao' ? '' : pronto.nome }, { trocar: true });
+      }
       marcarTemaAtivo(pronto.id);
       fillTema(); // os controles (cores, 🎬 animação, cantos...) mostram o tema carregado na hora
       // 🖥️ e os overlays da live vestem o tema junto (se o interruptor deixar)
       vestirOverlaysComTema(pronto.tema);
     };
     galeria.appendChild(card);
+   }
   }
+  desenharMiniaturas(minis);
+}
+// 🖥️ v0.193: carregar um tema muda também o que o público vê, e o diálogo diz isso
+function avisoDosOverlays() {
+  const texto = { completo: 'Os overlays da live também ganham as cores, a moldura e os enfeites dele.', cores: 'Os overlays da live também ganham as cores, os cantos e a fonte dele.' }[temaVestirSel.value];
+  return texto ? '\n\n' + OBS_I18N.t(texto) : '';
+}
+// 🏞️ v0.193: uma miniatura por vez, com a página à toa e só quando a galeria aparece na tela
+function desenharMiniaturas(minis) {
+  if (typeof criarAnimadorFundo !== 'function' || !minis.length || !('IntersectionObserver' in window)) return;
+  const fila = [];
+  let motor = null, andando = false;
+  const quando = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 60);
+  const proxima = () => {
+    const item = fila.shift();
+    if (!item) { andando = false; return; }
+    const [mini, pronto] = item;
+    if (!motor) motor = criarAnimadorFundo(document.createElement('canvas'));
+    const t = pronto.tema;
+    motor.miniatura(mini, t.animCenario || t.animacao, { destaque: t.corDestaque, texto: t.corTexto, fundo: t.corFundo });
+    quando(proxima);
+  };
+  const vigia = new IntersectionObserver((vistos) => {
+    for (const v of vistos) if (v.isIntersecting) { vigia.unobserve(v.target); fila.push(minis.find(([m]) => m === v.target)); }
+    if (!andando && fila.length) { andando = true; quando(proxima); }
+  }, { rootMargin: '200px' });
+  for (const [mini] of minis) vigia.observe(mini);
+}
+
+// 📅 v0.193: a parte da temporada
+function nomeDaFesta(chave) { const p = TEMAS_PRONTOS.find((x) => x.id === chave); return p ? OBS_I18N.t(p.nome) : chave; }
+function diaPorExtenso(d) { return new Intl.DateTimeFormat(OBS_I18N.atual, { day: 'numeric', month: 'long' }).format(d); }
+function periodoCurto(f) { return new Intl.DateTimeFormat(OBS_I18N.atual, { day: 'numeric', month: 'short' }).formatRange(f.ini, f.ultimo); }
+// a próxima vez de cada festa (a que está valendo ou a que vem)
+function proximasFestas(conf) {
+  const agora = new Date(), por = {};
+  for (const ano of [agora.getFullYear() - 1, agora.getFullYear(), agora.getFullYear() + 1]) for (const f of temporadasDoAno(ano, conf.hora)) if (f.fim > agora && !por[f.chave]) por[f.chave] = f;
+  return Object.values(por).sort((a, b) => a.ini - b.ini);
+}
+function fillTemporada() {
+  const lista = document.getElementById('t-temporadaLista');
+  if (!lista) return;
+  const c = temporadaLer();
+  document.getElementById('t-temporada').checked = c.ligada;
+  // as opções servem ao painel e aos overlays: aparecem com qualquer um dos dois ligado
+  c.ligada = c.ligada || !!((settings || {}).temaOverlays || {}).temporada;
+  document.getElementById('t-temporadaOpcoes').hidden = !c.ligada;
+  document.getElementById('t-temporadaHora').value = String(c.hora);
+  if (!c.ligada) return;
+  const naData = temporadaAgora(c), valendo = temporadaValendo(c), proximas = proximasFestas(c);
+  const prox = proximas.find((f) => !c.fora.includes(f.chave) && !(naData && f.id === naData.id));
+  document.getElementById('t-temporadaEstado').textContent = valendo
+    ? OBS_I18N.t('Agora: {festa}, até {data}.').replace('{festa}', nomeDaFesta(valendo.chave)).replace('{data}', diaPorExtenso(valendo.ultimo))
+    : naData ? OBS_I18N.t('Pausada: o seu tema de todo dia vale até a festa acabar, em {data}.').replace('{data}', diaPorExtenso(naData.ultimo))
+      : prox ? OBS_I18N.t('Nenhuma festa agora. A próxima: {festa}, em {data}.').replace('{festa}', nomeDaFesta(prox.chave)).replace('{data}', diaPorExtenso(prox.ini))
+        : OBS_I18N.t('Nenhuma festa escolhida.');
+  const pausa = document.getElementById('t-temporadaPausa');
+  pausa.style.display = naData ? '' : 'none';
+  pausa.textContent = OBS_I18N.t(valendo ? '⏸ Pausar até a festa acabar' : '▶ Voltar com a festa');
+  document.getElementById('t-temporadaFabrica').style.display = valendo && Object.keys(c.ajustes[valendo.chave] || {}).length ? '' : 'none';
+  lista.replaceChildren();
+  for (const f of proximas) {
+    const linha = document.createElement('label');
+    linha.className = 'check' + (valendo && valendo.id === f.id ? ' agora' : '');
+    const chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.className = 'sw'; chk.checked = !c.fora.includes(f.chave); chk.dataset.festa = f.chave;
+    chk.addEventListener('change', () => {
+      const fora = new Set(temporadaLer().fora);
+      if (chk.checked) fora.delete(f.chave); else fora.add(f.chave);
+      temporadaGravar({ fora: [...fora] });
+      mudouTemporada();
+    });
+    const texto = document.createElement('span'), nome = document.createElement('b'), data = document.createElement('span');
+    nome.textContent = nomeDaFesta(f.chave); nome.dataset.noI18n = '';
+    data.className = 'temporada-data'; data.dataset.noI18n = ''; data.textContent = ' ' + periodoCurto(f);
+    texto.append(nome, data); linha.append(chk, texto); lista.appendChild(linha);
+  }
+}
+// ligou, pausou, tirou uma festa… : a página se veste de novo e o mini Mesa recebe a regra
+function mudouTemporada() {
+  temporadaParaOverlays(); // 🖥️ se eles também seguem as festas
+  applyPanel();
+  fillTema();
+  if (settings && settings.deck && settings.deck.tema !== 'proprio') atualizarTemaObsDoDeck();
 }
 
 function limparCores() {
@@ -6206,57 +6611,59 @@ function limparCores() {
 // 🖥️ O tema também veste os OVERLAYS da live: cartão do destaque, chat fixo
 // e widgets ganham as cores/cantos/fonte do tema. Regras: o QR mantém o fundo
 // branco (escaneável) e o tema padrão devolve as cores de fábrica de cada um.
-const temaVestirChk = document.getElementById('t-vestirOverlays');
-try { temaVestirChk.checked = localStorage.getItem('temaVestirOverlays') !== 'off'; } catch {}
-temaVestirChk.addEventListener('input', () => {
-  try { localStorage.setItem('temaVestirOverlays', temaVestirChk.checked ? 'on' : 'off'); } catch {}
+// v0.193: três escolhas; quem tinha desligado (off) continua sem mexer, e quem deixou ligado (on) ganha o tema completo
+const temaVestirSel = document.getElementById('t-vestirOverlays');
+try { temaVestirSel.value = { off: 'nao', cores: 'cores' }[localStorage.getItem('temaVestirOverlays')] || 'completo'; } catch {}
+temaVestirSel.addEventListener('input', () => {
+  try { localStorage.setItem('temaVestirOverlays', { nao: 'off', cores: 'cores' }[temaVestirSel.value] || 'on'); } catch {}
 });
 
-function pacoteOverlaysDoTema(tema) {
-  const d = defaultSettings || {};
-  const dw = d.widgets || {};
-  const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : null);
-  // sem a cor no tema, volta a cor de fábrica daquele lugar
-  const painel = hex(tema.corPainel);
-  const texto = hex(tema.corTexto);
-  const destaque = hex(tema.corDestaque);
-  const cantos = Number.isFinite(Number(tema.cantos)) ? Number(tema.cantos) : null;
-  const fonte = typeof tema.fonte === 'string' ? tema.fonte : '';
-  const temaVazio = !painel && !texto && !destaque; // tema padrão
-  const pacote = {
-    bgColor: painel || d.bgColor,
-    textColor: texto || d.textColor,
-    borderRadius: cantos !== null && !temaVazio ? cantos : d.borderRadius,
-    fontFamily: fonte || d.fontFamily,
-    accentMode: temaVazio ? d.accentMode : 'custom',
-    accentColor: destaque || d.accentColor,
-    chat: {
-      bgColor: painel || (d.chat || {}).bgColor,
-      textColor: texto || (d.chat || {}).textColor,
-      borderRadius: cantos !== null && !temaVazio ? cantos : (d.chat || {}).borderRadius,
-      fontFamily: fonte || (d.chat || {}).fontFamily,
-    },
-    widgets: {},
-  };
-  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima']) {
-    const dk = dw[kind] || {};
-    pacote.widgets[kind] = {
-      bgColor: painel || dk.bgColor,
-      textColor: texto || dk.textColor,
-      accentColor: destaque || dk.accentColor,
-      borderRadius: cantos !== null && !temaVazio ? cantos : dk.borderRadius,
-    };
-  }
-  // QR: só o canto acompanha — fundo/código ficam como estão (escaneável)
-  pacote.widgets.qr = { borderRadius: cantos !== null && !temaVazio ? cantos : (dw.qr || {}).borderRadius };
-  return pacote;
-}
-
 function vestirOverlaysComTema(tema) {
-  if (!temaVestirChk.checked || !defaultSettings) return;
-  applyingSettings = true;
-  hub.send({ type: 'settings', settings: pacoteOverlaysDoTema(tema) });
-  setTimeout(() => { applyingSettings = false; }, 300);
+  const modo = temaVestirSel.value;
+  if (modo === 'nao' || !defaultSettings) return;
+  const pacote = pacoteOverlaysDoTema(tema, defaultSettings);
+  if (modo === 'completo') {
+    recordChange('temaOverlays');
+    pacote.temaOverlays = { desenho: temaDesenhoOpcoes(tema).desenho };
+  }
+  hub.send({ type: 'settings', settings: pacote }); // (o eco do servidor atualiza as cores mostradas nos outros cartões)
+  temporadaParaOverlays(); // carregar outro tema durante a festa pausa a festa: nos overlays também
+}
+// 🖥️ v0.193: o desenho dos overlays é um ajuste da live (do servidor), e não deste navegador
+function mandarTemaOverlays(mud) {
+  recordChange('temaOverlays');
+  hub.send({ type: 'settings', settings: { temaOverlays: mud } });
+}
+// 📅 a regra da temporada que os overlays seguem é a deste navegador, mandada só quando a pessoa mexe nela
+function temporadaParaOverlays(ligar) {
+  const antes = ((settings || {}).temaOverlays || {}).temporada || '';
+  if (!settings || (!antes && ligar !== true)) return;
+  const texto = ligar === false ? '' : temporadaEmTexto({ ...temporadaLer(), ligada: true });
+  if (texto === antes) return;
+  hub.send({ type: 'settings', settings: { temaOverlays: { temporada: texto } } });
+  settings.temaOverlays = { ...settings.temaOverlays, temporada: texto };
+}
+function fillTemaOverlays() {
+  const sel = document.getElementById('t-ovDesenho');
+  if (!sel || !settings) return;
+  const o = { ...TEMA_OVERLAYS_PADRAO, ...settings.temaOverlays };
+  if (!sel.options.length) for (const d of TEMA_DESENHOS) sel.add(new Option(d.id ? d.nome : 'Nenhum', d.id));
+  if (document.activeElement !== sel) sel.value = o.desenho;
+  for (const k of ['destaque', 'chat', 'widgets', 'enfeite', 'movimento']) {
+    const el = document.getElementById('t-ov-' + k);
+    el.checked = o[k]; el.disabled = k === 'movimento' && !o.enfeite;
+  }
+  document.getElementById('t-ovTemporada').checked = !!o.temporada;
+  // a prévia: um cartão com as cores que os overlays têm agora (na data, as da festa)
+  const vestido = overlaysComAFesta(settings), ov = { ...TEMA_OVERLAYS_PADRAO, ...vestido.temaOverlays };
+  const lugar = ['destaque', 'widgets', 'chat'].find((k) => ov[k]) || 'destaque';
+  const caixa = document.getElementById('t-ovPrevia'), cartao = caixa.firstElementChild;
+  caixa.className = ['ov-previa', ...classesDoDesenho(vestido)].join(' ');
+  const de = lugar === 'widgets' ? { ...vestido, ...vestido.widgets.aviso } : lugar === 'chat' ? { ...vestido, ...vestido.chat } : vestido;
+  cartao.style.cssText = `background-color:${de.bgColor};color:${de.textColor};border-radius:${Number(de.borderRadius) || 0}px;`;
+  cartao.style.fontFamily = vestido.fontFamily || '';
+  cartao.style.setProperty('--previa-cor', vestido.accentMode === 'custom' ? vestido.accentColor : '#9146ff');
+  vestirOverlay(cartao, vestido, lugar, false, de.bgColor);
 }
 
 function marcarTemaAtivo(id) {
@@ -6319,8 +6726,30 @@ function fillTema() {
     chk('t-animReflexo', op.reflexo); chk('t-animSol', op.sol);
     for (const el of document.querySelectorAll('.t-anim-cor')) el.style.display = op.cores === 'personalizadas' ? '' : 'none';
     const animAtual = animSel.value;
-    for (const bloco of document.querySelectorAll('#t-animEspecifico [data-anim]')) bloco.style.display = bloco.dataset.anim === animAtual ? '' : 'none';
+    for (const bloco of document.querySelectorAll('#t-animEspecifico [data-anim]')) bloco.style.display = bloco.dataset.anim.split(' ').includes(animAtual) ? '' : 'none';
+    // 🏞️🎞️🖌️ v0.193: o cenário, a fluidez, o desenho e as colunas
+    const encher = (id, itens, valor) => {
+      const el = document.getElementById(id);
+      if (!el.options.length) for (const i of itens) el.add(new Option(i.nome, i.id));
+      if (document.activeElement !== el) el.value = valor;
+    };
+    encher('t-animCenario', TEMA_CENARIOS, op.cenario);
+    const d = temaDesenhoOpcoes(t);
+    encher('t-desenho', TEMA_DESENHOS, d.desenho);
+    for (const [id, valor] of [['t-animFluidez', op.fluidez], ['t-pisca', d.pisca]]) { const el = document.getElementById(id); if (document.activeElement !== el) el.value = valor; }
+    por('t-piscaVel', d.piscaVel);
+    por('t-colunasOpacidade', d.colunasOpacidade === '' ? op.painelOpacidade : d.colunasOpacidade);
+    document.getElementById('t-colunasIguais').style.visibility = d.colunasOpacidade === '' ? 'hidden' : '';
+    const qps = document.getElementById('t-animQps');
+    if (document.activeElement !== qps) qps.value = String(op.qps);
+    document.getElementById('t-animQpsVal').textContent = String(op.qps);
+    document.getElementById('t-animQpsLinha').style.display = op.fluidez === 'manual' ? '' : 'none';
+    chk('t-enfeite', d.enfeite);
+    document.getElementById('t-enfeite').disabled = TEMA_ENFEITES[d.desenho] === undefined;
+    document.getElementById('t-piscaVelLinha').style.display = d.pisca === 'sim' || (d.pisca === 'tema' && d.desenho === 'natal') ? '' : 'none';
   }
+  fillTemporada();
+  fillTemaOverlays();
   // marca o tema pronto correspondente (se as cores baterem)
   const igual = TEMAS_PRONTOS.find((p) => TEMA_CAMPOS_COR.every((c) => (p.tema[c] || '') === (t[c] || '')));
   marcarTemaAtivo(igual ? igual.id : null);
@@ -6393,11 +6822,246 @@ for (const btn of document.querySelectorAll('.tema-limpar')) {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', () => { mandarTema({ [campo]: el.value }); if (campo === 'animacao') fillTema(); });
   }
+  // 🏞️🎞️🖌️ v0.193: o cenário, a fluidez, o desenho, o pisca-pisca e a opacidade das colunas
+  for (const [id, campo] of [['t-animCenario', 'animCenario'], ['t-animFluidez', 'animFluidez'], ['t-desenho', 'desenho'], ['t-pisca', 'pisca']]) {
+    document.getElementById(id).addEventListener('input', (e) => { mandarTema({ [campo]: e.target.value }); fillTema(); });
+  }
+  ligarFaixa('t-piscaVel', 'piscaVel', (v) => Number(v));
+  ligarFaixa('t-colunasOpacidade', 'colunasOpacidade', (v) => Number(v));
+  document.getElementById('t-colunasOpacidade').addEventListener('input', () => { document.getElementById('t-colunasIguais').style.visibility = ''; });
+  document.getElementById('t-colunasIguais').addEventListener('click', (e) => { e.preventDefault(); mandarTema({ colunasOpacidade: '' }); fillTema(); });
+  document.getElementById('t-animQps').addEventListener('input', (e) => { document.getElementById('t-animQpsVal').textContent = e.target.value; mandarTema({ animQps: Number(e.target.value) }); });
+  document.getElementById('t-enfeite').addEventListener('change', (e) => mandarTema({ enfeite: e.target.checked }));
+  document.getElementById('t-ensaiarVirada').addEventListener('click', () => { const m = aplicarAnimacaoDoTema.motor; if (m) m.ensaiarVirada(30000); });
+  // o que a animação está fazendo agora (só com esta parte da página à vista)
+  const estado = document.getElementById('t-animEstado');
+  setInterval(() => {
+    if (document.hidden || !estado.offsetParent) return;
+    const m = aplicarAnimacaoDoTema.motor, e = m && m.rodando ? m.estado : null;
+    const texto = e && e.qpsMedido ? OBS_I18N.t('Agora: {n} quadros por segundo, numa tela de {hz} Hz.').replace('{n}', Math.round(e.qpsMedido)).replace('{hz}', e.hzTela) : '';
+    if (estado.textContent !== texto) estado.textContent = texto;
+  }, 1000);
+  // 📅 v0.193: a temporada
+  document.getElementById('t-temporada').addEventListener('change', (e) => { temporadaGravar({ ligada: e.target.checked }); mudouTemporada(); });
+  document.getElementById('t-temporadaHora').addEventListener('input', (e) => { temporadaGravar({ hora: Number(e.target.value) }); mudouTemporada(); });
+  document.getElementById('t-ovTemporada').addEventListener('change', (e) => { temporadaParaOverlays(e.target.checked); fillTemporada(); fillTemaOverlays(); });
+  // 🖥️ v0.193: o desenho dos overlays
+  document.getElementById('t-ovDesenho').addEventListener('input', (e) => mandarTemaOverlays({ desenho: e.target.value }));
+  for (const k of ['destaque', 'chat', 'widgets', 'enfeite', 'movimento']) document.getElementById('t-ov-' + k).addEventListener('change', (e) => mandarTemaOverlays({ [k]: e.target.checked }));
+  document.getElementById('t-temporadaPausa').addEventListener('click', () => {
+    const c = temporadaLer(), naData = temporadaAgora(c);
+    temporadaGravar({ pausa: naData && c.pausa !== naData.id ? naData.id : '' });
+    mudouTemporada();
+  });
+  document.getElementById('t-temporadaFabrica').addEventListener('click', () => {
+    const f = temporadaValendo(); if (!f) return;
+    const ajustes = { ...temporadaLer().ajustes }; delete ajustes[f.chave];
+    temporadaGravar({ ajustes });
+    mudouTemporada();
+  });
+  if (window.OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(() => fillTemporada());
+}
+
+// ---------- 🎵 v0.193: a música do tema (deste navegador; quem toca é o painel) ----------
+async function fillMusica() {
+  const campo = document.getElementById('t-musicaCampo'), c = musicaLer();
+  for (const el of campo.querySelectorAll('[data-mu]')) {
+    const v = c[el.dataset.mu];
+    if (el.type === 'checkbox') el.checked = v === true; else if (document.activeElement !== el || el.tagName === 'SELECT') el.value = String(v);
+    if (el.type === 'range') el.closest('label').querySelector('[data-val]').textContent = el.value + '%';
+    else if (el.dataset.mu !== 'modo') el.disabled = c.modo === 'nao';
+  }
+  document.getElementById('t-musicaHoras').style.display = c.silencio ? '' : 'none';
+  document.getElementById('t-musicaArquivo').style.display = c.modo === 'arquivo' ? '' : 'none';
+  document.getElementById('t-musicaNome').textContent = c.arquivoNome;
+  document.getElementById('t-musicaTirar').style.display = c.arquivoNome ? '' : 'none';
+  document.getElementById('t-musicaOuvir').disabled = c.modo === 'nao' || (c.modo === 'arquivo' && !c.arquivoNome);
+  const lista = document.getElementById('t-musicaLista');
+  lista.style.display = c.modo === 'caixinha' ? '' : 'none';
+  const m = c.modo === 'nao' ? window.OBS_MUSICA : await carregarMusica();
+  if (!m) return;
+  m.aplicar({ ...c, pausada: true }, elencoDoTema(temaAtual())); // aqui só toca com o ▶ Ouvir
+  if (!lista.childElementCount) for (const [id, x] of Object.entries(m.MELODIAS)) {
+    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+    l.className = 'check'; i.type = 'checkbox'; i.className = 'sw'; i.dataset.melodia = id;
+    s.append((x.elenco === 'natal' ? '🎄 ' : '🎃 '), Object.assign(document.createElement('b'), { textContent: x.nome }), ' — ', Object.assign(document.createElement('span'), { textContent: x.autor }));
+    l.append(i, s); lista.append(l);
+  }
+  for (const i of lista.querySelectorAll('input')) i.checked = !c.fora.includes(i.dataset.melodia);
+}
+{
+  const campo = document.getElementById('t-musicaCampo'), ouvir = document.getElementById('t-musicaOuvir'), estado = document.getElementById('t-musicaEstado'), entrada = document.getElementById('t-musicaEntrada');
+  const muda = (mud) => { musicaGravar(mud); fillMusica(); };
+  let ouvindo = false;
+  const poeOuvir = async (sim) => {
+    const m = await carregarMusica();
+    if (!m) return;
+    ouvindo = sim;
+    m.aoMudar = (e) => { estado.textContent = !ouvindo ? '' : OBS_I18N.t({ erro: 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.' }[e] || (e === 'tocando' ? 'Tocando…' : '')); };
+    m.aplicar({ ...musicaLer(), pausada: true }, elencoDoTema(temaAtual()));
+    m.ouvir(sim);
+    ouvir.textContent = OBS_I18N.t(sim ? '⏹ Parar' : '▶ Ouvir aqui');
+  };
+  campo.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.mu) muda({ [el.dataset.mu]: el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value, ...(el.dataset.mu === 'modo' ? { pausada: false } : {}) });
+    else if (el.dataset.melodia) { const f = new Set(musicaLer().fora); if (el.checked) f.delete(el.dataset.melodia); else f.add(el.dataset.melodia); muda({ fora: [...f] }); }
+    if (el.dataset.mu === 'modo' && ouvindo) poeOuvir(false);
+  });
+  ouvir.addEventListener('click', () => poeOuvir(!ouvindo));
+  document.getElementById('t-musicaEscolher').addEventListener('click', () => entrada.click());
+  entrada.addEventListener('change', async () => {
+    const f = entrada.files[0]; entrada.value = '';
+    if (!f) return;
+    if (f.size > 60 * 1024 * 1024) { estado.textContent = OBS_I18N.t('Esse arquivo passa de 60 MB: escolha um menor.'); return; }
+    const m = await carregarMusica();
+    try { await m.guardar(f); muda({ arquivoNome: f.name.slice(0, 120), arquivoEm: Date.now(), pausada: false }); estado.textContent = ''; } catch { estado.textContent = OBS_I18N.t('Este navegador não deixou guardar o arquivo.'); }
+  });
+  document.getElementById('t-musicaTirar').addEventListener('click', async () => { const m = await carregarMusica(); await m.tirar().catch(() => {}); if (ouvindo) poeOuvir(false); muda({ arquivoNome: '', arquivoEm: 0 }); });
+  window.addEventListener('storage', (e) => { if (e.key === MUSICA_LOCAL) fillMusica(); });
+}
+
+// ---------- 🎃🎄 v0.193: os personagens e o 👮 Guarda da Live (cartão #cardPersonagens) ----------
+// data-pe = ajuste deste navegador (render.js: personagensLer/Gravar); data-pl = ajuste da live (settings.personagens)
+const personagensLive = () => ({ ...PERSONAGENS_LIVE_PADRAO, ...((settings || {}).personagens || {}) });
+let persLivePendente = null, persLiveGesto = 0, persLiveTempo = null;
+function mandarPersonagensLive(mud, { ja = false } = {}) {
+  const agora = Date.now();
+  if (agora - persLiveGesto > 900) recordChange('personagens'); // um arraste inteiro é um passo só do ◀
+  persLiveGesto = agora;
+  persLivePendente = { ...persLivePendente, ...mud };
+  clearTimeout(persLiveTempo);
+  const vai = () => {
+    if (!persLivePendente) return;
+    const m = persLivePendente; persLivePendente = null;
+    settings.personagens = { ...personagensLive(), ...m };
+    hub.send({ type: 'settings', settings: { personagens: m } });
+    fillPersonagens();
+  };
+  if (ja) vai(); else persLiveTempo = setTimeout(vai, 200);
+}
+function mudarPersonagens(mud) {
+  personagensGravar(mud);
+  applyPanel();
+  fillPersonagens();
+}
+function recadoPersonagens(texto) {
+  const e = document.getElementById('pe-recado');
+  e.textContent = OBS_I18N.t(texto);
+  e.dataset.disse = '1';
+}
+function fillPersonagens() {
+  const cartao = document.getElementById('cardPersonagens');
+  if (!cartao || !settings) return;
+  const pe = personagensLer(), pl = { ...personagensLive(), ...persLivePendente };
+  // o microfone: os que o OBS conhece agora, mais o escolhido
+  const mic = cartao.querySelector('[data-pe="fonteMic"]'), fontes = [...new Set([...((cfgObs && cfgObs.fontesAudio) || []).map((f) => f.nome), pe.fonteMic].filter(Boolean))];
+  const marca = JSON.stringify(fontes);
+  if (mic.dataset.marca !== marca) {
+    mic.dataset.marca = marca;
+    mic.replaceChildren(new Option('Automático (os microfones do OBS)', ''), ...fontes.map((n) => { const o = new Option(n, n); o.dataset.noI18n = ''; return o; }));
+  }
+  for (const [conf, chave] of [[pe, 'pe'], [pl, 'pl']]) for (const el of cartao.querySelectorAll('[data-' + chave + ']')) {
+    const v = conf[el.dataset[chave]];
+    if (el.type === 'checkbox') el.checked = v === true;
+    else if (document.activeElement !== el || el.tagName === 'SELECT') el.value = String(v);
+    const r = el.type === 'range' && el.closest('label').querySelector('[data-val]');
+    if (r) r.textContent = el.value + r.dataset.val;
+  }
+  const frases = document.getElementById('pl-frases');
+  if (document.activeElement !== frases) frases.value = pl.frases.join('\n');
+  // o que depende de outro ajuste fica apagado
+  const pode = (k, sim) => { const el = cartao.querySelector(k); el.disabled = !sim; };
+  for (const k of ['elenco', 'quantos', 'tamanho', 'falas', 'reunioes', 'chao', 'nasConfig', 'frente', 'mexer']) pode(`[data-pe="${k}"]`, pe.ligado);
+  for (const k of ['protege', 'ordem', 'conexao', 'microfone', 'internet', 'som', 'destaque', 'guardaSempre']) pode(`[data-pe="${k}"]`, pe.guarda);
+  pode('[data-pe="destaqueMin"]', pe.guarda && pe.destaque); pode('[data-pe="fonteMic"]', pe.guarda && pe.microfone);
+  document.getElementById('pl-opcoes').hidden = !pl.ligado;
+  document.getElementById('pl-pedidos').hidden = !pl.engajar;
+  pode('[data-pl="engajar"]', pl.falas); pode('[data-pl="destaque"]', pl.trazer || pl.brincar !== 'nao'); pode('[data-pl="widgets"]', pl.trazer || pl.brincar !== 'nao');
+  pode('[data-pl="guardaAvisos"]', pl.guarda);
+  // por que não há ninguém em cena?
+  const diz = (id, texto) => { const e = document.getElementById(id); e.hidden = !texto; e.textContent = texto ? OBS_I18N.t(texto) : ''; };
+  const parado = (settings.acessibilidade || {}).reduzirAnimacoes === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  diz('pe-porque', !pe.ligado ? '' : parado ? '♿ Você pediu menos animação (aqui ou no sistema), então eles não aparecem.'
+    : pe.elenco === 'tema' && !elencoDoTema(temaAtual()) ? 'O tema de agora não tem personagens. Carregue o do Dia das Bruxas ou o do Natal, ou escolha um elenco fixo aqui embaixo.' : '');
+  const dov = (overlaysComAFesta(settings).temaOverlays || {}).desenho;
+  diz('pl-porque', pl.ligado && pl.elenco === 'tema' && !['bruxas', 'natal'].includes(dov)
+    ? 'Os overlays não estão com o desenho do Dia das Bruxas nem com o do Natal, então ninguém aparece. Escolha um deles em 🖥️ Desenho dos overlays da live, no cartão Temas, ou um elenco fixo aqui embaixo.' : '');
+  encherElenco();
+}
+// a grade do elenco: só carrega os desenhos quando o cartão está aberto
+async function encherElenco() {
+  const grade = document.getElementById('pe-grade');
+  if (!grade.offsetParent) return;
+  const p = await carregarPersonagens();
+  if (!p) { recadoPersonagens('Não consegui carregar os personagens. Recarregue a página.'); return; }
+  const l = (window.OBS_I18N && OBS_I18N.atual) || 'pt';
+  p.aoTraduzir = () => encherElenco();
+  p.idioma(l);
+  const tema = document.getElementById('pe-tema').value, live = document.getElementById('pe-onde').value === 'pl';
+  p.elenco(grade, {
+    tema, fora: live ? personagensLive().fora : personagensLer().fora, dicaPode: OBS_I18N.t('Pode aparecer'),
+    aoTrocar: (id) => {
+      const f = new Set(live ? personagensLive().fora : personagensLer().fora);
+      if (f.has(id)) f.delete(id); else f.add(id);
+      if (live) mandarPersonagensLive({ fora: [...f] }, { ja: true }); else mudarPersonagens({ fora: [...f] });
+    },
+    aoChamar: (id) => {
+      if (live) { chamarNaLive({ id }); return; }
+      if (p.ligado() && p.chamar(id)) recadoPersonagens('Já vem!');
+      else recadoPersonagens(p.ligado() ? 'Este é do outro elenco: só vem quando o tema dele estiver no ar.' : 'Eles não estão em cena agora. Veja o aviso no alto deste cartão.');
+    },
+  });
+}
+function chamarNaLive(o) {
+  const l = personagensLive(), vazio = !document.getElementById('pl-porque').hidden;
+  if (!l.ligado) { recadoPersonagens('Ligue primeiro os personagens na live, aqui em cima.'); return; }
+  if (vazio) { recadoPersonagens('Ninguém pode aparecer na live agora: veja o aviso no bloco 📺.'); return; }
+  hub.send({ type: 'personagemTeste', ...o });
+  recadoPersonagens('Pedido enviado para a tela da live.');
+}
+{
+  const cartao = document.getElementById('cardPersonagens');
+  const valor = (el) => (el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value);
+  cartao.addEventListener('input', (e) => {
+    const el = e.target, r = el.type === 'range' && el.closest('label').querySelector('[data-val]');
+    if (r) r.textContent = el.value + r.dataset.val;
+    if (el.dataset.pe) mudarPersonagens({ [el.dataset.pe]: valor(el) });
+    else if (el.dataset.pl) mandarPersonagensLive({ [el.dataset.pl]: valor(el) }, { ja: el.type !== 'range' });
+  });
+  let tFrases = null;
+  document.getElementById('pl-frases').addEventListener('input', (e) => {
+    clearTimeout(tFrases);
+    const manda = () => mandarPersonagensLive({ frases: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 30) }, { ja: true });
+    tFrases = setTimeout(manda, 700);
+  });
+  document.getElementById('pe-reunir').addEventListener('click', () => {
+    const p = window.OBS_PERSONAGENS;
+    recadoPersonagens(p && p.ligado() && p.reunir() ? 'Reunião convocada!' : 'Não deu para reunir agora: eles precisam estar em cena nesta página, com 3 ou mais no máximo.');
+  });
+  document.getElementById('pe-fabrica').addEventListener('click', () => { const { fora } = personagensLer(); mudarPersonagens({ ...PERSONAGENS_PADRAO, fora }); });
+  document.getElementById('pl-chamar').addEventListener('click', () => chamarNaLive({ id: '' }));
+  document.getElementById('pl-pedir').addEventListener('click', () => chamarNaLive({ pede: true }));
+  for (const id of ['pe-tema', 'pe-onde']) document.getElementById(id).addEventListener('input', () => encherElenco());
+  const marcarTodos = (sim) => {
+    const p = window.OBS_PERSONAGENS; if (!p) return;
+    const live = document.getElementById('pe-onde').value === 'pl', ids = p.nomes(document.getElementById('pe-tema').value);
+    const f = new Set(live ? personagensLive().fora : personagensLer().fora);
+    for (const i of ids) { if (sim) f.delete(i); else f.add(i); }
+    if (live) mandarPersonagensLive({ fora: [...f] }, { ja: true }); else mudarPersonagens({ fora: [...f] });
+  };
+  document.getElementById('pe-todos').addEventListener('click', () => marcarTodos(true));
+  document.getElementById('pe-nenhum').addEventListener('click', () => marcarTodos(false));
+  // abre com o elenco da vez; a grade aparece quando o cartão se abre
+  { const m = new Date().getMonth() + 1; document.getElementById('pe-tema').value = m === 9 || m === 10 ? 'bruxas' : 'natal'; }
+  if (window.IntersectionObserver) new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) encherElenco(); }).observe(document.getElementById('pe-grade').parentElement);
+  if (window.OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(() => fillPersonagens());
+  window.addEventListener('storage', (e) => { if (e.key === PERSONAGENS_LOCAL) { applyPanel(); fillPersonagens(); } });
 }
 
 // Salvar/carregar o tema num arquivo
 document.getElementById('temaExportar').onclick = () => {
-  const dados = { obsSocialTema: 1, ...temaAtual() };
+  const dados = { obsSocialTema: 1, ...temaDeTodoDia() };
   const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -6419,7 +7083,7 @@ document.getElementById('temaArquivo').addEventListener('change', async (e) => {
     obsAviso('Não consegui ler esse arquivo de tema. Ele precisa ser um tema salvo pelo OBS Social.', 'Tema', '🎨');
     return;
   }
-  const ok = await obsConfirmar('Carregar este tema? Ele substitui as cores e os ajustes de aparência que estão valendo agora.', { icone: '🎨', ok: 'Carregar tema' });
+  const ok = await obsConfirmar(OBS_I18N.t('Carregar este tema? Ele substitui as cores e os ajustes de aparência que estão valendo agora.') + avisoDosOverlays(), { icone: '🎨', ok: 'Carregar tema' });
   if (!ok) return;
   // Um tema de arquivo define TUDO: o que ele não traz volta ao padrão. Só os
   // campos que o OBS Social conhece entram — qualquer outra chave do arquivo
@@ -6428,7 +7092,7 @@ document.getElementById('temaArquivo').addEventListener('change', async (e) => {
   for (const chave of [...TEMA_CAMPOS_COR, ...Object.keys(TEMA_PADROES), 'nome', 'fundoImagem']) {
     if (lido[chave] !== undefined) limpo[chave] = lido[chave];
   }
-  mandarTema(limpo);
+  mandarTema(limpo, { trocar: true });
   // 🖥️ tema de arquivo também veste os overlays (se o interruptor deixar)
   vestirOverlaysComTema(limpo);
   setTimeout(fillTema, 350);
@@ -11475,7 +12139,16 @@ document.getElementById('deckCopiarBtn').onclick = async () => {
 // A cópia do tema deste navegador que o celular veste no modo «igual ao OBS
 // Social» (ele não enxerga o localStorage daqui)
 function fotoDoTemaParaDeck() {
-  const t = temaAtual();
+  const foto = fotoDeUmTema(temaDeTodoDia());
+  // 📅 v0.193: com a temporada ligada vai a regra (quem calcula a data é o celular) e, já prontas, as festas que a pessoa ajustou
+  const c = temporadaLer(), regra = temporadaEmTexto(c);
+  if (regra) {
+    foto.temporada = regra;
+    for (const id of Object.keys(c.ajustes)) (foto.festas = foto.festas || {})[id] = fotoDeUmTema(temaDaFesta(id, {}, c));
+  }
+  return foto;
+}
+function fotoDeUmTema(t) {
   const foto = {};
   for (const k of TEMA_CAMPOS_COR) if (/^#[0-9a-f]{6}$/i.test(t[k] || '')) foto[k] = t[k];
   if (typeof t.fonte === 'string' && t.fonte) foto.fonte = t.fonte;
@@ -11485,7 +12158,8 @@ function fotoDoTemaParaDeck() {
   if (typeof TEMA_ANIMACOES !== 'undefined' && TEMA_ANIMACOES.some((a) => a.id === t.animacao) && t.animacao !== 'nenhuma') foto.animacao = t.animacao;
   if (Number.isFinite(Number(t.animIntensidade))) foto.animIntensidade = Number(t.animIntensidade);
   // 🎬 v0.168: velocidade, brilho, pontas, cores… — só o que difere do padrão
-  for (const k of TEMA_ANIM_CHAVES) if (k !== 'animIntensidade' && t[k] !== undefined && t[k] !== TEMA_ANIM_PADROES[k]) foto[k] = t[k];
+  // (a camada e a opacidade dos painéis e cartões são do painel: o mini Mesa não tem)
+  for (const k of TEMA_ANIM_CHAVES) if (!['animIntensidade', 'animCamada', 'painelOpacidade', 'cartaoOpacidade'].includes(k) && t[k] !== undefined && t[k] !== TEMA_ANIM_PADROES[k]) foto[k] = t[k];
   return foto;
 }
 function mandarDeck(patch) {
@@ -11504,9 +12178,8 @@ function atualizarTemaObsDoDeck() {
     if (!settings || !settings.deck) return;
     const foto = fotoDoTemaParaDeck();
     const atual = settings.deck.temaObs || {};
-    const ka = Object.keys(foto).sort(), kb = Object.keys(atual).sort();
-    const igual = ka.length === kb.length && ka.every((k, i) => k === kb[i] && foto[k] === atual[k]);
-    if (!igual) mandarDeck({ temaObs: foto });
+    const chave = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k] && typeof o[k] === 'object' ? chave(o[k]) : o[k]]));
+    if (chave(foto) !== chave(atual)) mandarDeck({ temaObs: foto });
   }, 250);
 }
 function fillDeckCard() {
@@ -11997,11 +12670,13 @@ function applyPanel() {
   // ♿ os recursos de acessibilidade valem em toda a interface
   if (typeof aplicarAcessibilidade === 'function') aplicarAcessibilidade(settings?.acessibilidade);
   // 🌐 v0.50: o idioma é pessoal (deste navegador) — nada de seguir as settings
-  if (typeof aplicarTema === 'function') aplicarTema(temaLocalLer() || settings?.tema); // 🎨 tema pessoal
+  if (typeof aplicarTema === 'function') aplicarTema(temaAtual()); // 🎨 tema pessoal (📅 v0.193: ou o da festa)
+  aplicarPersonagens('config', temaAtual(), settings?.acessibilidade?.reduzirAnimacoes === true); // 🎃🎄 v0.193
   const panel = settings?.panel || {};
   // A cor de destaque do 🎨 Tema manda; a antiga (accentColor) só vale
   // enquanto o tema não define a dele
   if (panel.accentColor && !temaAtual().corDestaque) document.documentElement.style.setProperty('--accent', panel.accentColor);
+  if (typeof acertarTextoDoDestaque === 'function') acertarTextoDoDestaque(); // ✍️ v0.193
   // 🎬 v0.164: a animação de fundo já tinha lido o --accent: reaplica com a cor de destaque de verdade
   if (panel.accentColor && typeof aplicarAnimacaoDoTema === 'function') aplicarAnimacaoDoTema(temaAtual());
   panelStyle.textContent = String(panel.customCSS || '');
@@ -12013,6 +12688,8 @@ window.addEventListener('storage', (e) => {
   applyPanel();
   if (typeof fillTema === 'function') fillTema();
 });
+// 📅 v0.193: a festa começou ou acabou com a página aberta (ou outra aba mexeu na temporada)
+aoMudarTemporada(() => { applyPanel(); fillTema(); });
 
 let panelTimer = null;
 function pushPanelSettings() {
@@ -12083,6 +12760,8 @@ function snapshotFromBase(source, key) {
   // 👁️ v0.188: o mapa ocultos vai copiado — a foto não pode mudar com o eco seguinte
   if (key === 'panel') return { ...(source.panel || {}), ocultos: { ...((source.panel || {}).ocultos || {}) } };
   if (key === 'raffle') return JSON.parse(JSON.stringify(source.raffle || {})); // 🎁 v0.116
+  if (key === 'temaOverlays') { const { temporada, ...resto } = source.temaOverlays || {}; return resto; } // 🖥️ v0.193 (a temporada tem o botão dela)
+  if (key === 'personagens') return JSON.parse(JSON.stringify(source.personagens || {})); // 🎃🎄 v0.193
   // 🙋 v0.192: «Onde a fila aparece no painel» mora na página 🙋 Pedidos, mas é do
   // panel (panel.pedidosOnde): vai na foto como campo à parte (__onde), para o ◀ ▶ ↺
   // DESTA página também o desfazerem (sendSnapshot o manda ao panel)
@@ -12146,6 +12825,8 @@ function sendSnapshot(key, snap) {
       const onde = ['auto', 'coluna', 'aba', 'ambos'].includes(snap.__onde) ? snap.__onde : null;
       hub.send({ type: 'settings', settings: { pedidos: pedidosDaFoto(snap), ...(onde ? { panel: { pedidosOnde: onde } } : {}) } });
     }
+    else if (key === 'temaOverlays') hub.send({ type: 'settings', settings: { temaOverlays: { ...snap } } }); // 🖥️ v0.193
+    else if (key === 'personagens') hub.send({ type: 'settings', settings: { personagens: JSON.parse(JSON.stringify(snap)) } }); // 🎃🎄 v0.193
     else if (key === 'tela') hub.send({ type: 'settings', settings: JSON.parse(JSON.stringify(snap)) });
     else if (key.startsWith('widget:')) hub.send({ type: 'settings', settings: { widgets: { [key.slice(7)]: snap } } });
   } finally { telaAplicandoHist = false; }
