@@ -463,7 +463,7 @@ function medir() {
   const live = naLive(), base = live ? Math.min(H(), W() * 1.1) * 0.13 : Math.min(118, Math.max(72, H() * 0.115)), p = pedeTam();
   cheia = Math.max(60, Math.round(live ? Math.min(H(), W() * 1.2) : H()));
   tam = p >= 800 ? cheia : Math.round(Math.max(8, Math.min(cheia, (base * p) / 100)));
-  for (const e of [raiz, meio, frente]) if (e) e.style.setProperty('--pers-tam', tam + 'px');
+  for (const e of [raiz, meio, frente]) if (e) { e.style.setProperty('--pers-tam', tam + 'px'); e.style.setProperty('--pers-k', String(p / 100)); }
   // a faixa do chão no painel (até um terço da página); em janela baixa, ou sem ninguém para aparecer, o espaço é dos comentários
   const faixa = ligado && conf.chao && conf.pagina === 'painel' && innerHeight >= 560 && teto() > 0 ? Math.round(Math.min(tam * 0.8, innerHeight * 0.3) / zoomDe(D.body)) + 'px' : '';
   if (R.style.getPropertyValue('--pers-chao') !== faixa) R.style.setProperty('--pers-chao', faixa);
@@ -473,6 +473,37 @@ const alturaDe = (d) => Math.min(cheia, tam * (d.alt || 1));
 const ritmo = () => Math.max(W() / 28, Math.min(tam, Math.max(160, W() / 6)));
 const T = (s, x, y) => `translate3d(${(x - s.w / 2).toFixed(1)}px,${(y - s.h).toFixed(1)}px,0)`;
 const chaoY = () => H() - 3 - rnd() * Math.min(26, H() * 0.03);
+// Na live eles ficam atrás dos overlays: parado ali, ninguém veria quem é desta altura. Os trechos do chão em que a cabeça dele fica tampada
+function tampados(h, folga) {
+  const y = H() - 3, r = [];
+  if (!naLive()) return r;
+  const l = overlays().filter(({ q }) => q.top < y - h * 0.72 && q.bottom > y - h * 0.9).map(({ q }) => [q.left - folga, q.right + folga]).filter((t) => t[1] > t[0]);
+  for (const t of l.sort((a, b) => a[0] - b[0])) {
+    const u = r[r.length - 1];
+    if (u && t[0] <= u[1]) u[1] = Math.max(u[1], t[1]);
+    else r.push(t);
+  }
+  return r;
+}
+// o lugar à vista mais perto de x (com a largura toda tampada, x mesmo); meia = metade da largura do grupo, se forem vários
+function aVista(x, h = tam, meia = 0) {
+  const l = tampados(h, tam * 0.35 + meia), b = Math.min(W() / 2, tam * 0.5 + meia), vaos = [];
+  if (!l.some((t) => x > t[0] && x < t[1])) return x;
+  let de = b;
+  for (const t of l) {
+    if (t[0] >= de) vaos.push([de, t[0]]);
+    de = Math.max(de, t[1]);
+  }
+  if (W() - b >= de) vaos.push([de, W() - b]);
+  if (!vaos.length) return x;
+  const longe = (v) => (x < v[0] ? v[0] - x : x - v[1]), v = vaos.reduce((m, o) => (longe(o) < longe(m) ? o : m)), k = rnd() * Math.min(v[1] - v[0], tam * 2);
+  return x < v[0] ? v[0] + k : v[1] - k;
+}
+// quem está no chão, atrás de um overlay: para onde ir para aparecer (null = está à vista, ou não há onde aparecer)
+function paraAVista(c) {
+  const s = c.s, x = s.pol || s.y < H() - tam * 0.6 ? s.x : aVista(s.x, s.h);
+  return Math.abs(x - s.x) < 5 ? null : x;
+}
 // as beiradas onde cabe alguém em pé (alto) ou só espiando (fresta)
 function poleiros() {
   const t = performance.now();
@@ -606,14 +637,18 @@ class Ator {
     this.chk();
     const s = this.s, a = this.el.animate([{ transform: T(s, s.x, s.y) }, { transform: T(s, x, y) }], { duration: Math.max(1, ms), easing: e, fill: 'forwards' });
     await this.fim_(a);
+    this.acerta();
     this.poe(x, y);
     a.cancel();
   }
+  // mudaram o tamanho no meio do passo dele: acerta no fim do passo (quem está com um overlay nas mãos, no fim do serviço)
+  acerta() { if (!(naLive() && this.m.ocup === 1)) remedir(this.m); }
   async caminho(ps, ms, e = 'linear') {
     this.chk();
     const s = this.s, a = this.el.animate([[s.x, s.y], ...ps].map((q) => ({ transform: T(s, q[0], q[1]) })), { duration: ms, easing: e, fill: 'forwards' });
     await this.fim_(a);
     const u = ps[ps.length - 1];
+    this.acerta();
     this.poe(u[0], u[1]);
     a.cancel();
   }
@@ -627,14 +662,26 @@ class Ator {
   }
   // anda até x do jeito dele (passo, pulo, arrasta, flutua, trote, rasteja, voa, oito)
   async anda(x, vel = 1) {
-    const b = this.passeando ? Math.min(W() / 2, tam * 0.5) : -tam * 1.2; // (passeando à toa, ninguém sai da tela)
+    const s = this.s, b = this.passeando ? Math.min(W() / 2, tam * 0.5) : -tam * 1.2; // (passeando à toa, ninguém sai da tela)
+    if (this.passeando && !s.pol) x = aVista(x, s.h); // (nem para atrás de um overlay)
     x = Math.max(b, Math.min(W() - b, x));
+    // por trás de um overlay ninguém o vê: passa correndo (menos quando é lá mesmo que ele vai ficar)
+    const l = s.y < H() - tam * 0.6 ? [] : tampados(s.h, -tam * 0.2), vai = Math.sign(x - s.x);
+    for (const t of vai < 0 ? l.reverse() : l) {
+      const de = vai > 0 ? t[0] : t[1], ate = vai > 0 ? Math.min(x, t[1]) : Math.max(x, t[0]);
+      if ((ate - s.x) * vai <= 0 || (x - de) * vai <= 0 || (x > t[0] && x < t[1])) continue; // já passou dele, nem chega lá, ou para nele
+      if ((de - s.x) * vai > 0) await this.trecho(de, vel);
+      await this.trecho(ate, vel, 700);
+    }
+    await this.trecho(x, vel);
+  }
+  async trecho(x, vel, max = Infinity) {
     const s = this.s, d = Math.abs(x - s.x), jeito = this.d.anda || 'passo';
     const r = ritmo(), v = r * vel * ({ passo: 0.75, arrasta: vel > 1.15 ? 0.62 : 0.36, flutua: 0.6, trote: 2, rasteja: 0.65, voa: 1.5, oito: 1.1 }[jeito] || 0.7);
     if (d < 4) return;
     this.olha(x);
     if (jeito === 'pulo') {
-      const n = Math.max(1, Math.round(d / (r * 0.5 * Math.max(1, vel)))), dx = (x - s.x) / n;
+      const n = Math.max(1, Math.min(max / 350, Math.round(d / (r * 0.5 * Math.max(1, vel))))), dx = (x - s.x) / n;
       for (let i = 0; i < n; i++) {
         this.f('eu', 'sy1|sy.9,sx1.06|sy1.05|sy1', 330);
         await this.arco(s.x + dx, s.y, tam * 0.2, 330 / Math.max(1, vel * 0.8));
@@ -648,8 +695,8 @@ class Ator {
       if (jeito === 'voa') {
         const y0 = s.y, x0 = s.x, ps = [], n = 8;
         for (let i = 1; i <= n; i++) ps.push([x0 + ((x - x0) * i) / n, y0 + Math.sin((i / n) * Math.PI * 3) * tam * 0.18]);
-        await this.caminho(ps, (d / v) * 1000);
-      } else await this.vai(x, s.y, (d / v) * 1000, jeito === 'flutua' ? 'ease-in-out' : 'linear');
+        await this.caminho(ps, Math.min(max, (d / v) * 1000));
+      } else await this.vai(x, s.y, Math.min(max, (d / v) * 1000), jeito === 'flutua' ? 'ease-in-out' : 'linear');
     } finally {
       this.el.classList.remove('a-' + jeito);
     }
@@ -810,7 +857,9 @@ async function viver(m, entrada) {
   while (!m.fim && ligado && m.ger === geral) {
     remedir(m);
     m.passeando = 0;
+    const t0 = performance.now();
     await rodar(m, m.fila.shift() || decidir(m));
+    if (performance.now() - t0 < 3 && !m.fila.length) await espera(50); // não havia o que fazer: um respiro, para a página nunca travar
   }
   m.fim = true;
   m.cala();
@@ -821,7 +870,7 @@ async function viver(m, entrada) {
 
 // ------------------------------------------------------------------ o acervo comum
 const doLado=c=>{const e=rnd()<.5;c.poe(e?-tam*.7:W()+tam*.7,chaoY());c.vira(e?1:-1)};
-const xLivre=(c)=>entre(tam*.6,W()-tam*.6);
+const xLivre=(c)=>aVista(entre(tam*.6,W()-tam*.6),c&&c.s?c.s.h:tam);
 async function aoChao(c){if(c.s.y<H()-34&&!c.d.voa)await c.vai(c.s.x,chaoY(),Math.max(200,Math.sqrt(H()-c.s.y)*26),'cubic-bezier(.5,0,1,.6)'),await c.t('eu','sy1|sy.8,sx1.15|sy1.05|sy1',260)}
 const E={
  async monte(c){const x=xLivre(c),y=chaoY();c.poe(x,y+tam*1.1);const k=c.obj('monteneve',tam*1.2,x,y,{frente:true});await k.mexe('sy0|sy1',400);await k.mexe('r0|r-2|r2|r0',420);await c.vai(x,y,600,'cubic-bezier(.2,1.4,.5,1)');c.fx('bola','#fff',12,{y:30,d:60,g:40});await c.t('eu','x0|x-4|x4|x0',160,{rep:3});await k.mexe('sy1|sy0',500)},
@@ -2855,7 +2904,13 @@ const GESTO = {
 };
 function encena(at, linhas, o = {}) {
   const n = at.length,
-    meio = Math.max(tam * (0.7 * n + 0.4), Math.min(W() - tam * (0.7 * n + 0.4), o.x != null ? o.x : at.reduce((s, a) => s + a.s.x, 0) / n)),
+    meio = Math.max(
+      tam * (0.7 * n + 0.4),
+      Math.min(
+        W() - tam * (0.7 * n + 0.4),
+        o.x != null ? o.x : aVista(at.reduce((s, a) => s + a.s.x, 0) / n, tam, tam * (n === 2 ? 0.62 : 0.49 * (n - 1))),
+      ),
+    ),
     ord = [...at].sort((a, b) => a.s.x - b.s.x),
     vao = o.vao || tam * 0.72,
     st = { ok: new Set(), fim: false };
@@ -3265,7 +3320,7 @@ function roda() {
   );
   return true;
 }
-const livreSocial = (a) => a && !a.fim && !a.saindo && !a.preso && !a.social && !a.ocup && a.id !== 'guarda';
+const livreSocial = (a) => a && !(naLive() && paraAVista(a) != null) && !a.fim && !a.saindo && !a.preso && !a.social && !a.ocup && a.id !== 'guarda';
 function puxaPapo(m) {
   const l = atores.filter((a) => a !== m && livreSocial(a));
   if (!l.length) return false;
@@ -3805,7 +3860,7 @@ function medidor(r) {
   };
   requestAnimationFrame(f);
 }
-function pranchas(r) {
+function pranchas(r, ja) {
   for (let k = 1; k < r.fil; k++) {
     const e = D.createElement('div'),
       ls = [...r.lug.values()].filter((l) => l.k === k),
@@ -3815,9 +3870,32 @@ function pranchas(r) {
     e.className = 'pers-obj pers-o-prancha';
     e.style.cssText = `left:${a}px;top:${y - 3}px;width:${b - a}px;height:${H() - y + 6}px;z-index:${-k * 2};border-top:7px solid ${NAT() ? '#eceff1' : '#6d4c41'};background:repeating-linear-gradient(90deg,#4e342e 0 8px,transparent 8px ${Math.round(tam * 1.5)}px);border-radius:3px`;
     raiz.appendChild(e);
-    e.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 500, easing: 'ease-out' });
+    if (!ja) e.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: 500, easing: 'ease-out' });
     r.pran.push(e);
   }
+}
+// o que fica no meio da roda (a mesa, a fogueira, o bolo…)
+function mesa(r, ja) {
+  const [w, hh, sv] = OBJ[r.obj],
+    L = tam * (r.larg || 0.8);
+  const o = D.createElement('div');
+  o.className = 'pers-obj pers-o-' + r.obj;
+  o.style.cssText = `width:${L}px;height:${(L * hh) / w}px;left:${W() / 2 - L / 2}px;top:${H() - 5 - (L * hh) / w}px`;
+  o.innerHTML = `<svg viewBox="0 0 ${w} ${hh}">${sv}</svg>`;
+  raiz.appendChild(o);
+  if (!ja) o.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 420 });
+  r.mesa = true;
+  r.pran.push(o);
+}
+// mudou o tamanho deles, ou o da janela, no meio da reunião: os lugares, a arquibancada e a mesa se refazem na medida nova
+function reacomodar(r) {
+  const ids = r.fase === 'cena' ? presentes(r).map((m) => m.id) : r.l;
+  if (ids.length) lugares(r, ids);
+  if (r.fase !== 'cena') return;
+  for (const e of r.pran) e.remove();
+  r.pran = [];
+  pranchas(r, true);
+  if (r.mesa) mesa(r, true);
 }
 // quem foi chamado vem para o lugar dele e segue o roteiro; clicar, arrastar ou o Guarda interrompem, e ele volta sozinho
 function posto(m, r) {
@@ -3936,18 +4014,7 @@ async function dirige(r) {
   const rot = typeof r.l_ === 'function' ? r.l_(r) : r.l_;
   pranchas(r);
   await pausa(900);
-  let o = null;
-  if (r.obj && viva()) {
-    const [w, hh, sv] = OBJ[r.obj],
-      L = tam * (r.larg || 0.8);
-    o = D.createElement('div');
-    o.className = 'pers-obj pers-o-' + r.obj;
-    o.style.cssText = `width:${L}px;height:${(L * hh) / w}px;left:${W() / 2 - L / 2}px;top:${H() - 5 - (L * hh) / w}px`;
-    o.innerHTML = `<svg viewBox="0 0 ${w} ${hh}">${sv}</svg>`;
-    raiz.appendChild(o);
-    o.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 420 });
-    r.pran.push(o);
-  }
+  if (r.obj && viva()) mesa(r);
   for (const [q, txt, ges] of rot) {
     if (!viva()) return;
     const v = presentes(r);
@@ -4119,6 +4186,8 @@ function decidir(m) {
   }
   const brinca = naLive() ? brincadeira(m) : null;
   if (brinca) return brinca;
+  const x0 = naLive() ? paraAVista(m) : null;
+  if (x0 != null) return (c) => c.anda(x0, 1.5); // ficou atrás de um overlay: sai para onde dá para ver
   if (naLive() && !conf.passear) return sorteia([O.olha, O.acena, O.pulinho]); // só veio trabalhar: acena e vai embora, sem passear
   const w = noDia(d);
   if (w && w.o && rnd() < 0.42) { m.passeando = 1; return sorteia(w.o); }
@@ -4158,7 +4227,7 @@ function mandaEmbora(a) {
   interromper(a, S.fumaca);
 }
 // quem sai primeiro quando falta lugar: quem está à toa há mais tempo. Quem foi chamado pela pessoa fica por último. Ninguém larga um overlay no
-// meio do caminho (ocup 1); quem só pede like ou arruma a tela (ocup 2) termina, a não ser que a pessoa tenha baixado o número (ja)
+// meio do caminho (ocup 1); quem só pede like ou arruma a tela (ocup 2) termina, a não ser que a pessoa tenha baixado o número ou chamado alguém (ja)
 const naReuniao = (a) => !!REU && REU.lug.has(a.id);
 const custa = (a) => (naReuniao(a) ? (a.id === REU.l[0] ? 3 : 2) : a.ocup ? 4 : a.social ? 1 : 0);
 const porSair = (l, ja) => l.filter((a) => !a.saindo && !a.preso && (!a.ocup || naReuniao(a) || (ja && a.ocup > 1))).sort((a, b) => (a.chamado || 0) - (b.chamado || 0) || custa(a) - custa(b) || a.nasceu - b.nasceu);
@@ -4172,7 +4241,7 @@ function enxugar() {
   for (const a of lim > 0 ? porSair(ficam, true) : ficam) if (sobra-- > 0) mandaEmbora(a);
 }
 // abre lugar para quem tem pressa. true = há n lugares agora mesmo
-async function abreVaga(n = 1, cabem = limite) {
+async function abreVaga(n = 1, cabem = limite, ja = false) {
   const g = geral;
   reserva += n;
   try {
@@ -4181,7 +4250,7 @@ async function abreVaga(n = 1, cabem = limite) {
       const q = naCena(), sobra = cabem() - q.length;
       if (sobra >= n) return true;
       let falta = n - sobra - q.filter((a) => a.saindo).length;
-      for (const a of porSair(q)) if (falta-- > 0) mandaEmbora(a);
+      for (const a of porSair(q, ja)) if (falta-- > 0) mandaEmbora(a);
       await espera(90);
     }
     return false;
@@ -4225,7 +4294,7 @@ function chamar(id) {
     return m;
   };
   if (vagas() > 0) return vem();
-  abreVaga().then((ok) => { if (ok && !emCena(id)) vem(); }).catch((e) => errou('chamar', e)); // cena cheia: um sai, este entra
+  abreVaga(1, limite, true).then((ok) => { if (ok && !emCena(id)) vem(); }).catch((e) => errou('chamar', e)); // cena cheia: um sai, este entra
   return true;
 }
 // quem entra agora: quem não apareceu há mais tempo, com mais chance para o dono do dia e para a turma de quem já está
@@ -4454,16 +4523,20 @@ function conferePoleiros() {
     if (!q || Math.abs(q.top - p.y) > 7 || a.s.x < q.left - 4 || a.s.x > q.right + 4 || (naLive() && !overlays().some((o) => o.e === p.e))) perdeuApoio(a);
   }
 }
-// quem está em cena muda de tamanho na hora; quem está num serviço, assim que terminar
+// quem está em cena muda de tamanho na hora, e quem está numa reunião vai para o lugar dele na medida nova.
+// No meio de um serviço: parado, já; andando, no fim do passo; com um overlay nas mãos, assim que terminar
 function redimensionar() {
   cachePol.t = -1e9;
+  if (REU) reacomodar(REU);
   for (const a of naCena()) {
+    const junto = naReuniao(a);
     if (a.preso) remedir(a);
-    else if (!a.ocup && !a.saindo) {
+    else if (a.saindo) continue;
+    else if (junto || !a.ocup) {
       a.cala();
-      interromper(a, a.s.pol ? O.olha : naTelaDeNovo);
+      interromper(a, junto ? posto(a, REU) : a.s.pol ? O.olha : naTelaDeNovo);
       remedir(a);
-    }
+    } else if (!(naLive() && a.ocup === 1) && !a.el.getAnimations().some(ehMinha)) remedir(a);
   }
 }
 // estava chegando, subindo ou voando quando foi interrompido: termina de entrar na tela
@@ -4481,7 +4554,9 @@ function ouvir() {
     const antes = tam;
     medir();
     rolou();
+    clearTimeout(ouvir.t);
     if (Math.abs(tam - antes) > antes * 0.2) redimensionar(); // mudança pequena (a barra do celular): cada um acerta no próximo passo
+    else if (REU) ouvir.t = setTimeout(() => { if (REU) reacomodar(REU); }, 250); // (e a reunião volta para o meio da janela)
   });
   if (naLive()) return; // na live ninguém clica: o mouse é do jogo
   addEventListener('pointermove', mover, { passive: false });
@@ -5070,6 +5145,8 @@ function traz(o, i, n, daqui) {
       c.m.ocup = 0;
       seSobra(c);
     }
+    const x0 = paraAVista(c);
+    if (x0 != null) await c.anda(x0, 1.6); // largou lá atrás: sai para onde dá para ver
     if (!i && rnd() < 0.5) c.fala(sorteia(o.tipo === 'featured' && rnd() < 0.5 ? DIZ_DESTAQUE : DIZ_TRAZ()), 1700);
     if (rnd() < 0.5) await c.t('bd', 'r0|r-140|r-120|r-140|r0', 1000);
     else await O.pulinho(c);
@@ -5320,11 +5397,11 @@ const V = {
   },
   // para do lado e aponta: olha só isto!
   async mostra(c) {
-    const l = overlays().filter((o) => !o.solto && !VEM.has(o.e));
+    const l = overlays().filter((o) => !o.solto && !VEM.has(o.e) && ondeVale(o.tipo));
     if (!l.length) return O.acena(c);
     const { q, tipo } = sorteia(l), d = q.left + q.width / 2 < W() / 2 ? 1 : -1;
     await aoChao(c);
-    await c.anda(d > 0 ? Math.min(W() - tam, q.right + tam * 0.9) : Math.max(tam, q.left - tam * 0.9), 1.2);
+    await c.anda(aVista(d > 0 ? Math.min(W() - tam, q.right + tam * 0.9) : Math.max(tam, q.left - tam * 0.9), c.s.h), 1.2);
     c.vira(-d);
     c.fala(sorteia(tipo === 'featured' ? DIZ_DESTAQUE : ['Olha só isto!', 'Eu que cuido deste aqui.', 'Bonito, né?']), 1900);
     await c.t('bd', 'r0|r-125|r-112|r-125|r-112|r0', 1800);
@@ -5390,8 +5467,12 @@ function pedindo(x, chega) {
   return async (c) => {
     c.m.ocup = 2;
     try {
-      if (chega) { doLado(c); await c.anda(W() * (c.s.x < W() / 2 ? entre(0.12, 0.3) : entre(0.7, 0.88)), 1.4); }
-      else await aoChao(c);
+      if (chega) { doLado(c); await c.anda(aVista(W() * (c.s.x < W() / 2 ? entre(0.12, 0.3) : entre(0.7, 0.88)), c.s.h), 1.4); }
+      else {
+        await aoChao(c);
+        const x0 = paraAVista(c);
+        if (x0 != null) await c.anda(x0, 1.6);
+      }
       c.olha(W() / 2);
       const icone = x.r && x.r.icone ? `<i class="pers-rede">${x.r.icone}</i>` : '';
       c.fala(x.f, 6200, { icone, classe: 'pede' });
@@ -5411,7 +5492,8 @@ function pedindo(x, chega) {
 }
 function engajar(op = {}) {
   if (!ligado || D.hidden || !conf.falas || !falasProntas) return false;
-  const soltos = aToa(W() / 2, H()).filter((a) => a.id !== 'guarda' && !a.social);
+  const vagos = aToa(W() / 2, H()).filter((a) => a.id !== 'guarda'), sos = vagos.filter((a) => !a.social);
+  const soltos = sos.length || !op.ja ? sos : vagos; // foi a pessoa que mandou pedir agora: serve também quem está de conversa
   const livres = soltos.filter((a) => !a.s.pol && a.s.y > H() - tam && a.s.x > tam && a.s.x < W() - tam);
   let a = !op.novo && livres.length ? sorteia(livres) : null, id = a ? a.id : quemVem(1)[0];
   if (!id && soltos.length) { a = sorteia(soltos); id = a.id; } // a cena está cheia: quem já está nela é que pede
@@ -5532,7 +5614,7 @@ const API = {
     if (!ligado || !naLive() || !teto()) return false;
     expulsoAte = 0;
     if (o.quem === undefined) {
-      const pede = (n) => engajar({ novo: true, so: o.so }) || (n > 0 && setTimeout(() => pede(n - 1), 2000)); // todos ocupados: espera alguém terminar
+      const pede = (n) => engajar({ novo: true, so: o.so, ja: true }) || (n > 0 && setTimeout(() => pede(n - 1), 2000)); // todos ocupados: espera alguém terminar
       return !!pede(4);
     }
     return !!chamar(ELENCO[o.quem] ? o.quem : proximoDaFila(naCena()) || (sorteia(naCena()) || {}).id); // (todos já em cena: um deles acena)
@@ -5578,7 +5660,7 @@ const API = {
   _: {
     get atores() { return atores; }, get conf() { return conf; }, get REU() { return REU; }, get tam() { return tam; }, get TEMA() { return TEMA; }, get falas() { return [FALAS, falasProntas]; },
     ELENCO, ARTE, OBJ, BAG, ROUBO, VEM, LEVA, SAUDE, B, O, S, E, V, Rz, PEDE, NOEL, DIZ_AJUDA, LADRAO, GRUPOS, DE_SI, MOTIVO, NOME_G, FELIZ,
-    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, teto, vagas, naCena, enxugar, abreVaga, quemPode, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, planoDe, movimento,
+    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, teto, vagas, naCena, enxugar, abreVaga, quemPode, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, aVista, tampados, planoDe, movimento,
     ensaiar(x) { ENSAIO = x; }, apressar() { proximo = proxRonda = proxReu = proxBrinca = proxPede = proxRoda = proxBag = proxRoubo = 0; },
   },
 };

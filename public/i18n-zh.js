@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.zh = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "按照你的设置，主题音乐现在保持安静",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "请在 设置 → 🎨 主题 里选择音乐文件",
     "Este navegador não conseguiu tocar o arquivo da música": "这个浏览器无法播放音乐文件",
+    "A música não carregou. Tente de novo.": "音乐没有加载出来。请重试。",
     "▫️ O de sempre": "▫️ 平时的",
     "☀️ Manhã de sol": "☀️ 晴朗早晨",
     "🌊 Fundo do mar": "🌊 海底",

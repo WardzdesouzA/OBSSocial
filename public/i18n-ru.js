@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.ru = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "Музыка темы сейчас молчит, как вы попросили в настройках",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "Выберите файл музыки в Настройки → 🎨 Темы",
     "Este navegador não conseguiu tocar o arquivo da música": "Этот браузер не смог воспроизвести файл музыки",
+    "A música não carregou. Tente de novo.": "Музыка не загрузилась. Попробуйте ещё раз.",
     "▫️ O de sempre": "▫️ Обычный",
     "☀️ Manhã de sol": "☀️ Солнечное утро",
     "🌊 Fundo do mar": "🌊 Морское дно",

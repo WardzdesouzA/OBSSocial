@@ -6931,15 +6931,21 @@ async function fillMusica() {
 {
   const campo = document.getElementById('t-musicaCampo'), ouvir = document.getElementById('t-musicaOuvir'), estado = document.getElementById('t-musicaEstado'), entrada = document.getElementById('t-musicaEntrada');
   const muda = (mud) => { musicaGravar(mud); fillMusica(); };
-  let ouvindo = false;
+  let ouvindo = false, falhou = '';
   const poeOuvir = async (sim) => {
     const m = await carregarMusica();
     if (!m) return;
     ouvindo = sim;
-    m.aoMudar = (e) => { estado.textContent = !ouvindo ? '' : { erro: 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.', tocando: 'Tocando…' }[e] || ''; };
+    estado.textContent = falhou = '';
+    const botao = () => { ouvir.textContent = ouvindo ? '⏹ Parar' : '▶ Ouvir aqui'; }; // (em português: quem traduz é a página, e acompanha a troca de idioma)
+    m.aoMudar = (e) => {
+      const erro = { erro: musicaLer().modo === 'tema' ? 'A música não carregou. Tente de novo.' : 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.' }[e];
+      if (ouvindo && erro) { ouvindo = false; falhou = erro; botao(); setTimeout(() => { if (!ouvindo) m.ouvir(false); }, 0); } // não deu: o ▶ volta, e um clique tenta de novo
+      estado.textContent = ouvindo ? (e === 'tocando' ? 'Tocando…' : '') : falhou;
+    };
     m.aplicar({ ...musicaLer(), pausada: true }, elencoDoTema(temaAtual()));
     m.ouvir(sim);
-    ouvir.textContent = sim ? '⏹ Parar' : '▶ Ouvir aqui'; // (em português: quem traduz é a página, e acompanha a troca de idioma)
+    botao();
   };
   campo.addEventListener('input', (e) => {
     const el = e.target;
@@ -7098,7 +7104,7 @@ function chamarNaLive(o) {
     if (el.type === 'checkbox') return el.checked;
     if (el.type !== 'range') return el.value;
     const v = Number(el.value);
-    return (el.dataset.pe || el.dataset.pl) === 'quantos' && v > 0 && v >= Number(el.max) ? PERSONAGENS_TODOS : v;
+    return (el.dataset.pe || el.dataset.pl) === 'quantos' && v > 0 && v >= Number(el.max) && el.digitado !== v ? PERSONAGENS_TODOS : v; // (digitou 5 de 5? É 5)
   };
   cartao.addEventListener('input', (e) => {
     const el = e.target;
@@ -13268,13 +13274,17 @@ function setupExactInputs() {
     num.title = 'Digite o valor exato';
     wrap.appendChild(num);
 
+    let mexeu = false; // já digitou algo que vale, nesta passagem pelo campo?
     num.addEventListener('input', () => {
       if (num.value === '' || !Number.isFinite(num.valueAsNumber)) return;
+      mexeu = true;
       range.value = num.value;
+      range.digitado = num.valueAsNumber;
       range.dispatchEvent(new Event('input', { bubbles: true })); // (sobe: há cartões que escutam por todos os controles deles)
+      delete range.digitado;
     });
-    // ao sair do campo: aplica o limite e avisa quem só grava no fim do ajuste
-    num.addEventListener('change', () => { num.value = range.value; range.dispatchEvent(new Event('change', { bubbles: true })); });
+    // ao sair do campo: aplica o limite e avisa quem só grava no fim do ajuste (quem apagou e desistiu não muda nada)
+    num.addEventListener('change', () => { num.value = range.value; if (mexeu) range.dispatchEvent(new Event('change', { bubbles: true })); mexeu = false; });
     acompanha(range, num);
   }
 
@@ -13294,14 +13304,17 @@ function setupExactInputs() {
     hex.title = 'Digite a cor em HEX (ex.: #7c3aed)';
     wrap.appendChild(hex);
 
+    let mexeu = false;
     hex.addEventListener('input', () => {
       const match = hex.value.trim().match(/^#?([0-9a-f]{6})$/i);
       if (!match) return;
+      mexeu = true;
       color.value = '#' + match[1].toLowerCase();
       color.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    // ao sair do campo: volta ao válido e avisa quem só grava no fim do ajuste
-    hex.addEventListener('change', () => { hex.value = color.value; color.dispatchEvent(new Event('change', { bubbles: true })); });
+    // ao sair do campo: volta ao válido e avisa quem só grava no fim do ajuste. Um HEX apagado ou pela metade não grava nada: a cor
+    // que o quadradinho mostra pode ser só a do tema, e a pessoa não a escolheu
+    hex.addEventListener('change', () => { hex.value = color.value; if (mexeu) color.dispatchEvent(new Event('change', { bubbles: true })); mexeu = false; });
     acompanha(color, hex);
   }
 }

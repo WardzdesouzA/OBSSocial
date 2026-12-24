@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.ja = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "テーマの音楽は、設定どおり今は静かにしています",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "設定 → 🎨 テーマで音楽のファイルを選んでください",
     "Este navegador não conseguiu tocar o arquivo da música": "このブラウザーでは音楽のファイルを再生できませんでした",
+    "A música não carregou. Tente de novo.": "音楽を読み込めませんでした。もう一度試してください。",
     "▫️ O de sempre": "▫️ いつもの",
     "☀️ Manhã de sol": "☀️ 晴れた朝",
     "🌊 Fundo do mar": "🌊 海の底",

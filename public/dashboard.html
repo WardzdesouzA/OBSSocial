@@ -8244,7 +8244,7 @@ async function musicaDoPainel(tema) {
     b.style.display = e === 'parada' ? 'none' : '';
     b.classList.toggle('active', e === 'tocando');
     b.style.opacity = e === 'tocando' ? '' : '0.6';
-    b.title = MUSICA_DICAS[e] || '';
+    b.title = (e === 'erro' && musicaLer().modo === 'tema' ? 'A música não carregou. Tente de novo.' : MUSICA_DICAS[e]) || '';
     b.setAttribute('aria-pressed', String(e === 'tocando'));
   };
   m.aoMudar = pinta;

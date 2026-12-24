@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.ko = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "설정한 대로 지금은 테마 음악이 조용해요",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "설정 → 🎨 테마에서 음악 파일을 고르세요",
     "Este navegador não conseguiu tocar o arquivo da música": "이 브라우저가 음악 파일을 틀지 못했어요",
+    "A música não carregou. Tente de novo.": "음악을 불러오지 못했어요. 다시 시도하세요.",
     "▫️ O de sempre": "▫️ 늘 쓰던 것",
     "☀️ Manhã de sol": "☀️ 맑은 아침",
     "🌊 Fundo do mar": "🌊 바닷속",

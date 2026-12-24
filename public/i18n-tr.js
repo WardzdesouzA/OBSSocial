@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.tr = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "Tema müziği şu an sessiz, ayarlarda istediğiniz gibi",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "Müzik dosyasını Ayarlar → 🎨 Temalar içinde seçin",
     "Este navegador não conseguiu tocar o arquivo da música": "Bu tarayıcı müzik dosyasını çalamadı",
+    "A música não carregou. Tente de novo.": "Müzik yüklenmedi. Tekrar deneyin.",
     "▫️ O de sempre": "▫️ Her zamanki",
     "☀️ Manhã de sol": "☀️ Güneşli sabah",
     "🌊 Fundo do mar": "🌊 Deniz dibi",

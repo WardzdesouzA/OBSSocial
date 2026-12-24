@@ -217,6 +217,7 @@ window.OBS_I18N_DICTS.de = {
     "Música do tema em silêncio agora, como você pediu nas configurações": "Die Musik des Themes ist gerade still, wie du es in den Einstellungen wolltest",
     "Escolha o arquivo da música em Configurações → 🎨 Temas": "Wähle die Musikdatei unter Einstellungen → 🎨 Themes",
     "Este navegador não conseguiu tocar o arquivo da música": "Dieser Browser konnte die Musikdatei nicht abspielen",
+    "A música não carregou. Tente de novo.": "Die Musik wurde nicht geladen. Versuch es noch einmal.",
     "▫️ O de sempre": "▫️ Der übliche",
     "☀️ Manhã de sol": "☀️ Sonniger Morgen",
     "🌊 Fundo do mar": "🌊 Meeresgrund",
