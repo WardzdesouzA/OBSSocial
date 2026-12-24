@@ -2289,4 +2289,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "Arifede hediyeleri getiren kanatlı, altın bukleli çocuk; kimse onu görmez, yalnız çanı duyulur.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "Dünyayı tutan ağacı kesen derinlik cini; 25.12–6.1 arası yaramazlığa çıkar, o sırada ağaç iyileşir.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "Göbeği açık, çuvalı dipsiz güleç şans keşişi; çocukları kollamak için ensesinde gözleri varmış.",
+  "Pronto, já levei!": "Tamamdır, götürdüm!",
+  "Voltei!": "Geri geldim!",
+  "Serviço feito!": "İş tamam!",
 };

@@ -2283,4 +2283,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "Das Kind mit Flügeln und goldenen Locken, das an Heiligabend die Geschenke bringt; niemand sieht es, man hört nur das Glöckchen.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "Kobold aus der Tiefe, der den Weltenbaum ansägt; vom 25.12. bis 6.1. kommt er für Streiche herauf, und der Baum heilt derweil.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "Der lachende Glücksmönch mit nacktem Bauch und Sack ohne Boden; man sagt, er habe Augen am Hinterkopf, um die Kinder zu hüten.",
+  "Pronto, já levei!": "Fertig, ist weg!",
+  "Voltei!": "Da bin ich wieder!",
+  "Serviço feito!": "Auftrag erledigt!",
 };

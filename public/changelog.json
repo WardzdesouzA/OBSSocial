@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.193.1",
+    "titulo": "🎃🎄 Personagens na quantidade e no tamanho que você quiser, e música para os temas de festa",
+    "itens": [
+      "🔢 «Quantos, no máximo» agora vale de verdade e vai de 0 até o elenco inteiro, no painel e na live. O número conta todo mundo: o 👮 Guarda, e quem traz ou leva um overlay. Com 1, nunca há mais de um na tela; com 0, ninguém aparece, e os avisos do Guarda no painel vêm escritos. Se você baixa o número, quem sobra sai na hora.",
+      "📏 O «Tamanho» vai de 0% até a tela inteira e muda na hora para quem já está em cena. Os balões de fala crescem e encolhem junto.",
+      "🤸 «Brincam com o que está na tela» virou uma barra, de 0% (nunca) a 100% (o tempo todo). Quem tinha escolhido Pouco, Normal ou Muito fica com 10%, 20% ou 50%. E «Um pedido a cada» aceita 0: um pedido atrás do outro.",
+      "⌨️ O número que você digita na caixinha ao lado da barra agora é gravado nos 🎃🎄 Personagens, no volume da 🎵 Música do tema e na Intensidade da 📱 Mini Mesa. Antes, ele aparecia na caixinha, mas só valia arrastando a barra.",
+      "👋 Quem já está na tela é que tira o overlay: vai até ele, leva embora e volta. Só entra alguém para isso se a tela estiver vazia. E, passeando, ninguém mais some pela beirada.",
+      "🎵 Duas músicas para os temas de festa: Snowy, de Chris Leutwyler, no Natal, e Demon Hill, de 0zone0ne, no Dia das Bruxas, as duas do jogo livre SuperTuxKart (licença CC BY-SA 3.0). Para ouvir, escolha «A música do tema» em 🎨 Temas → 🎵 Música do tema → «O que toca». Só no seu painel, não precisa fazer nada; se elas forem para a live, a licença pede que você cite os autores e libere o vídeo com a mesma licença. A caixinha de música e o seu arquivo continuam lá."
+    ]
+  },
+  {
     "version": "0.193.0",
     "titulo": "🎄 Temas com cenário, overlays no mesmo estilo e personagens do folclore",
     "itens": [

@@ -93,12 +93,12 @@ html.pers-pega, html.pers-pega * { cursor: grabbing !important; user-select: non
 .pers-fala.parado::after { display: none; }
 .pers-rede { display: inline-block; vertical-align: -0.18em; margin-right: 0.35em; }
 .pers-rede svg { width: 1.15em; height: 1.15em; display: block; }
-/* na live, tudo acompanha o tamanho deles */
+/* na live, tudo acompanha o tamanho deles (mas a letra nunca fica pequena demais para ler, nem toma a tela) */
 [data-tela="overlay"] .pers-fala {
-  max-width: min(46vw, calc(var(--pers-tam, 140px) * 3)); font-size: calc(var(--pers-tam, 140px) * 0.165);
+  max-width: min(46vw, max(calc(var(--pers-tam, 140px) * 3), 30vmin)); font-size: clamp(1.7vmin, calc(var(--pers-tam, 140px) * 0.165), 4.2vmin);
   padding: 0.45em 0.8em; border-radius: 0.95em;
 }
-[data-tela="overlay"] .pers-fala.pede { font-size: calc(var(--pers-tam, 140px) * 0.185); }
+[data-tela="overlay"] .pers-fala.pede { font-size: clamp(1.9vmin, calc(var(--pers-tam, 140px) * 0.185), 4.6vmin); }
 [data-tela="overlay"] .pers-fala::after { border-width: 0.36em; border-top-width: 0.6em; border-bottom: 0; bottom: -0.55em; }
 
 /* a peça que um travesso levou: a marca fica no lugar (e o botão continua funcionando); o que ele carrega é uma cópia */

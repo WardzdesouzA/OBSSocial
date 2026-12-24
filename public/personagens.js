@@ -27,22 +27,22 @@ const PADRAO = {
   ligado: false,
   parado: false, // a pessoa pediu menos animação (♿): ninguém aparece, mas os avisos do Guarda vêm escritos
   elenco: null, // bruxas | natal | guarda (só ele: para quem quer o Guarda nos outros temas)
-  quantos: 4,
+  quantos: 4, // de 0 (ninguém) até o elenco inteiro (999 = todos); o Guarda conta, e o número nunca é passado
   falas: true,
   reunioes: true, // de vez em quando uma turma se junta (nunca passa do «quantos»)
   mexer: false, // travessos mexem nos botões e nos títulos (só no desenho)
   camada: 'atras', // atras | frente
   chao: false, // no painel: a página deixa uma faixa livre embaixo, para eles aparecerem
-  tamanho: 100,
+  tamanho: 100, // em %, de 0 (invisíveis: ninguém entra) até 800 (a tela inteira)
   fora: [],
   guarda: { ligado: true, protege: true, ordem: true, avisos: { conexao: true, microfone: true, som: true, destaque: true, internet: true } },
   // ---- só na live
   passear: true, // andam pela tela entre um serviço e outro (senão, só aparecem para trabalhar)
   trazer: true, // põem e tiram os overlays da tela
   onde: { destaque: true, widgets: true },
-  brincar: 'normal', // nao | pouco | normal | muito
+  brincar: 20, // a parte do tempo (em %) que cada um passa mexendo no que está na tela: 0 = nunca, 100 = sempre
   engajar: true, // pedem like, sininho, inscrição…
-  engajarMin: 10,
+  engajarMin: 10, // 0 = um atrás do outro
   pedir: { like: true, sino: true, inscrever: true, seguir: true, geral: true },
   frases: [], // as da própria pessoa
 };
@@ -423,7 +423,7 @@ function overlays(ja) {
   return (cacheOv = { t, l }).l;
 }
 const seletor = (s) => (s ? [...D.querySelectorAll(s)] : []);
-const cartoes = () => (naLive() ? overlays().map((o) => o.q) : seletor(palco().cartao).slice(0, 60).map(caixa)).filter(naTela);
+const cartoes = () => (naLive() ? (querBrincar() ? overlays() : []).map((o) => o.q) : seletor(palco().cartao).slice(0, 60).map(caixa)).filter(naTela);
 // onde há comentário escrito agora: um retângulo por lista, do primeiro ao último que se vê
 function textos() {
   const l = [];
@@ -456,24 +456,32 @@ const NAT = () => TEMA === 'natal';
 let raiz = null, meio = null, frente = null, ligado = false, parado = false, atores = [], tam = 92, relogio = 0, proximo = 0, proxRonda = 0, contaFx = 0;
 let mouse = { x: -999, y: -999, t: 0 }, expulsoAte = 0, ultimos = [], geral = 0;
 let cachePol = { t: -1e9, l: [] };
+// O tamanho: 100% é o de fábrica, conforme a altura da tela; o maior (800%) é a tela inteira.
+let cheia = 900; // a altura toda: ninguém passa dela
+const pedeTam = () => (conf.tamanho == null ? 100 : Math.max(0, +conf.tamanho || 0));
 function medir() {
-  const base = naLive() ? Math.min(H(), W() * 1.1) * 0.13 : Math.min(118, Math.max(72, H() * 0.115));
-  tam = Math.round(Math.max(40, Math.min(420, (base * (conf.tamanho || 100)) / 100)));
-  // a faixa do chão no painel; em janela baixa, o espaço é dos comentários
-  const faixa = ligado && conf.chao && conf.pagina === 'painel' && innerHeight >= 560 ? Math.round((tam * 0.8) / zoomDe(D.body)) + 'px' : '';
+  const live = naLive(), base = live ? Math.min(H(), W() * 1.1) * 0.13 : Math.min(118, Math.max(72, H() * 0.115)), p = pedeTam();
+  cheia = Math.max(60, Math.round(live ? Math.min(H(), W() * 1.2) : H()));
+  tam = p >= 800 ? cheia : Math.round(Math.max(8, Math.min(cheia, (base * p) / 100)));
+  for (const e of [raiz, meio, frente]) if (e) e.style.setProperty('--pers-tam', tam + 'px');
+  // a faixa do chão no painel (até um terço da página); em janela baixa, ou sem ninguém para aparecer, o espaço é dos comentários
+  const faixa = ligado && conf.chao && conf.pagina === 'painel' && innerHeight >= 560 && teto() > 0 ? Math.round(Math.min(tam * 0.8, innerHeight * 0.3) / zoomDe(D.body)) + 'px' : '';
   if (R.style.getPropertyValue('--pers-chao') !== faixa) R.style.setProperty('--pers-chao', faixa);
 }
+const alturaDe = (d) => Math.min(cheia, tam * (d.alt || 1));
+// a passada: por menor (ou maior) que alguém fique, atravessa a tela num tempo razoável
+const ritmo = () => Math.max(W() / 28, Math.min(tam, Math.max(160, W() / 6)));
 const T = (s, x, y) => `translate3d(${(x - s.w / 2).toFixed(1)}px,${(y - s.h).toFixed(1)}px,0)`;
 const chaoY = () => H() - 3 - rnd() * Math.min(26, H() * 0.03);
 // as beiradas onde cabe alguém em pé (alto) ou só espiando (fresta)
 function poleiros() {
   const t = performance.now();
   if (t - cachePol.t < (naLive() ? 1500 : 4000)) return cachePol.l;
-  const l = [], teto = naLive() ? tam * 0.7 : 90;
-  for (const e of naLive() ? overlays().map((o) => o.e) : seletor(palco().beira)) {
+  const l = [], alto = naLive() ? tam * 0.7 : 90;
+  for (const e of naLive() ? (querBrincar() ? overlays() : []).map((o) => o.e) : seletor(palco().beira)) { // (na live, com «Brincam» em 0, ninguém encosta nos overlays)
     const q = caixa(e);
-    if (q.width < tam * 1.1 || q.height < 26 || q.top < teto || q.top > H() - 50) continue;
-    for (let x = q.left + tam * 0.4; x < q.right - tam * 0.3; x += tam * 0.58) {
+    if (q.width < tam * 1.1 || q.height < 26 || q.top < alto || q.top > H() - 50) continue;
+    for (let x = q.left + tam * 0.4; x < q.right - tam * 0.3; x += Math.max(24, tam * 0.58)) {
       l.push({
         x, y: q.top, e,
         alto: q.top > tam && livre(x, q.top - 14) && livre(x, q.top - tam * 0.62) && livre(x - tam * 0.25, q.top - tam * 0.4) && livre(x + tam * 0.25, q.top - tam * 0.4),
@@ -512,12 +520,12 @@ function quadros(str, k) {
 function particula(x, y, forma, cor, o = {}) {
   if (!raiz || contaFx > 70) return;
   contaFx++;
-  const s = (o.t || 10) * (naLive() ? tam / 100 : 1), e = D.createElement('i');
+  const k = naLive() ? tam / 100 : Math.max(0.3, pedeTam() / 100), s = (o.t || 10) * k, e = D.createElement('i');
   e.className = 'pers-fx';
   e.style.cssText = `width:${s}px;height:${s}px;left:${x - s / 2}px;top:${y - s / 2}px`;
   e.innerHTML = `<svg viewBox="0 0 12 12">${FORMA[forma].replace(/C/g, cor)}</svg>`;
   raiz.appendChild(e);
-  const a = o.ang == null ? rnd() * TAU : o.ang, d = (o.d || 50) * entre(0.5, 1.1), g = o.g || 0, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+  const a = o.ang == null ? rnd() * TAU : o.ang, d = (o.d || 50) * (naLive() ? Math.max(Math.min(1, tam / 70), k * 0.7) : k) * entre(0.5, 1.1), g = o.g || 0, dx = Math.cos(a) * d, dy = Math.sin(a) * d;
   const fim = () => { e.remove(); contaFx = Math.max(0, contaFx - 1); };
   const an = e.animate([
     { transform: 'translate(0,0) scale(.4) rotate(0)', opacity: 1 },
@@ -539,7 +547,7 @@ function anel(x, y, cor, r = 70, ms = 700) {
 // ------------------------------------------------------------------ cada personagem em cena
 class Ator {
   constructor(id, x, y) {
-    const d = ELENCO[id], h = tam * (d.alt || 1);
+    const d = ELENCO[id], h = alturaDe(d);
     this.id = id;
     this.d = d;
     this._t = { n: 0, ac: new Set() }; // a vez da cena (n) e as esperas que dá para cortar (ac)
@@ -619,13 +627,14 @@ class Ator {
   }
   // anda até x do jeito dele (passo, pulo, arrasta, flutua, trote, rasteja, voa, oito)
   async anda(x, vel = 1) {
-    x = Math.max(-tam * 1.2, Math.min(W() + tam * 1.2, x));
+    const b = this.passeando ? Math.min(W() / 2, tam * 0.5) : -tam * 1.2; // (passeando à toa, ninguém sai da tela)
+    x = Math.max(b, Math.min(W() - b, x));
     const s = this.s, d = Math.abs(x - s.x), jeito = this.d.anda || 'passo';
-    const v = tam * vel * ({ passo: 0.75, arrasta: vel > 1.15 ? 0.62 : 0.36, flutua: 0.6, trote: 2, rasteja: 0.65, voa: 1.5, oito: 1.1 }[jeito] || 0.7);
+    const r = ritmo(), v = r * vel * ({ passo: 0.75, arrasta: vel > 1.15 ? 0.62 : 0.36, flutua: 0.6, trote: 2, rasteja: 0.65, voa: 1.5, oito: 1.1 }[jeito] || 0.7);
     if (d < 4) return;
     this.olha(x);
     if (jeito === 'pulo') {
-      const n = Math.max(1, Math.round(d / (tam * 0.5 * Math.max(1, vel)))), dx = (x - s.x) / n;
+      const n = Math.max(1, Math.round(d / (r * 0.5 * Math.max(1, vel)))), dx = (x - s.x) / n;
       for (let i = 0; i < n; i++) {
         this.f('eu', 'sy1|sy.9,sx1.06|sy1.05|sy1', 330);
         await this.arco(s.x + dx, s.y, tam * 0.2, 330 / Math.max(1, vel * 0.8));
@@ -661,7 +670,7 @@ class Ator {
     const n = letras(txt);
     ms = ms ? ms * Math.max(1, Math.min(1.7, n / Math.max(1, pt.length))) : 1500 + n * 55;
     if (naLive()) ms = Math.max(ms * 1.15, 1300);
-    const w = b.offsetWidth, h = b.offsetHeight, vao = naLive() ? tam * 0.09 : 10;
+    const w = b.offsetWidth, h = b.offsetHeight, vao = naLive() ? Math.max(4, Math.min(34, tam * 0.09)) : 10;
     let ok = false;
     const poe = () => {
       if (!b.isConnected) return;
@@ -785,10 +794,24 @@ async function rodar(m, f) {
   if (!m.fim) limpar(m);
   if (mal) await espera(400);
 }
+// mudou o tamanho com ele em cena: cresce (ou encolhe) sem sair do lugar
+function remedir(m) {
+  const h = alturaDe(m.d);
+  if (Math.abs(h - m.s.h) < 0.5) return;
+  m.s.h = h;
+  m.s.w = (h * 100) / 120;
+  m.el.style.width = m.s.w + 'px';
+  m.el.style.height = h + 'px';
+  m.poe(m.s.x, m.s.y);
+}
 async function viver(m, entrada) {
   m.fila = [entrada];
   atores.push(m);
-  while (!m.fim && ligado && m.ger === geral) await rodar(m, m.fila.shift() || decidir(m));
+  while (!m.fim && ligado && m.ger === geral) {
+    remedir(m);
+    m.passeando = 0;
+    await rodar(m, m.fila.shift() || decidir(m));
+  }
   m.fim = true;
   m.cala();
   for (const o of [...(m._t.objs || [])]) o.tira(200);
@@ -803,7 +826,7 @@ async function aoChao(c){if(c.s.y<H()-34&&!c.d.voa)await c.vai(c.s.x,chaoY(),Mat
 const E={
  async monte(c){const x=xLivre(c),y=chaoY();c.poe(x,y+tam*1.1);const k=c.obj('monteneve',tam*1.2,x,y,{frente:true});await k.mexe('sy0|sy1',400);await k.mexe('r0|r-2|r2|r0',420);await c.vai(x,y,600,'cubic-bezier(.2,1.4,.5,1)');c.fx('bola','#fff',12,{y:30,d:60,g:40});await c.t('eu','x0|x-4|x4|x0',160,{rep:3});await k.mexe('sy1|sy0',500)},
  async caixa(c){const x=xLivre(c),y=chaoY(),a=c.obj('presentao',tam*.95,x,y,{frente:true});c.poe(x,H()+tam*2);await a.mexe('y-200|y0|y-10|y0',560);await a.mexe('r0|r-5|r5|r0',420);a.mexe('y0,r0|y-70,r-50',420,{parte:'tampa'});c.poe(x,y);c.f('eu','s.3|s1',420);c.fx('estrela',['#ffd54f','#e53935','#fff'],12,{y:60,ang:-1.57,d:90,g:50});await c.arco(x+(rnd()<.5?-1:1)*tam*1.05,y,tam*1.1,650);await c.t('eu','sy.8|sy1',160)},
- async tobogan(c){const e=rnd()<.5,y=chaoY(),x=xLivre(c),t=c.obj('trenozinho',tam*.95,e?-tam:W()+tam,y,{frente:true});c.poe(e?-tam:W()+tam,y-tam*.2);c.vira(e?1:-1);const ms=Math.abs(x-c.s.x)/tam*330+300,sg=e?1:-1;t.style.left=(x-tam*.475)+'px';t.animate([{transform:`translateX(${(e?-tam:W()+tam)-x}px) scaleX(${sg})`},{transform:`scaleX(${sg})`}],{duration:ms,easing:'ease-out',fill:'forwards'});c.f('pe','r-80|r-80',ms);c.f('pd','r-74|r-74',ms);await c.vai(x,y-tam*.2,ms,'ease-out');c.fx('bola','#fff',12,{y:4,d:60});await c.arco(x+sg*tam*.7,y,tam*.4,420);t.tira(500)},
+ async tobogan(c){const e=rnd()<.5,y=chaoY(),x=xLivre(c),t=c.obj('trenozinho',tam*.95,e?-tam:W()+tam,y,{frente:true});c.poe(e?-tam:W()+tam,y-tam*.2);c.vira(e?1:-1);const ms=Math.abs(x-c.s.x)/ritmo()*330+300,sg=e?1:-1;t.style.left=(x-tam*.475)+'px';t.animate([{transform:`translateX(${(e?-tam:W()+tam)-x}px) scaleX(${sg})`},{transform:`scaleX(${sg})`}],{duration:ms,easing:'ease-out',fill:'forwards'});c.f('pe','r-80|r-80',ms);c.f('pd','r-74|r-74',ms);await c.vai(x,y-tam*.2,ms,'ease-out');c.fx('bola','#fff',12,{y:4,d:60});await c.arco(x+sg*tam*.7,y,tam*.4,420);t.tira(500)},
  async lado(c){doLado(c);await c.anda(xLivre(c))},
  async tumulo(c){if(NAT())return E.monte(c);const x=xLivre(c),y=chaoY();c.poe(x,y+tam*1.15);const l=c.obj('lapide',tam*.55,x+tam*.5,y);await l.mexe('y40|y0',500);for(let i=0;i<3;i++){c.fx('bola',['#5d4037','#795548'],4,{y:115,g:30,d:30});await c.esp(180)}await c.vai(x,y,1300,'steps(9)');c.fx('bola',['#5d4037','#795548'],8,{y:2,g:24,d:44});await c.t('eu','r-4|r4|r-3|r0',300)},
  async fumaca(c){c.poe(xLivre(c),chaoY());c.fx('bola',['#b39ddb','#7e57c2','#d1c4e9'],16,{y:45,t:20,d:46,ms:800,fim:1.6});await c.t('eu','s0,o0|s1.1,o1|s1',420)},
@@ -870,7 +893,7 @@ const ELENCO={
  curupira:{nome:'Curupira',trav:1,de:'Brasil',lenda:'Guardião da floresta, de cabelo de fogo e pés virados para trás, que confunde os caçadores.',alt:.9,
   e:[async c=>{const y=chaoY(),x=xLivre(c),d=rnd()<.5?-1:1;c.poe(x,H()+tam*2);for(let i=6;i>=0;i--){const p=c.obj('pegada',tam*.2,x+d*i*tam*.42,y-(i%2)*6);p.mexe(`sx${d},o0|sx${d},o.9`,160);await c.esp(210)}c.poe(x,y);c.vira(-d);c.fx('folha',['#43a047','#8bc34a'],10,{y:40});c.fala('Seguiu a pegada errada!');await c.t('eu','s0|s1.15|s1',420)},
      async c=>{const x=xLivre(c),y=chaoY(),m=c.obj('moita',tam*1.2,x,y,{frente:true});c.poe(x,y+tam);await m.mexe('r0|r-3|r3|r0',700);await c.vai(x,y,500);await c.esp(300)}],
-  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.fala('Tô indo. Ou será que tô vindo?');c.el.classList.add('a-passo');c.vira(-d);await c.vai(d<0?-tam:W()+tam,c.s.y,Math.abs((d<0?0:W())-c.s.x)/tam*900);c.some()},
+  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.fala('Tô indo. Ou será que tô vindo?');c.el.classList.add('a-passo');c.vira(-d);await c.vai(d<0?-tam:W()+tam,c.s.y,Math.abs((d<0?0:W())-c.s.x)/ritmo()*900);c.some()},
      async c=>{c.fx('folha',['#43a047','#8bc34a','#ff9800'],22,{d:80,t:13});await c.t('eu','r0,s1|r300,s.1,o0',700,{fica:1});c.some()}],
   o:[async c=>{c.fx('nota','#aed581',6,{x:18,y:60,ang:-.8,d:80,ms:1500});c.fala('Fiiiu-fiiiu!',1200);await c.t('cab','r0|r-10|r6|r0',1200)},
      async c=>{c.f('cabelo','s1|s1.25|s1',300,{rep:5});c.fx('fogo',['#ff5722','#ffb300'],9,{y:95,ang:-1.57,d:50});await c.t('corpo','y0|y-2|y0',300,{rep:5})}],
@@ -910,9 +933,9 @@ const ELENCO={
   g:async(c,g)=>{if(g&&!g.fim)interromper(g,async k=>{k.fala('Que clarão!');k.f('bd','r0|r-70|r-70|r0',1500);await k.t('cab','r0|r-14|r-14|r0',1500)});await ELENCO.boitata.r[0](c);await ELENCO.boitata.s[1](c)},
   falas:{ocio:['Quem põe fogo no mato presta conta.','Eu sou a lanterna.'],doce:['Virou caramelo.']}},
  lobisomem:{nome:'Lobisomem',de:'Portugal, Brasil e Europa',lenda:'O sétimo filho homem, que vira lobo na lua cheia de sexta-feira.',alt:1.08,
-  e:[async c=>{const y=chaoY();c.poe(-tam*.6,y);c.vira(1);const x=entre(tam*2,W()*.7);c.el.classList.add('humano');c.el.classList.add('a-passo');c.fala('Que lua bonita…');await c.vai(x,y,(x+tam)/tam*620,'linear');c.el.classList.remove('a-passo');c.fala('Ih. É cheia.',900);await c.t('eu','x0|x-3|x3|x0',120,{rep:9});c.fx('bola',['#fff176','#90a4ae'],14,{y:50,d:60});c.el.classList.remove('humano');await c.t('eu','s.8|s1.3|s1',500);await LOBO(c)}],
-  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.vira(d);c.f('corpo','r60,y8|r60,y8',9000,{fica:1});c.el.classList.add('a-trote');await c.vai(d<0?-tam*1.4:W()+tam*1.4,c.s.y,Math.abs((d<0?0:W())-c.s.x)/tam*330+400,'linear');c.some()},
-     async c=>{c.fala('Amanheceu? Tenho reunião às oito.');await c.t('eu','x0|x-3|x3|x0',120,{rep:7});c.el.classList.add('humano');c.vira(1);c.el.classList.add('a-passo');await c.vai(W()+tam,c.s.y,(W()-c.s.x)/tam*620+500,'linear');c.some()}],
+  e:[async c=>{const y=chaoY();c.poe(-tam*.6,y);c.vira(1);const x=entre(tam*2,W()*.7);c.el.classList.add('humano');c.el.classList.add('a-passo');c.fala('Que lua bonita…');await c.vai(x,y,(x+tam)/ritmo()*620,'linear');c.el.classList.remove('a-passo');c.fala('Ih. É cheia.',900);await c.t('eu','x0|x-3|x3|x0',120,{rep:9});c.fx('bola',['#fff176','#90a4ae'],14,{y:50,d:60});c.el.classList.remove('humano');await c.t('eu','s.8|s1.3|s1',500);await LOBO(c)}],
+  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.vira(d);c.f('corpo','r60,y8|r60,y8',9000,{fica:1});c.el.classList.add('a-trote');await c.vai(d<0?-tam*1.4:W()+tam*1.4,c.s.y,Math.abs((d<0?0:W())-c.s.x)/ritmo()*330+400,'linear');c.some()},
+     async c=>{c.fala('Amanheceu? Tenho reunião às oito.');await c.t('eu','x0|x-3|x3|x0',120,{rep:7});c.el.classList.add('humano');c.vira(1);c.el.classList.add('a-passo');await c.vai(W()+tam,c.s.y,(W()-c.s.x)/ritmo()*620+500,'linear');c.some()}],
   o:[LOBO,async c=>{c.fala('Pulga maldita!');await c.t('pd','r0|r-62|r-48|r-62|r-48|r-62|r0',1300);},async c=>{c.f('cab','r0|r10,y6|r10,y6|r0',1800);c.fx('bola','#eceff1',2,{x:24,y:62,d:18});await c.t('eu','x0|x5|x0',300,{rep:5});c.fala('Cheiro de churrasco.')}],
   r:[async c=>{c.fala('Quem é o bom garoto? Eu?');c.f('rabo','r0|r28|r-10|r0',200,{rep:12});c.fx('cora','#ff5c8a',6,{y:90,ang:-1.57,d:50});await c.t('eu','y0|y-7|y0',300,{rep:7})},async c=>{c.fala('Grrrrr…',1000);await c.t('eu','x0|x-2|x2|x0',90,{rep:9});await Rz.bu(c)}],
   g:async c=>{c.fala('Au! Digo… boa noite, seu guarda.');await c.t('corpo','y0|y5|y0',600);await ELENCO.lobisomem.s[0](c)},
@@ -1053,7 +1076,7 @@ const ELENCO={
   falas:{ocio:['Toda história é minha. Pode emprestar.','Oito pernas, zero pressa.'],solta:['Isso daria uma boa história!'],doce:['Troco por um conto.']}},
  chupacabra:{nome:'Chupa-cabra',de:'Porto Rico',lenda:'Fera de espinhos nas costas, olhos vermelhos e fama de sugar cabras desde 1995.',anda:'passo',alt:.95,
   e:[async c=>{const x=xLivre(c),y=chaoY(),m=c.obj('moita',tam*1.2,x,y,{frente:true});c.poe(x,y);c.f('eu','o0|o0',1500);await m.mexe('y70|y0',500);await m.mexe('r0|r-3|r3|r0',300,{rep:3});c.fx('folha',['#2e7d32','#66bb6a'],14,{y:40,d:70});await c.arco(x+(rnd()<.5?-1:1)*tam*1.7,y,tam*.8,560);await c.t('eu','sy.8|sy1',160)}],
-  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.vira(d);while(c.s.x>-tam&&c.s.x<W()+tam)await c.arco(c.s.x+d*tam*1.7,c.s.y,tam*.7,420);c.some()}],
+  s:[async c=>{await aoChao(c);const d=c.s.x<W()/2?-1:1;c.vira(d);while(c.s.x>-tam&&c.s.x<W()+tam)await c.arco(c.s.x+d*ritmo()*1.7,c.s.y,tam*.7,420);c.some()}],
   o:[async c=>{const d=c.s.dir,k=c.obj('cabra',tam*.8,c.s.x+d*tam*1.2,c.s.y);await k.mexe(`x${d*300},sx${-d}|x0,sx${-d}`,1300);const b=c.obj('caixinha',tam*.2,c.s.x+d*tam*.42,c.s.y-tam*.3,{frente:true});c.fala('Calma, dona cabra: hoje é suco.');await c.t('cab','r0|r8|r8|r0',1700);b.tira();c.fala('Shlurp.',800);await k.mexe(`x0,sx${d}|x${d*320},sx${d}`,900)},async c=>{c.f('cauda','r0|r14|r-14|r0',900);await c.t('cab','r0,y0|r18,y8|r14,y6|r18,y8|r0',1700);c.fala('Cheiro de cabra… ou de queijo.')}],
   r:[async c=>{c.fala('Ksssss!',900);c.f('corpo','r0|r-12|r0',700);c.f('boca','s1|s1.6|s1',700);await c.t('eu','x0|x-6|x9|x0',700)},async c=>{c.fala('É só fama! Eu sou intolerante!');await c.t('cab','r0|r-10|r10|r0',360,{rep:3})}],
   g:async(c,g)=>{if(g&&!g.fim){await aoChao(c);const s=c.obj('sanduiche',tam*.34,g.s.x+tam*.4,g.s.y-tam*.4,{frente:true});await c.anda(g.s.x+tam*.7,3);s.tira(100);c.fala('Peguei seu lanche!');interromper(g,async k=>{k.fala('Meu misto-quente!');await k.t('eu','y0|y-9|y0',260,{rep:4})})}await ELENCO.chupacabra.s[0](c)},
@@ -1296,7 +1319,7 @@ Object.assign(ELENCO,{
   r:[async c=>{neveFx(c,20,{y:60});c.f('cab','y0|y-18|y0',500);await c.t('corpo','x0|x-5|x5|x0',200,{rep:3});c.fala('Brrr! Que mão quente!')},async c=>{c.fala('Abraço gelado?');c.f('be','r0|r50|r50|r0',1300);await c.t('bd','r0|r-50|r-50|r0',1300)}],
   g:async(c,g)=>{c.fala('Fico de vigia. Eu não durmo.');await c.t('bd','r0|r-40|r-40|r0',1200)},falas:{ocio:['Zero grau, que delícia.','Ar-condicionado no 5, por favor.'],solta:['Vou virar avalanche!'],doce:['Só se for sorvete.']}},
  nozes:{nome:'Quebra-nozes',t:'natal',bom:1,de:'Alemanha',lenda:'O soldadinho de madeira que ganha vida à meia-noite e enfrenta o Rei dos Ratos.',alt:1.02,
-  e:[async c=>{doLado(c);c.fala('Um, dois! Um, dois!');const x=xLivre(c);while(Math.abs(c.s.x-x)>tam*.6){await c.anda(c.s.x+c.s.dir*tam*.55,1.2);await c.esp(90)}await c.t('bd','r0|r-150|r-150|r0',900)}],
+  e:[async c=>{doLado(c);c.fala('Um, dois! Um, dois!');const x=xLivre(c);while(Math.abs(c.s.x-x)>ritmo()*.6){await c.anda(c.s.x+c.s.dir*ritmo()*.55,1.2);await c.esp(90)}await c.t('bd','r0|r-150|r-150|r0',900)}],
   s:[async c=>{await aoChao(c);c.fala('Meia-volta, volver!');c.vira(-c.s.dir);await c.esp(500);await c.anda(c.s.dir<0?-tam:W()+tam,1.3);c.some()}],
   o:[async c=>{const n=c.obj('noz',tam*.18,c.s.x+c.s.dir*tam*.1,c.s.y-c.s.h*.52,{frente:true});await c.t('boca','y0|y7|y7',500);await c.t('boca','y7|y0',90);n.tira(60);c.fx('bola','#a1764a',10,{x:6,y:54,g:50});c.fala('Crac! Próxima.')},async c=>{const r=atores.find(a=>a.id==='ratorei'&&livreSocial(a));c.fala(r?'Rei dos Ratos! Em guarda!':'Em guarda!');if(r){await c.anda(r.s.x-(r.s.x>c.s.x?1:-1)*tam*.9,2);interromper(r,async k=>{k.olha(c.s.x);for(let i=0;i<4;i++){k.fx('estrela','#fff59d',2,{x:36,y:56});await k.t('bd','r0|r-46|r10',330)}k.fala('Eu volto com sete cabeças!');await S.foge(k)})}for(let i=0;i<4;i++)await c.t('bd','r-60|r-110|r-60',330)}],
   r:[async c=>{for(let i=0;i<4;i++)await c.t('boca','y0|y7|y0',220);c.fala('Tec, tec, tec, tec!')},async c=>{c.fala('Descansar!');await c.t('eu','r0|r5|r-5|r0',800)}],
@@ -1432,7 +1455,7 @@ Object.assign(ELENCO,{
   g:async(c,g)=>{c.fala('Luz! Queima! Hihihi!');await c.t('eu','x0|x-4|x4|x0',100,{rep:6});await ELENCO.kalli.s[0](c)},falas:{ocio:['Quase derrubei o mundo ano passado.','A árvore sarou de novo. Que raiva.'],bagunca:['Bagunça das profundezas!','Vou serrar este aqui!'],solta:['Pra cima não! Pra baixo!'],doce:['Melado! Gruda na serra!']},
   dias:[{de:1225,ate:106,falas:['Doze noites de bagunça!'],o:[async c=>ELENCO.kalli.o[2](c)]}]},
  palhaco:{nome:'Palhaço da Folia de Reis',t:'natal',bom:1,trav:1,de:'Brasil',lenda:'Mascarado que protege a bandeira e diverte as casas da folia, do Natal ao dia de Reis.',alt:1.08,
-  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#e53935','#43a047'],5,{y:90});c.fala('Ô de casa! A folia chegou!');while(Math.abs(c.s.x-x)>tam*.9){c.olha(x);await c.arco(c.s.x+c.s.dir*tam*.9,c.s.y,tam*.3,360)}c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560)}],
+  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#e53935','#43a047'],5,{y:90});c.fala('Ô de casa! A folia chegou!');while(Math.abs(c.s.x-x)>ritmo()*.9){c.olha(x);await c.arco(c.s.x+c.s.dir*ritmo()*.9,c.s.y,tam*.3,360)}c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560)}],
   s:[async c=>{await aoChao(c);c.fala('Obrigado pela oferta! Até a próxima casa!');await c.t('corpo','r0|r28|r28|r0',900);await c.anda(c.s.x<W()/2?-tam*1.1:W()+tam*1.1,1.8);c.some()}],
   o:[async c=>{const b=c.obj('bandeira',tam*.55,c.s.x+c.s.dir*tam*.75,c.s.y);await b.mexe('sy0|sy1',300);c.fala('A bandeira ninguém leva!');for(let i=0;i<3;i++)await c.t('bd','r-40|r-110|r-20|r-40',460);await b.mexe('r0|r-5|r5|r0',500)},async c=>{c.fala(sorteia(['Seu dono da casa, bom coração: me vê uma prosa e um pedaço de pão!','Vim de longe, vim a pé: quem me vê sabe quem é!','Pulo alto, caio em pé, só não danço sem café!']),3400);for(let i=0;i<4;i++){c.f('pe','r0|r-50|r0',340);await c.arco(c.s.x+(i%2?-1:1)*tam*.3,c.s.y,tam*.3,420)}}],
   r:[async c=>{c.f('gorro','r0|r-20|r20|r0',400);c.f('eu','r0|r360',600);await c.arco(c.s.x,c.s.y,tam*.9,640);c.fala('Cambalhota de folião!')},async c=>{c.fala('Tira a mão da máscara, que dá azar!');await c.t('bd','r0|r-60|r20|r0',600)}],
@@ -1445,7 +1468,7 @@ Object.assign(ELENCO,{
   r:[async c=>{c.fala('Barriga esfregada, sorte dobrada!');c.fx('estrela','#ffd54f',10,{y:40});await c.t('corpo','s1|s1.08|s1',260,{rep:5})},async c=>{c.f('boca','s1|s1.4|s1',220,{rep:5});c.fala('Ha, ha, ha, ha!');await c.t('eu','y0|y-4|y0',220,{rep:6})}],
   g:async(c,g)=>{c.fala('Você vigia na frente, eu atrás. Ha!');await c.t('leque','r0|r-30|r20|r0',500,{rep:2})},falas:{ocio:['Rir não pesa no saco.','Vejo você. Pelas costas.'],solta:['Ha! Peso de sorte!'],doce:['Cabe na barriga!']}},
  kakamotobi:{nome:'Kakamotobi',t:'natal',bom:1,de:'Gana',lenda:'Os mascarados coloridos do Fancy Dress desfilam pelas ruas do Natal ao dia 1º de janeiro.',alt:1.06,
-  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#ec407a','#7cb342'],8,{y:90,d:90});c.fala('Abram a rua!');while(Math.abs(c.s.x-x)>tam*.8){c.olha(x);c.f('eu','r0|r-10|r10|r0',420);await c.anda(c.s.x+c.s.dir*tam*.75,1.5)}await O.danca(c)}],
+  e:[async c=>{doLado(c);const x=xLivre(c);c.fx('nota',['#fdd835','#ec407a','#7cb342'],8,{y:90,d:90});c.fala('Abram a rua!');while(Math.abs(c.s.x-x)>ritmo()*.8){c.olha(x);c.f('eu','r0|r-10|r10|r0',420);await c.anda(c.s.x+c.s.dir*ritmo()*.75,1.5)}await O.danca(c)}],
   s:[async c=>{await aoChao(c);c.fala('O desfile continua!');c.f('eu','r-8|r8|r-8',400,{rep:12});await c.anda(c.s.x<W()/2?-tam*1.1:W()+tam*1.1,1.4);c.some()}],
   o:[async c=>{for(const a of atores)if(a!==c.m&&livreSocial(a)&&Math.abs(a.s.x-c.s.x)<tam*4)interromper(a,async k=>{k.olha(c.s.x);await O.danca(k)});c.fala('Segue o passo!');await O.danca(c)},async c=>{c.f('be','r0|r120|r120|r0',900);c.f('bd','r0|r-120|r-120|r0',900);await c.t('eu','sx1|sx-1|sx1',900);c.fx('estrela',['#fdd835','#1e88e5','#ec407a'],12);c.fala('Quem está por trás da máscara?')}],
   r:[async c=>{c.f('eu','r0|r360',500);await c.arco(c.s.x,c.s.y,tam*.8,560);c.fala('Pirueta!')},async c=>{c.fala('Sem espiar!');await c.t('cab','r0|r-16|r16|r0',700)}],
@@ -3644,13 +3667,13 @@ let REU = null,
   ultMot = '',
   alvoN = 2,
   proxAlvo = 0;
-// o movimento do dia a dia: quase sempre poucos, às vezes meia dúzia, conforme a largura da página; nunca passa do teto escolhido
+// o movimento do dia a dia: na live, a cena fica sempre perto do número escolhido; no painel ele varia sozinho, de uns poucos até o número
 function movimento(t, lim) {
+  if (naLive()) return lim;
   if (t > proxAlvo) {
     proxAlvo = t + entre(45, 130) * 1000;
-    const teto = Math.min(lim, Math.max(2, Math.round(W() / (tam * 2.7)))),
-      piso = lim >= 4 ? 2 : 1;
-    alvoN = piso + Math.floor(Math.pow(rnd(), 1.25) * (teto - piso + 1));
+    const piso = Math.min(lim, lim >= 4 ? 2 : 1);
+    alvoN = piso + Math.floor(Math.pow(rnd(), 1.25) * (lim - piso + 1));
   }
   return Math.min(lim, alvoN);
 }
@@ -3723,6 +3746,11 @@ function convocar(op = {}) {
   }
   lugares(r, l);
   medidor(r);
+  {
+    const extra = naCena().filter((a) => !l.includes(a.id));
+    let x = extra.length + r.n - lim;
+    for (const a of porSair(extra)) if (x-- > 0) mandaEmbora(a);
+  }
   proxRonda = Math.max(proxRonda, performance.now() + 90000);
   proxRoda = performance.now() + 120000;
   dirige(r).catch((e) => {
@@ -3865,7 +3893,12 @@ async function dirige(r) {
     };
   // o anfitrião chama
   let h = atores.find((a) => a.id === r.l[0] && !a.fim);
-  if (!h) h = nascer(r.l[0]);
+  if (!h) {
+    await abreVaga();
+    if (!viva()) return;
+    h = emCena(r.l[0]) || nascer(r.l[0]);
+    if (!h) return desfaz(r);
+  }
   const t1 = performance.now();
   while (viva() && !r.pos && performance.now() - t1 < 14000) await espera(150);
   if (!viva()) return;
@@ -3950,7 +3983,7 @@ async function dirige(r) {
   desfaz(r);
   if (batida && ligado) {
     proxRonda = performance.now() + entre(120, 200) * 1000;
-    nascer('guarda', async (c) => {
+    entraGuarda(async (c) => {
       doLado(c);
       c.fala('Quem autorizou esta reunião?!', 2400);
       await c.anda(c.s.x < W() / 2 ? W() * 0.2 : W() * 0.8, 1.8);
@@ -4080,12 +4113,16 @@ function decidir(m) {
   if (REU && REU.lug.has(m.id)) return posto(m, REU);
   if (performance.now() - m.nasceu > m.vida) return despedida(m);
   if (m.id === 'guarda') {
+    m.passeando = 1;
     if (x < 0.45) return sorteia(d.o);
     return x < 0.8 ? O.passeia : async (c) => { c.diz('ocio'); await O.olha(c); };
   }
+  const brinca = naLive() ? brincadeira(m) : null;
+  if (brinca) return brinca;
+  if (naLive() && !conf.passear) return sorteia([O.olha, O.acena, O.pulinho]); // só veio trabalhar: acena e vai embora, sem passear
   const w = noDia(d);
-  if (w && w.o && rnd() < 0.42) return sorteia(w.o);
-  const arte = naLive() ? brincadeira(m) : travessura(m);
+  if (w && w.o && rnd() < 0.42) { m.passeando = 1; return sorteia(w.o); }
+  const arte = travessura(m);
   if (arte) return arte;
   if ((BAG.size || ROUBO.size) && ajudante(m) && !m.social && rnd() < 0.6) return B.ajuda;
   if (atores.length > 1 && !m.social && rnd() < 0.17) {
@@ -4094,19 +4131,66 @@ function decidir(m) {
       await c.esp(400);
     };
   }
+  m.passeando = 1;
   if (x < 0.34) return sorteia(d.o);
   if (x < 0.47) return async (c) => { c.diz('ocio'); await sorteia([O.olha, O.acena, O.coca])(c); };
   if (x < 0.72) return d.anda === 'pulo' || d.anda === 'trote' ? O.passeinho : sorteia([O.passeia, O.passeinho]);
-  if (x < 0.8) return O.sobe;
+  if (x < 0.8) return naLive() ? O.passeia : O.sobe; // (na live, subir nos overlays é brincadeira: quem marca a hora é «Brincam»)
   if (x < 0.87 && !naLive() && conf.mexer) return d.trav ? O.cutuca : ajudante(m) ? B.lustra : O.olha;
   return sorteia([O.boceja, O.pulinho, O.danca, O.espirra, O.tropeca, O.senta, O.olha]);
 }
+// Quantos cabem em cena: o número que a pessoa escolheu, de 0 (ninguém) até o elenco inteiro da vez. Vale para todo mundo, o Guarda também,
+// e nunca é passado: quem chega espera uma vaga, e quem tem pressa (um aviso, um chamado) faz alguém sair antes.
 const LIM_NIVEL = [999, 999, 999, 3, 1, 0];
-function limite() {
-  if (performance.now() < expulsoAte) return 0;
-  return Math.min(LIM_NIVEL[protecao()], Math.max(1, Math.min(IDS.length, +conf.quantos || 4)));
+const naCena = () => atores.filter((a) => !a.fim);
+function teto() {
+  if (!pedeTam()) return 0; // tamanho 0: invisíveis
+  const n = conf.quantos == null ? PADRAO.quantos : Math.max(0, Math.round(+conf.quantos) || 0), f = fora();
+  return Math.min(n, IDS.filter((i) => !f.includes(i)).length + (guardaLigado() ? 1 : 0));
+}
+// o que vale agora: o número da pessoa, ou menos, se o Guarda estiver segurando as animações
+const limite = () => (performance.now() < expulsoAte ? 0 : Math.min(LIM_NIVEL[protecao()], teto()));
+let reserva = 0; // lugares de quem já foi chamado e ainda está para entrar
+const vagas = () => limite() - naCena().length - reserva;
+// some já, na fumacinha
+function mandaEmbora(a) {
+  a.saindo = 1;
+  interromper(a, S.fumaca);
+}
+// quem sai primeiro quando falta lugar: quem está à toa há mais tempo. Quem foi chamado pela pessoa fica por último. Ninguém larga um overlay no
+// meio do caminho (ocup 1); quem só pede like ou arruma a tela (ocup 2) termina, a não ser que a pessoa tenha baixado o número (ja)
+const naReuniao = (a) => !!REU && REU.lug.has(a.id);
+const custa = (a) => (naReuniao(a) ? (a.id === REU.l[0] ? 3 : 2) : a.ocup ? 4 : a.social ? 1 : 0);
+const porSair = (l, ja) => l.filter((a) => !a.saindo && !a.preso && (!a.ocup || naReuniao(a) || (ja && a.ocup > 1))).sort((a, b) => (a.chamado || 0) - (b.chamado || 0) || custa(a) - custa(b) || a.nasceu - b.nasceu);
+// a pessoa baixou o número (ou o Guarda segurou): quem passou da conta sai agora
+function enxugar() {
+  const q = naCena(), g = q.find((a) => a.id === 'guarda'), t = teto(), gente = q.filter((a) => a !== g);
+  if (g && !t && !g.saindo) mandaEmbora(g);
+  const lim = Math.min(limite(), t - (g && !g.saindo ? 1 : 0)), ficam = gente.filter((a) => !a.saindo);
+  let sobra = ficam.length - Math.max(0, lim);
+  if (sobra <= 0) return;
+  for (const a of lim > 0 ? porSair(ficam, true) : ficam) if (sobra-- > 0) mandaEmbora(a);
+}
+// abre lugar para quem tem pressa. true = há n lugares agora mesmo
+async function abreVaga(n = 1, cabem = limite) {
+  const g = geral;
+  reserva += n;
+  try {
+    for (let k = 0; k < 70; k++) {
+      if (!ligado || g !== geral || cabem() < n) return false;
+      const q = naCena(), sobra = cabem() - q.length;
+      if (sobra >= n) return true;
+      let falta = n - sobra - q.filter((a) => a.saindo).length;
+      for (const a of porSair(q)) if (falta-- > 0) mandaEmbora(a);
+      await espera(90);
+    }
+    return false;
+  } finally {
+    reserva -= n;
+  }
 }
 function nascer(id, entrada) {
+  if (naCena().length >= teto()) return null; // o número é o número
   const m = new Ator(id, -tam * 6, H()), d = m.d, w = noDia(d);
   m.ger = geral;
   const comum = NAT()
@@ -4131,14 +4215,18 @@ function chamar(id) {
     interromper(j, async (c) => { c.fala('Tô aqui!', 1200); await O.acena(c); });
     return j;
   }
-  if (id === 'guarda') return ronda(true);
-  if (!noTema(id)) return null;
-  const v = atores.filter((a) => a.id !== 'guarda' && !a.fim);
-  if (v.length >= Math.max(8, limite())) interromper(v[0], S.fumaca);
+  if (id !== 'guarda' && !noTema(id)) return null;
   expulsoAte = 0;
-  const m = nascer(id);
-  if (m) m.chamado = performance.now();
-  return m;
+  if (limite() < 1) return null; // com 0, ninguém vem
+  const vem = () => {
+    if (id === 'guarda') return ronda(true);
+    const m = nascer(id);
+    if (m) m.chamado = performance.now();
+    return m;
+  };
+  if (vagas() > 0) return vem();
+  abreVaga().then((ok) => { if (ok && !emCena(id)) vem(); }).catch((e) => errou('chamar', e)); // cena cheia: um sai, este entra
+  return true;
 }
 // quem entra agora: quem não apareceu há mais tempo, com mais chance para o dono do dia e para a turma de quem já está
 function proximoDaFila(q) {
@@ -4157,29 +4245,25 @@ function proximoDaFila(q) {
 }
 function pulso() {
   if (!ligado || D.hidden) return;
-  const t = performance.now(), q = atores.filter((a) => a.id !== 'guarda' && !a.fim), lim = limite();
-  // passou do teto (a pessoa baixou o número ou o Guarda segurou): os que sobram vão embora
-  if (q.length > lim + (naLive() ? 2 : 0) || (q.length > lim && lim === 0)) {
-    // quem a pessoa chamou fica; ninguém larga pela metade o que está fazendo, a não ser que a cena tenha de esvaziar
-    const ordem = q.filter((m) => !lim || !m.ocup).sort((a, b) => (b.chamado || 0) - (a.chamado || 0) || a.nasceu - b.nasceu);
-    for (const a of ordem.slice(lim)) if (!a.saindo) { a.saindo = 1; interromper(a, S.foge); }
-  }
-  if (REU) pulsoReu(t, q, lim);
+  enxugar();
+  const t = performance.now(), q = naCena(), gente = q.filter((a) => a.id !== 'guarda'), passeia = !naLive() || conf.passear;
+  if (REU) pulsoReu(t, gente, limite() - (q.length - gente.length) - reserva);
   else if (conf.reunioes && !naLive() && t > proxReu && !convocar()) proxReu = t + entre(50, 120) * 1000;
-  const alvo = naLive() && !conf.passear ? 0 : movimento(t, lim);
-  if (!REU && q.length < alvo && t > proximo) {
-    const id = proximoDaFila(q);
-    if (id) nascer(id);
-    proximo = t + (q.length ? entre(3500, 11000) : 1500);
+  // a hora da ronda: a próxima vaga é do Guarda
+  const ronda_ = !REU && t > proxRonda && passeia && guardaLigado() && conf.guarda.ordem && !emCena('guarda');
+  if (ronda_ && vagas() > 0) { proxRonda = t + entre(100, 190) * 1000; ronda(); }
+  else if (!ronda_ && !REU && passeia && t > proximo) {
+    const falta = Math.min(vagas(), movimento(t, limite()) - q.length);
+    for (let k = falta > 12 ? 2 : 1; falta > 0 && k > 0 && vagas() > 0; k--) {
+      const id = proximoDaFila(naCena());
+      if (id) nascer(id);
+    }
+    if (falta > 0) proximo = t + (falta > 4 ? entre(200, 900) : falta > 1 ? entre(900, 3000) : entre(3000, 9000)); // cena vazia enche depressa
   }
   conferePoleiros();
   zelar();
-  if (t > proxRoda && q.length > 2) { proxRoda = t + entre(35, 80) * 1000; roda(); }
-  if (t > proxRonda) {
-    proxRonda = t + entre(100, 190) * 1000;
-    if (guardaLigado() && conf.guarda.ordem && !emCena('guarda') && (!naLive() || conf.passear)) ronda();
-  }
-  if (naLive()) pulsoOv(t, q);
+  if (t > proxRoda && gente.length > 2) { proxRoda = t + entre(35, 80) * 1000; roda(); }
+  if (naLive()) pulsoOv(t, naCena());
 }
 
 // ------------------------------------------------------------------ o mouse (e o dedo), só no painel e nas configurações
@@ -4370,11 +4454,35 @@ function conferePoleiros() {
     if (!q || Math.abs(q.top - p.y) > 7 || a.s.x < q.left - 4 || a.s.x > q.right + 4 || (naLive() && !overlays().some((o) => o.e === p.e))) perdeuApoio(a);
   }
 }
+// quem está em cena muda de tamanho na hora; quem está num serviço, assim que terminar
+function redimensionar() {
+  cachePol.t = -1e9;
+  for (const a of naCena()) {
+    if (a.preso) remedir(a);
+    else if (!a.ocup && !a.saindo) {
+      a.cala();
+      interromper(a, a.s.pol ? O.olha : naTelaDeNovo);
+      remedir(a);
+    }
+  }
+}
+// estava chegando, subindo ou voando quando foi interrompido: termina de entrar na tela
+async function naTelaDeNovo(c) {
+  const s = c.s;
+  if (s.y > H() + 2) await c.vai(Math.max(tam * 0.5, Math.min(W() - tam * 0.5, s.x)), chaoY(), 300);
+  else await aoChao(c);
+  if (s.x < tam * 0.3 || s.x > W() - tam * 0.3) await c.anda(xLivre(c), 1.5);
+}
 let ouvindo = false;
 function ouvir() {
   if (ouvindo) return;
   ouvindo = true;
-  addEventListener('resize', () => { medir(); rolou(); });
+  addEventListener('resize', () => {
+    const antes = tam;
+    medir();
+    rolou();
+    if (Math.abs(tam - antes) > antes * 0.2) redimensionar(); // mudança pequena (a barra do celular): cada um acerta no próximo passo
+  });
   if (naLive()) return; // na live ninguém clica: o mouse é do jogo
   addEventListener('pointermove', mover, { passive: false });
   addEventListener('pointerdown', baixar, true);
@@ -4504,6 +4612,12 @@ function mudaNivel(n) {
   if (n > de) alarme();
   else if (!n && guardaLigado()) alivio();
 }
+// O Guarda conta no número: com a cena cheia, alguém some na fumaça antes de ele entrar; com 0, ele não vem (false)
+async function entraGuarda(cena) {
+  const g = emCena('guarda');
+  if (g) { interromper(g, cena); return true; }
+  return (await abreVaga(1, teto)) && !emCena('guarda') && !!nascer('guarda', cena);
+}
 // fim da festa: ele entra correndo e põe todo mundo para fora (para o público, sem falar de técnica)
 function alarme() {
   if (protecao() >= 5) expulsoAte = performance.now() + 30000;
@@ -4519,9 +4633,7 @@ function alarme() {
     await c.esp(2200);
     await S.lado(c);
   };
-  const g = emCena('guarda');
-  if (g) interromper(g, cena);
-  else nascer('guarda', cena);
+  entraGuarda(cena).catch((e) => errou('alarme', e));
 }
 function alivio() {
   expulsoAte = 0;
@@ -4534,7 +4646,7 @@ function alivio() {
     await c.esp(900);
     await S.lado(c);
   };
-  if (!emCena('guarda')) nascer('guarda', cena);
+  if (!emCena('guarda')) entraGuarda(cena).catch((e) => errou('alivio', e));
 }
 
 // ---- os avisos: ele entra no canto, diz e vai embora. No painel, só o balão pode passar na frente de um comentário (e só se não houver lugar livre)
@@ -4551,7 +4663,7 @@ const ultAviso = {};
 let filaAvisos = [];
 function avisar(tipo, v) {
   const a = AVISOS[tipo], g = conf.guarda || {};
-  if (!a || !(ligado || parado) || !g.ligado || !(g.avisos || {})[a.chave]) return false;
+  if (!a || !(ligado || parado) || !g.ligado || !(g.avisos || {})[a.chave] || (naLive() && !teto())) return false;
   const k = tipo + (v && v.rede ? ':' + v.rede : ''), t = performance.now();
   if (ultAviso[k] && t - ultAviso[k] < a.cada * 1000) return false;
   ultAviso[k] = t;
@@ -4565,9 +4677,13 @@ async function darAvisos() {
   try {
     while (filaAvisos.length && (ligado || parado)) {
       if (D.hidden) { await espera(700); continue; }
-      const { f, t } = filaAvisos.shift();
+      const vez = filaAvisos.shift(), { f, t } = vez;
       if (performance.now() - t > 120000) continue; // já passou: não vale mais a pena
-      if (parado) { await avisoParado(f); continue; }
+      if (parado || (!teto() && !naLive())) { await avisoParado(f); continue; } // ninguém aparece: o aviso do painel vem por escrito
+      if (!emCena('guarda') && !(await abreVaga(1, teto))) { // todos ocupados: tenta de novo daqui a pouco
+        if (ligado && teto() > 0) { filaAvisos.unshift(vez); await espera(1500); }
+        continue;
+      }
       await new Promise((ok) => {
         const cena = async (c) => {
           try {
@@ -4593,7 +4709,7 @@ async function darAvisos() {
         };
         const g = emCena('guarda');
         if (g) interromper(g, cena);
-        else nascer('guarda', cena);
+        else if (!nascer('guarda', cena)) ok();
         setTimeout(ok, 30000);
       });
       await espera(900);
@@ -4657,7 +4773,7 @@ function espantar(g, todos) {
   }
 }
 function ronda(chamado) {
-  if (!ligado || (!guardaLigado() && !chamado)) return null;
+  if (!ligado || (!guardaLigado() && !chamado) || vagas() < 1) return null;
   return nascer('guarda', async (c) => {
     c.m.vida = 90000;
     const calmo = !BAG.size && !ROUBO.size && !atores.some((a) => a.d.trav && !a.fim);
@@ -4794,7 +4910,10 @@ const vistos = new WeakMap(); // desde quando cada overlay está na tela
 const VEM = new Map(); // overlay chegando → { a: a animação dele, turma }
 const LEVA = new Map(); // chave do overlay → { k: a moldura vazia, turma }
 const ultTroca = {};
-const FREQ = { pouco: [60, 120], normal: [25, 60], muito: [10, 25] }; // de quanto em quanto tempo brincam com o que está na tela (s)
+// «Brincam» é a parte do tempo (de 0 a 1) que cada um passa mexendo no que está na tela
+const querBrincar = () => Math.max(0, Math.min(100, +conf.brincar || 0)) / 100;
+// o que acabou de entrar fica em paz um pouco, para dar tempo de ler: 20 s, ou menos para quem pediu que brinquem muito (4 s no 100%)
+const esperaBrincar = () => (conf.espera == null ? 20000 - 16000 * Math.max(0, (querBrincar() - 0.2) / 0.8) : conf.espera);
 let proxBrinca = 0, proxPede = 0;
 const chaveOv = (e, tipo) => tipo + ':' + ((e && e.dataset && e.dataset.instance) || '');
 const ondeVale = (tipo) => (conf.onde || {})[tipo === 'featured' ? 'destaque' : 'widgets'] !== false;
@@ -4819,7 +4938,7 @@ function recortar(l) {
 function brinquedos(leve) {
   const t = performance.now();
   return overlays().filter((o) => !o.quieto && (leve || !o.fixo) && !o.solto && !BAG.has(o.e) && !VEM.has(o.e) && ondeVale(o.tipo)
-    && t - (vistos.get(o.e) || t) > (conf.espera == null ? 20000 : conf.espera) && o.q.width < W() * 0.62 && o.q.height < H() * 0.62 && !vazado(o.e));
+    && t - (vistos.get(o.e) || t) > esperaBrincar() && o.q.width < W() * 0.62 && o.q.height < H() * 0.62 && !vazado(o.e));
 }
 
 // ---- por onde o overlay entra e sai: rente ao chão, empurrado de lado; mais alto, pelo caminho mais curto, com alguém pendurado ou voando
@@ -4844,10 +4963,10 @@ function ondeFica(e) {
   for (const [a, t] of l) a.currentTime = t == null ? 0 : t;
   return q;
 }
-// quem chega para o serviço: gente que ainda não está em cena
+// quem chega para o serviço: gente que ainda não está em cena, se houver lugar
 function quemVem(n, alto) {
-  const q = atores.filter((a) => a.id !== 'guarda' && !a.fim), l = [];
-  if (q.length + n > limite() + 2 || limite() < 1) return l;
+  const q = naCena(), l = [];
+  n = Math.min(n, vagas());
   for (let i = 0; i < n; i++) {
     let id = null;
     for (let v = 0; v < (alto ? 4 : 1); v++) {
@@ -4860,10 +4979,43 @@ function quemVem(n, alto) {
   }
   return l;
 }
+// quem já está na tela e pode largar o que está fazendo, o mais perto de (x, y) primeiro
+function aToa(x, y) {
+  const tela = { left: 0, top: 0, right: W(), bottom: H() }, longe = (a) => (a.id === 'guarda' ? 1e6 : a.social ? 1e4 : 0) + Math.hypot(a.s.x - x, a.s.y - y);
+  return naCena().filter((a) => !a.saindo && !a.preso && !a.ocup && !a.leva && bate(a.el.getBoundingClientRect(), tela)).sort((a, b) => longe(a) - longe(b));
+}
+// os que assumem um serviço sem sair ninguém nem entrar ninguém (o Guarda, só se não houver outro)
+function quemPode(n, x, y) {
+  const l = aToa(x, y), g = l.filter((a) => a.id !== 'guarda');
+  return (g.length ? g : l).slice(0, n);
+}
+// num passe de mágica: a fumacinha de quem some num lugar e aparece no outro
+const puf = (c) => c.fx('bola', NAT() ? ['#fff', '#cfe8ff'] : ['#b39ddb', '#7e57c2', '#d1c4e9'], 12, { y: 45, t: 18, d: 46, ms: 700, fim: 1.6 });
+// até onde o serviço espera, em menos de um segundo: perto, correndo (ou voando); longe, num passe de mágica
+async function ateLa(c, x, y, max = 620) {
+  const s = c.s, ms = (Math.hypot(x - s.x, y - s.y) / (ritmo() * 7)) * 1000;
+  if (ms < 25) return;
+  if (ms > max) {
+    puf(c);
+    c.poe(x, y);
+    puf(c);
+    await c.t('eu', 's.2,o0|s1.12,o1|s1', 180);
+    return;
+  }
+  const jeito = c.d.voa ? 'a-voa' : Math.abs(y - s.y) < s.h * 0.4 ? 'a-passo' : '';
+  c.olha(x);
+  if (jeito) c.el.classList.add(jeito);
+  c.el.style.setProperty('--passo', '.16s');
+  try {
+    if (jeito) await c.vai(x, y, Math.max(120, ms), 'cubic-bezier(.3,.1,.4,1)');
+    else await c.arco(x, y, tam * 0.3, Math.max(220, ms));
+  } finally {
+    if (jeito) c.el.classList.remove(jeito);
+  }
+}
 // depois do serviço: fica passeando se couber; senão, vai embora
 function seSobra(c) {
-  const q = atores.filter((a) => a.id !== 'guarda' && !a.fim).length;
-  if (!conf.passear || q > limite()) c.m.vida = performance.now() - c.m.nasceu + entre(1500, 6000);
+  if (!conf.passear || naCena().length > limite()) c.m.vida = performance.now() - c.m.nasceu + entre(1500, 6000);
 }
 const DIZ_TRAZ = () => (NAT()
   ? ['Entrega especial!', 'Este veio do Polo Norte!', 'Cuidado, é frágil!', 'Prontinho, no lugar!', 'Olha o que chegou!']
@@ -4871,6 +5023,7 @@ const DIZ_TRAZ = () => (NAT()
 const DIZ_LEVA = () => (NAT()
   ? ['Este já pode ir para o trenó!', 'Com licença, vou levar!', 'De volta para a oficina!', 'Já deu a hora deste!']
   : ['Com licença, vou levar!', 'Este vai para a cripta!', 'Já deu a hora deste!', 'Some, some, some!']);
+const DIZ_VOLTA = ['Pronto, já levei!', 'Voltei!', 'Serviço feito!'];
 const DIZ_DESTAQUE = ['Olha o que escreveram!', 'Esse comentário é bom!', 'Lê esse aqui!'];
 const bracosPraCima = (c) => { c.f('be', 'r0|r150', 120, { fica: 1 }); c.f('bd', 'r0|r-150', 120, { fica: 1 }); };
 // onde fica quem carrega, com o overlay no lugar q
@@ -4880,11 +5033,13 @@ function maos(c, q, plano, i, n) {
   const voa = !!c.d.voa && q.top > c.s.h * 0.72;
   return { x, y: voa ? q.top + c.s.h * 0.2 : Math.min(H() - 3, q.bottom + c.s.h * 0.93), voa };
 }
-function traz(o, i, n) {
+function traz(o, i, n, daqui) {
   return async (c) => {
     const { q, plano, ms, ease } = o, p = maos(c, q, plano, i, n), d = plano.dx < 0 ? 1 : -1;
     c.m.ocup = 1;
+    c.s.pol = null;
     try {
+      if (daqui) puf(c); // já estava na tela: some daqui e volta trazendo
       c.poe(p.x + plano.dx, p.y + plano.dy);
       c.vira(plano.dx ? d : q.left + q.width / 2 < W() / 2 ? 1 : -1);
       if (plano.modo === 'chao') {
@@ -4932,15 +5087,18 @@ function entrou(e, tipo) {
     if (!conf.trazer || !ondeVale(tipo) || D.hidden || protecao() >= 3 || t < expulsoAte || (antes && t - antes < 2500)) return false;
     const q = ondeFica(e);
     if (!naTela(q) || q.width < 40 || q.height < 24 || q.width * q.height > W() * H() * 0.42) return false;
+    // com lugar sobrando, chega gente nova com ele; com a cena cheia, quem está à toa some e volta trazendo
     const plano = planoDe(q), n = plano.modo === 'alto' && q.width > tam * 4.4 ? 2 : 1, ids = quemVem(n, plano.modo === 'alto' && rnd() < 0.5);
-    if (!ids.length) return false; // ninguém pode vir agora: a entrada da página segue como a pessoa escolheu
+    const daqui = ids.length ? [] : quemPode(n, q.left + q.width / 2, q.bottom), total = ids.length + daqui.length;
+    if (!total) return false; // ninguém pode agora: a entrada da página segue como a pessoa escolheu
     pularEntrada(e);
     const o = { e, tipo, q, plano, ms: tempoDe(plano), ease: plano.dy ? 'cubic-bezier(.25,1.18,.5,1)' : 'cubic-bezier(.2,.75,.35,1)' };
     const a = e.animate([{ transform: passoDe(e, plano.dx, plano.dy) }, { transform: passoDe(e, 0, 0) }], { duration: o.ms, easing: o.ease });
     const v = { a, turma: [] };
     VEM.set(e, v);
     a.onfinish = a.oncancel = () => { if (VEM.get(e) === v) VEM.delete(e); };
-    ids.forEach((id, i) => v.turma.push(nascer(id, traz(o, i, ids.length))));
+    ids.forEach((id, i) => v.turma.push(nascer(id, traz(o, i, total))));
+    daqui.forEach((x, i) => { v.turma.push(x); interromper(x, traz(o, i, total, true)); });
     return true;
   } catch (x) {
     errou('entrou', x);
@@ -4979,20 +5137,36 @@ function largaMoldura(k) {
   if (!l) return;
   LEVA.delete(k);
   l.m.k.remove();
-  for (const a of l.turma) if (a && !a.fim) interromper(a, async (c) => { await aoChao(c); if (!conf.passear) { await S.lado(c); } });
+  for (const a of l.turma) if (a && !a.fim) interromper(a, async (c) => { await naTelaDeNovo(c); if (!conf.passear) await S.lado(c); });
 }
-function leva(o, i, n) {
+// deixou a moldura lá fora: quem já estava em cena volta limpando as mãos
+async function voltaPraCena(c) {
+  const d = c.s.x < W() / 2 ? 1 : -1;
+  c.poe(d > 0 ? -tam * 0.8 : W() + tam * 0.8, chaoY());
+  c.vira(d);
+  await c.esp(entre(500, 1400));
+  await c.anda(xLivre(c), 1.3);
+  if (rnd() < 0.5) c.fala(sorteia(DIZ_VOLTA), 1500);
+}
+// daqui = já estava na tela: vai até a moldura, leva embora e volta. Senão, veio só para isso (a cena estava vazia)
+function leva(o, i, n, daqui) {
   return async (c) => {
     const { q, plano, m, k } = o;
+    const larga = () => { if (!i) { m.k.remove(); if (LEVA.get(k) === o.reg) LEVA.delete(k); } };
     c.m.ocup = 1;
+    c.s.pol = null;
     try {
       const inv = plano.modo === 'chao' ? { ...plano, dx: -plano.dx } : plano; // para levar, empurra pelo lado de dentro
       const p = maos(c, q, inv, i, n), fora_ = plano.dx < 0 ? -1 : 1;
       if (plano.modo === 'chao') {
-        // brota do chão ao lado da moldura e empurra para fora
-        c.poe(p.x, H() + c.s.h);
+        if (daqui) await ateLa(c, p.x, p.y);
+        else { // brota do chão ao lado da moldura
+          c.poe(p.x, H() + c.s.h);
+          c.vira(fora_);
+          await c.vai(p.x, p.y, 200, 'cubic-bezier(.2,1.3,.5,1)');
+        }
+        // e empurra para fora
         c.vira(fora_);
-        await c.vai(p.x, p.y, 200, 'cubic-bezier(.2,1.3,.5,1)');
         c.el.classList.add('a-passo');
         c.el.style.setProperty('--passo', '.24s');
         c.f('eu', 'r0|r12|r8|r12', 900, { fica: 1 });
@@ -5002,21 +5176,30 @@ function leva(o, i, n) {
         if (!i) m.vai(plano.dx, 0, ms, 'cubic-bezier(.45,.05,.7,.9)');
         await c.vai(p.x + plano.dx + fora_ * tam * 0.4, p.y, ms * (1 + (tam * 0.4) / Math.abs(plano.dx)), 'cubic-bezier(.45,.05,.7,.9)');
       } else if (p.voa) {
-        // sai de trás da moldura, agarra por cima e leva pelo ar
-        c.poe(p.x, q.top + c.s.h * 1.02);
+        // agarra por cima e leva pelo ar
+        if (daqui) await ateLa(c, p.x, p.y);
+        else c.poe(p.x, q.top + c.s.h * 1.02); // sai de trás da moldura
         c.vira(plano.dx ? fora_ : 1);
         c.el.classList.add('a-voa');
-        await c.vai(p.x, p.y, 220, 'ease-out');
+        if (!daqui) await c.vai(p.x, p.y, 220, 'ease-out');
         if (!i && rnd() < 0.45) c.fala(sorteia(DIZ_LEVA()), 1200);
         const dy = plano.dx ? -H() * 0.12 : -(q.bottom + 20), ms = tempoDe(plano, 1100);
         if (!i) m.vai(plano.dx, dy, ms, 'cubic-bezier(.5,0,.8,.7)', plano.dx ? fora_ * 5 : 0);
         await c.vai(p.x + plano.dx, p.y + dy, ms, 'cubic-bezier(.5,0,.8,.7)');
       } else {
-        // escorrega de trás da moldura, pendura-se, cai com ela e sai carregando na cabeça
-        c.poe(p.x, Math.min(H() - 3, q.bottom));
+        // pendura-se na moldura, cai com ela e sai carregando na cabeça
+        const pertinho = daqui && c.s.y > H() - tam * 0.6 && (Math.abs(c.s.x - p.x) / (ritmo() * 7)) * 1000 < 430;
+        if (pertinho) { // corre até embaixo e pula
+          await ateLa(c, p.x, c.s.y, 460);
+          await c.t('eu', 'sy1|sy.7|sy1.1', 110);
+        } else { // escorrega de trás da moldura
+          if (daqui) puf(c);
+          c.poe(p.x, Math.min(H() - 3, q.bottom));
+          if (daqui) puf(c);
+        }
         c.vira(fora_);
         bracosPraCima(c);
-        await c.vai(p.x, p.y, 170, 'ease-out');
+        await c.vai(p.x, p.y, pertinho ? Math.max(130, Math.min(300, (c.s.y - p.y) * 0.45)) : 170, 'ease-out');
         const cai = Math.max(0, H() - 4 - p.y), tq = Math.max(160, Math.sqrt(cai) * 15);
         if (!i) m.vai(0, cai, tq, 'cubic-bezier(.5,0,1,.7)');
         await c.vai(p.x, p.y + cai, tq, 'cubic-bezier(.5,0,1,.7)');
@@ -5028,10 +5211,13 @@ function leva(o, i, n) {
         if (!i) m.vai(dx, cai, ms, 'cubic-bezier(.4,.05,.75,.95)');
         await c.vai(p.x + dx, p.y + cai, ms, 'cubic-bezier(.4,.05,.75,.95)');
       }
-      c.some();
+      larga();
+      const fica = daqui && conf.passear && c.m.id !== 'guarda' && performance.now() - c.m.nasceu < c.m.vida && naCena().length <= limite();
+      if (fica) c.m.fila.unshift(voltaPraCena);
+      else c.some();
     } finally {
       c.m.ocup = 0;
-      if (!i) { m.k.remove(); if (LEVA.get(k) === o.reg) LEVA.delete(k); }
+      larga();
     }
   };
 }
@@ -5044,19 +5230,22 @@ function saiu(e, tipo) {
     if (BAG.has(e)) devolve(e, 0);
     if (v) { // saiu antes de terminar de chegar: a saída normal da página resolve
       v.a.cancel();
-      for (const a of v.turma) if (a && !a.fim) interromper(a, S.foge);
+      for (const a of v.turma) if (a && !a.fim) interromper(a, conf.passear ? naTelaDeNovo : S.foge);
       return false;
     }
     if (!conf.trazer || !ondeVale(tipo) || D.hidden || protecao() >= 3 || LEVA.has(k)) return false;
     const q = caixa(e);
     if (!naTela(q) || q.width < 40 || q.height < 24 || q.width * q.height > W() * H() * 0.42 || vazado(e) || (overlays(true).find((o) => o.e === e) || {}).solto) return false;
-    const plano = planoDe(q), n = plano.modo === 'alto' && q.width > tam * 4.4 ? 2 : 1, ids = quemVem(n, plano.modo === 'alto' && rnd() < 0.4);
-    if (!ids.length) return false;
+    // Quem já está na tela é que tira. Só com a cena vazia entra alguém para isso; e, com todos ocupados, a saída da página resolve sozinha
+    const plano = planoDe(q), alto = plano.modo === 'alto', n = alto && q.width > tam * 4.4 ? 2 : 1, daqui = quemPode(n, q.left + q.width / 2, q.bottom);
+    const ids = daqui.length || (conf.passear && naCena().length) ? [] : quemVem(n, alto && rnd() < 0.4), total = daqui.length + ids.length;
+    if (!total) return false;
     const m = moldura(e, q), reg = { m, turma: [] }, o = { e, tipo, q, plano, m, k, reg };
     LEVA.set(k, reg);
     e.classList.add('pers-levado');
     setTimeout(() => { if (LEVA.get(k) === reg) { LEVA.delete(k); m.k.remove(); } }, 4000); // rede de segurança
-    ids.forEach((id, i) => reg.turma.push(nascer(id, leva(o, i, ids.length))));
+    daqui.forEach((x, i) => { reg.turma.push(x); interromper(x, leva(o, i, total, true)); });
+    ids.forEach((id, i) => reg.turma.push(nascer(id, leva(o, i, total))));
     return true;
   } catch (x) {
     errou('saiu', x);
@@ -5065,10 +5254,11 @@ function saiu(e, tipo) {
 }
 
 // ---- brincar com o que está na tela há um tempo
+const poleirosDeBrincar = () => { const s = new Set(brinquedos(true).map((o) => o.e)); return poleiros().filter((p) => s.has(p.e) && !BAG.has(p.e)); };
 const V = {
   // sobe em cima e fica um tempo por lá
   async senta(c) {
-    const l = poleiros().filter((p) => p.alto && !BAG.has(p.e));
+    const l = poleirosDeBrincar().filter((p) => p.alto);
     if (!l.length) return O.passeinho(c);
     const p = sorteia(l), alto = c.s.y - p.y;
     if (c.d.voa) await c.vai(p.x, p.y, 1500);
@@ -5098,7 +5288,7 @@ const V = {
   },
   // espia de trás da beirada
   async espia(c) {
-    const l = poleiros().filter((p) => p.fresta && !BAG.has(p.e));
+    const l = poleirosDeBrincar().filter((p) => p.fresta);
     if (!l.length) return O.olha(c);
     const p = sorteia(l);
     c.fx('bola', NAT() ? ['#fff', '#cfe8ff'] : ['#b39ddb', '#7e57c2'], 10, { t: 16 });
@@ -5140,14 +5330,40 @@ const V = {
     await c.t('bd', 'r0|r-125|r-112|r-125|r-112|r0', 1800);
   },
 };
+// escolhe o que fazer com o que está na tela (só o que dá para fazer agora) e marca o tempo
+function vaiBrincar(m) {
+  const pol = poleirosDeBrincar(), mexe = BAG.size < 2 && brinquedos().length > 0;
+  const l = mexe && m.d.trav ? [B.entorta, B.entorta, B.empurra, B.gangorra] : ajudante(m) ? [V.lustra, V.lustra, V.mostra] : [V.mostra, mexe ? B.gangorra : V.lustra];
+  if (pol.some((p) => p.alto)) l.push(V.senta, V.senta);
+  if (pol.some((p) => p.fresta)) l.push(V.espia);
+  return contando(sorteia(l));
+}
+// tudo o que há na tela está torto agora: vem alguém arrumar, e os outros vêm ver
+const acode = async (c) => {
+  if (ajudante(c.m) || rnd() < 0.4) {
+    c.m.ocup = 2;
+    try { if (await arrumar(c, 1)) return; } finally { c.m.ocup = 0; }
+  }
+  await V.mostra(c);
+};
+function contando(f) {
+  return async (c) => {
+    const eu = c.m, t0 = performance.now();
+    eu.brinca = 1;
+    try { await f(c); } finally {
+      eu.brinca = 0;
+      if (eu.conta) eu.conta.foi += performance.now() - t0;
+    }
+  };
+}
+// é hora de brincar? Cada um faz a sua conta: quanto já brincou, e desde quando há com o que brincar
 function brincadeira(m) {
-  const t = performance.now(), f = FREQ[conf.brincar];
-  if (!f || t < proxBrinca || m.ocup || m.saindo || !brinquedos(true).length) return null;
-  proxBrinca = t + entre(f[0], f[1]) * 1000;
-  const pode = brinquedos().length > 0;
-  if (pode && m.d.trav && BAG.size < 2) return sorteia([B.entorta, B.entorta, B.empurra, B.gangorra, V.senta, V.espia]);
-  if (ajudante(m)) return sorteia([V.lustra, V.lustra, V.senta, V.espia, V.mostra]);
-  return sorteia([V.senta, V.senta, V.espia, V.mostra, pode && BAG.size < 2 ? B.gangorra : V.lustra]);
+  const v = querBrincar(), t = performance.now();
+  if (!v || m.ocup || m.saindo) return null;
+  const livre_ = brinquedos(true).length > 0;
+  if (!livre_ && !(BAG.size && overlays().some((o) => BAG.has(o.e)))) { m.conta = null; return null; }
+  const c = m.conta || (m.conta = { de: t, foi: entre(0, 9000) * (1 - v) }); // cada um começa num ponto da sua conta: não vão todos juntos
+  return v < 1 && c.foi >= v * (t - c.de) ? null : livre_ ? vaiBrincar(m) : contando(acode);
 }
 
 // ---- pedir: like, sininho, inscrição… só o que existe na rede em que a live está
@@ -5172,7 +5388,7 @@ function oQuePedir(id, so) {
 const GESTO_PEDE = { like: 'joinha', sino: 'sininho', inscrever: 'coracao', seguir: 'coracao', geral: 'balaozinho', propria: 'balaozinho' };
 function pedindo(x, chega) {
   return async (c) => {
-    c.m.ocup = 1;
+    c.m.ocup = 2;
     try {
       if (chega) { doLado(c); await c.anda(W() * (c.s.x < W() / 2 ? entre(0.12, 0.3) : entre(0.7, 0.88)), 1.4); }
       else await aoChao(c);
@@ -5195,7 +5411,7 @@ function pedindo(x, chega) {
 }
 function engajar(op = {}) {
   if (!ligado || D.hidden || !conf.falas || !falasProntas) return false;
-  const soltos = atores.filter((a) => a.id !== 'guarda' && livreSocial(a) && !a.leva);
+  const soltos = aToa(W() / 2, H()).filter((a) => a.id !== 'guarda' && !a.social);
   const livres = soltos.filter((a) => !a.s.pol && a.s.y > H() - tam && a.s.x > tam && a.s.x < W() - tam);
   let a = !op.novo && livres.length ? sorteia(livres) : null, id = a ? a.id : quemVem(1)[0];
   if (!id && soltos.length) { a = sorteia(soltos); id = a.id; } // a cena está cheia: quem já está nela é que pede
@@ -5210,14 +5426,14 @@ function pulsoOv(t, q) {
   const l = overlays(true);
   for (const o of l) if (!vistos.has(o.e)) vistos.set(o.e, t);
   recortar(l);
-  if (conf.engajar && conf.falas && t > proxPede && t > expulsoAte) proxPede = t + (engajar() ? Math.max(1, +conf.engajarMin || 10) * 60000 * entre(0.85, 1.15) : 15000);
+  const min = conf.engajarMin == null ? 10 : Math.max(0, +conf.engajarMin || 0); // 0 = um atrás do outro (cada um leva uns 7 segundos)
+  if (conf.engajar && conf.falas && t > proxPede && t > expulsoAte) proxPede = t + (engajar() ? Math.max(9000, min * 60000 * entre(0.85, 1.15)) : min ? 15000 : 3000);
   // quem não passeia só vem para brincar, e vai embora em seguida
-  if (!conf.passear && !q.length && FREQ[conf.brincar] && t > proxBrinca && limite() > 0 && brinquedos(true).length) {
-    const id = proximoDaFila(q);
-    if (id) {
-      const m = nascer(id, async (c) => { await E.lado(c); const f = brincadeira(c.m); if (f) await f(c); c.m.vida = 0; });
-      m.vida = 60000;
-    }
+  const v = querBrincar();
+  if (!conf.passear && v && t > proxBrinca && q.length < Math.ceil(limite() * v) && vagas() > 0 && brinquedos(true).length) {
+    const id = proximoDaFila(q), m = id && nascer(id, async (c) => { await E.lado(c); if (brinquedos(true).length) await vaiBrincar(c.m)(c); c.m.vida = 0; });
+    if (m) m.vida = 60000;
+    proxBrinca = t + ((9000 * (1 - v)) / v) * entre(0.7, 1.3);
   }
 }
 function apagarOv() {
@@ -5263,7 +5479,11 @@ const API = {
     if (SAUDE.nivel && !vigiando()) { expulsoAte = SAUDE.ruim = SAUDE.bom = 0; mudaNivel(0); }
     if (!ligado) return false;
     if (!conf.mexer && !naLive()) devolveTudo(300);
-    if (antes.tamanho !== conf.tamanho || antes.chao !== conf.chao) medir();
+    // o número e o tamanho valem já, também para quem está em cena
+    medir();
+    if (antes.tamanho !== conf.tamanho) redimensionar();
+    if (antes.tamanho !== conf.tamanho || antes.quantos !== conf.quantos) { alvoN = limite(); proxAlvo = performance.now() + 60000; proximo = 0; }
+    enxugar();
     camada();
     for (const a of atores) {
       if (fora().includes(a.id) && !a.saindo) { a.saindo = 1; interromper(a, S.fumaca); }
@@ -5309,13 +5529,13 @@ const API = {
   reunir: () => ligado && !naLive() && convocar(),
   // os botões ▶ das configurações, para ver na hora na tela da live: { quem } chama alguém ('' = o próximo da fila); sem isso, um pedido
   provar(o = {}) {
-    if (!ligado || !naLive()) return false;
+    if (!ligado || !naLive() || !teto()) return false;
     expulsoAte = 0;
     if (o.quem === undefined) {
       const pede = (n) => engajar({ novo: true, so: o.so }) || (n > 0 && setTimeout(() => pede(n - 1), 2000)); // todos ocupados: espera alguém terminar
       return !!pede(4);
     }
-    return !!chamar(ELENCO[o.quem] ? o.quem : proximoDaFila(atores.filter((a) => !a.fim)));
+    return !!chamar(ELENCO[o.quem] ? o.quem : proximoDaFila(naCena()) || (sorteia(naCena()) || {}).id); // (todos já em cena: um deles acena)
   },
   total: (t) => Object.keys(ELENCO).filter((i) => i !== 'guarda' && [t, 'ambos'].includes(ELENCO[i].t || 'bruxas')).length,
   nomes: (t) => Object.keys(ELENCO).filter((i) => i !== 'guarda' && (!t || [t, 'ambos'].includes(ELENCO[i].t || 'bruxas'))),
@@ -5358,7 +5578,7 @@ const API = {
   _: {
     get atores() { return atores; }, get conf() { return conf; }, get REU() { return REU; }, get tam() { return tam; }, get TEMA() { return TEMA; }, get falas() { return [FALAS, falasProntas]; },
     ELENCO, ARTE, OBJ, BAG, ROUBO, VEM, LEVA, SAUDE, B, O, S, E, V, Rz, PEDE, NOEL, DIZ_AJUDA, LADRAO, GRUPOS, DE_SI, MOTIVO, NOME_G, FELIZ,
-    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, planoDe, movimento,
+    interromper, nascer, livre, poleiros, overlays, brinquedos, caixa, zoomDe, traduz, letras, trocaTema, convocar, pulso, limite, teto, vagas, naCena, enxugar, abreVaga, quemPode, protecao, pecas, devolveTudo, pedindo, oQuePedir, brincadeira, planoDe, movimento,
     ensaiar(x) { ENSAIO = x; }, apressar() { proximo = proxRonda = proxReu = proxBrinca = proxPede = proxRoda = proxBag = proxRoubo = 0; },
   },
 };

@@ -2351,4 +2351,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "长着翅膀和金色卷发的孩子，平安夜送来礼物；没人看得见，只听得到铃铛声。",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "锯着支撑世界之树的地底小妖；12月25日到1月6日上来捣乱，这段时间树又长好了。",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "笑口常开的福气和尚，露着肚皮，背着无底袋；据说后脑勺也长着眼睛，好看着孩子们。",
+  "Pronto, já levei!": "好了，搬走啦！",
+  "Voltei!": "我回来啦！",
+  "Serviço feito!": "大功告成！",
 };
