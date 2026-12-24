@@ -1,0 +1,219 @@
+/* 🖌️ v0.193 — O DESENHO DE CADA TEMA: a forma dos cartões, dos botões, das abas e das barras, e o enfeite debaixo da barra
+   de cima. Só o painel e as configurações carregam este arquivo (o tema é a cara do programa, não da transmissão).
+
+   Como funciona: o render.js (aplicarDesenhoDoTema) põe no <body> as classes «com-desenho» e «desenho-<id>»; sem elas, nada
+   daqui vale e a cara é a de sempre. As CORES continuam vindo do tema (--bg, --panel, --accent…).
+
+   Regras da casa:
+   • cor que diz alguma coisa (perigo, no ar, ligado, a faixa da rede no comentário) nunca muda;
+   • nos comentários, que chegam aos montes, só borda e canto: nada de sombra, textura ou animação por linha;
+   • sem parar, só opacidade e transform se mexem (o resto custa pintura) — e tudo para com ♿ «reduzir animações»;
+   • botão «pílula» é 22px, não 99px: os botões altos (os cartões da galeria) ficam com canto redondo, não em forma de ovo;
+   • botão apertado não sai do lugar (o clique na beirada não pode se perder);
+   • nada de backdrop-filter: desfocar por cima de um fundo animado pesa na live, e ainda prenderia os cartões que abrem. */
+
+/* ---------- comuns ---------- */
+/* o que abre por cima dos comentários fica com a cor do tema sem transparência (texto em cima de texto não se lê) */
+body.com-desenho :is(.popover, #drawer, #ctxMenu, #avatarModal, #raffleModal, #climaCompletoModal, #revisaoModal, #comentarioModal, .obs-dialog) {
+  --panel: var(--panel-firme); --panel2: var(--panel2-firme);
+}
+/* o cabeçalho e o pé das colunas têm texto: com o cenário passando atrás, precisam do fundo da barra */
+body.com-desenho :is(.live-col-head, .live-col-foot) { background: var(--panel); }
+body.com-desenho .filters { background: var(--panel); }
+body.com-desenho .list .placeholder { width: fit-content; max-width: 90%; margin-left: auto; margin-right: auto; padding: 10px 18px; border-radius: 14px; background: var(--panel); }
+/* nas configurações: a página rola por baixo do cabeçalho (firme) e o menu lateral fica em cima da paisagem (com fundo) */
+body.com-desenho .cfg-header { --panel: var(--panel-firme); }
+body.com-desenho .cfg-nav { background: var(--panel); border-radius: 18px; padding: 8px; }
+body.com-desenho .cfg-nav--icones { padding: 5px; }
+
+.tema-enfeite, .tema-pisca { position: absolute; left: 0; right: 0; top: 100%; height: 17px; overflow: hidden; pointer-events: none; contain: strict; z-index: 3; }
+.tema-enfeite i { position: absolute; display: block; }
+body:is(.com-enfeite, .com-pisca) { --enfeite-alt: 17px; }
+body:is(.com-enfeite, .com-pisca) > header { position: relative; }
+/* o enfeite tem a faixa só dele: nenhum botão nem texto fica embaixo */
+body:is(.com-enfeite, .com-pisca) > main { padding-top: var(--enfeite-alt); }
+body:is(.com-enfeite, .com-pisca) .cfg-wrap { padding-top: calc(var(--enfeite-alt) + 22px); }
+body:is(.com-enfeite, .com-pisca) .cfg-nav { top: calc(76px + var(--enfeite-alt)); }
+
+.tema-pisca { z-index: 4; }
+.tema-pisca::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; height: 1px; background: rgba(0, 0, 0, 0.55); }
+.tema-pisca i { position: absolute; width: 7px; height: 10px; margin-left: -3.5px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 7px 2px var(--c); will-change: opacity; animation: desenhoPisca var(--ritmo) steps(12) infinite; }
+
+@keyframes desenhoPisca { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes desenhoBrilha { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes desenhoBalanca { from { transform: skewX(-10deg); } to { transform: skewX(10deg); } }
+@keyframes desenhoOnda1 { to { transform: translateX(-120px); } }
+@keyframes desenhoOnda2 { to { transform: translateX(80px); } }
+@keyframes desenhoPinga { 0% { transform: translateY(-7px); animation-timing-function: steps(40); } 60% { transform: translateY(3px); animation-timing-function: steps(26); } 100% { transform: translateY(18px); } }
+body.a11y-sem-animacao :is(.tema-enfeite, .tema-pisca) i { animation: none !important; }
+body.tema-freado :is(.tema-enfeite, .tema-pisca) i, body.tema-freado #obs-tema-luzes :is(i, b) { animation-play-state: paused !important; } /* 👮 o OBS está perdendo quadros */
+@media (prefers-reduced-motion: reduce) { :is(.tema-enfeite, .tema-pisca) i { animation: none !important; } }
+@media print { .tema-enfeite, .tema-pisca { display: none !important; } }
+
+/* ---------- 🎄 Natal: neve acumulada em cima dos cartões, bengala doce na barra, pisca-pisca ---------- */
+body.desenho-natal :is(.card, .live-col) { border: 2px solid #d9e8ef; box-shadow: 0 0 0 1px #0b2a1c, 0 14px 30px -16px rgba(0, 0, 0, 0.8); }
+body.desenho-natal :is(.card, .live-col) { position: relative; }
+body.desenho-natal .live-col { overflow: visible; }
+body.desenho-natal .live-columns { padding-top: 11px; }
+body.desenho-natal :is(.live-col-head) { border-radius: calc(var(--tema-cantos, 14px) - 4px) calc(var(--tema-cantos, 14px) - 4px) 0 0; }
+body.desenho-natal .live-col-foot { border-radius: 0 0 8px 8px; }
+body.desenho-natal :is(.card, .live-col)::before {
+  content: ''; position: absolute; left: 8px; right: 8px; top: -8px; height: 16px; pointer-events: none; z-index: 1; border-radius: 9px 9px 0 0;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='16' viewBox='0 0 220 16'><path d='M0 0H220V5C212 4 210 9 202 9S192 5 184 6 176 13 166 13 154 6 144 6 134 10 126 10 118 5 108 6 98 14 88 14 76 6 66 6 56 10 48 10 38 5 30 6 20 12 12 11 6 5 0 5Z' fill='%23f7fcff'/><path d='M0 5C6 5 6 11 12 11S20 6 30 6 40 10 48 10 56 6 66 6 78 14 88 14 98 7 108 6' fill='none' stroke='%23b8d6e8' stroke-width='1' opacity='.6'/></svg>") repeat-x;
+}
+body.desenho-natal :is(.card, .live-col):nth-of-type(even)::before { background-position-x: -90px; }
+:where(body.desenho-natal) .chat-item { border-top-color: rgba(217, 232, 239, 0.32); border-right-color: rgba(217, 232, 239, 0.22); border-bottom-color: rgba(217, 232, 239, 0.22); }
+body.desenho-natal > header, body.desenho-natal .cfg-header { border-bottom: 5px solid transparent; border-image: repeating-linear-gradient(115deg, #e53935 0 12px, #fff 12px 24px) 5; }
+body.desenho-natal .tema-pisca { top: calc(100% + 5px); }
+body.desenho-natal.com-pisca { --enfeite-alt: 15px; }
+body.desenho-natal :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(180deg, #f2585a, #c9262c); border-color: #ff9a9c; color: #fff; }
+
+/* ---------- 🌌 Aurora: gelo — pingentes, cantos cortados, a luz da aurora no que está escolhido ---------- */
+body.desenho-aurora :is(.card, .live-col) { border: 1.5px solid rgba(93, 242, 182, 0.42); background-image: linear-gradient(160deg, rgba(190, 240, 255, 0.12), transparent 30%, transparent 75%, rgba(150, 120, 255, 0.1)); }
+:where(body.desenho-aurora) .chat-item { border-top-color: rgba(120, 190, 255, 0.34); border-right-color: rgba(190, 130, 255, 0.34); border-bottom-color: rgba(93, 242, 182, 0.26); }
+body.desenho-aurora button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 6px 14px 6px 14px; }
+body.desenho-aurora .tab { border-radius: 6px 14px 0 0; }
+body.desenho-aurora .cfg-nav a { border-radius: 6px 14px 6px 14px; }
+body.desenho-aurora :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(100deg, #5df2b6, #6fd6ff 60%, #b79bff); border-color: transparent; color: #04211d; }
+body.desenho-aurora > header, body.desenho-aurora .cfg-header { border-bottom-color: transparent; background-image: linear-gradient(90deg, rgba(93, 242, 182, 0.13), rgba(120, 190, 255, 0.07) 45%, rgba(180, 120, 255, 0.15)); }
+.tema-enfeite[data-t=aurora] { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='17' viewBox='0 0 120 17'><path d='M0 0H120V3C117 3 116 9 114 9S111 4 108 4 104 16 101 16 97 4 93 4 89 8 86 8 83 3 79 3 74 13 71 13 67 4 63 4 60 7 57 7 54 3 50 3 45 17 42 17 38 5 34 4 31 10 28 10 25 3 21 3 17 12 14 12 10 4 6 4 3 6 0 3Z' fill='%23cdf6ff' fill-opacity='.72'/><path d='M101 14V5M71 11V5M42 14V5M14 10V5' stroke='%23fff' stroke-width='1.2' stroke-opacity='.9'/></svg>") repeat-x; }
+.tema-enfeite[data-t=aurora] i { top: 1px; width: 4px; height: 4px; background: radial-gradient(#fff, transparent 70%); animation: desenhoBrilha 3.2s steps(24) infinite; }
+
+/* ---------- ☀️ Manhã de sol: papel sobre o céu, botões de pílula, toldo na barra ---------- */
+body.desenho-manha :is(.card, .live-col) { border: 1px solid #fff; box-shadow: 0 1px 0 #fff inset, 0 2px 0 #d5e4f1, 0 18px 34px -20px rgba(30, 80, 130, 0.55); }
+:where(body.desenho-manha) .chat-item { border-top-color: #fff; border-right-color: #fff; border-bottom-color: #cfe0ee; }
+body.desenho-manha button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 22px; }
+body.desenho-manha .tab { border-radius: 16px 16px 0 0; }
+body.desenho-manha .cfg-nav a { border-radius: 99px; }
+body.desenho-manha :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(180deg, #ffd868, #ffc02e); border-color: #f2b01e; color: #3b2a00; }
+body.desenho-manha.com-enfeite { --enfeite-alt: 15px; }
+.tema-enfeite[data-t=manha] { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'><path d='M0 0h22v6a11 8 0 0 1-22 0z' fill='%23fff'/><path d='M22 0h22v6a11 8 0 0 1-22 0z' fill='%238cc9ee'/><path d='M0 6a11 8 0 0 0 22 0a11 8 0 0 0 22 0' fill='none' stroke='%230b7fb8' stroke-opacity='.35'/></svg>") repeat-x; }
+
+/* ---------- 🌊 Fundo do mar: escotilhas, botões de bolha, ondas debaixo da barra ---------- */
+body.desenho-mar :is(.card, .live-col) { border: 3px solid #1b7597; box-shadow: 0 0 0 1px #0a3a52, 0 0 0 4px rgba(47, 211, 238, 0.16); background-image: radial-gradient(120% 90px at 50% 0, rgba(150, 240, 255, 0.12), transparent); }
+:where(body.desenho-mar) .chat-item { border-top-color: rgba(120, 225, 250, 0.4); border-right-color: rgba(27, 117, 151, 0.9); border-bottom-color: rgba(27, 117, 151, 0.9); }
+body.desenho-mar button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 22px; }
+body.desenho-mar button:where(.icon-btn, .secondary):where(:not(.danger):not(.active):not(.ativo):not(.ativo-ordenar)) { background-image: radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.26), transparent 38%); }
+body.desenho-mar .tab { border-radius: 18px 18px 0 0; }
+body.desenho-mar .cfg-nav a { border-radius: 99px; }
+body.desenho-mar :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: radial-gradient(circle at 28% 12%, #fff, transparent 34%), linear-gradient(180deg, #7ceaff, #16a9cb); border-color: #a9f3ff; color: #032338; }
+body.desenho-mar > header, body.desenho-mar .cfg-header { border-bottom-color: transparent; background-image: linear-gradient(180deg, rgba(120, 225, 250, 0.13), transparent); }
+.tema-enfeite[data-t=mar] i { left: -120px; right: -120px; top: 0; height: 16px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='16' viewBox='0 0 120 16'><path d='M0 0H120V7C105 7 105 14 90 14S75 7 60 7 45 14 30 14 15 7 0 7Z' fill='%230b5f86' fill-opacity='.85'/></svg>") repeat-x; animation: desenhoOnda1 9s steps(135) infinite; }
+.tema-enfeite[data-t=mar] i + i { height: 12px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='12' viewBox='0 0 80 12'><path d='M0 0H80V4C70 4 70 10 60 10S50 4 40 4 30 10 20 10 10 4 0 4Z' fill='%23063450'/><path d='M0 4C10 4 10 10 20 10S30 4 40 4 50 10 60 10 70 4 80 4' fill='none' stroke='%23bff4ff' stroke-width='1.6' stroke-opacity='.85'/></svg>") repeat-x; animation: desenhoOnda2 7s steps(105) infinite; }
+
+/* ---------- ⚡ Sala de radar: linhas grossas, cantos retos, faixa de sinalização; nada translúcido, nada de sombra ---------- */
+body.desenho-radar { --radar: #fff; }
+body.desenho-radar:is(.light, .tema-claro) { --radar: #000; } /* cores claras: a linha e a letra escurecem */
+body.desenho-radar:is(.light, .tema-claro) :is(header h1, .cfg-header h1) span:not(.ver) { color: var(--radar); } /* o amarelo some no branco */
+body.desenho-radar :is(.card, .live-col) { border: 3px solid var(--radar); box-shadow: none; }
+:where(body.desenho-radar) .chat-item { border-top: 2px solid var(--radar); border-right: 2px solid var(--radar); border-bottom: 2px solid var(--radar); border-left-width: 8px; }
+body.desenho-radar button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 0; font-weight: 700; }
+body.desenho-radar button:where(.icon-btn, .secondary, .modo-btn) { border: 2px solid var(--radar); }
+body.desenho-radar .tab { border: 2px solid var(--radar); border-bottom: 0; border-radius: 0; font-weight: 800; color: var(--radar); }
+body.desenho-radar .cfg-nav a { border-radius: 0; border-width: 2px; color: var(--radar); font-weight: 700; }
+body.desenho-radar :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: var(--accent); border-color: var(--accent); color: var(--accent-txt, #000); }
+body.desenho-radar > header, body.desenho-radar .cfg-header { border-bottom: 3px solid var(--radar); }
+/* a borda deste tema é branca: o que a usa de fundo (contadores, selos) precisa de fundo preto */
+body.desenho-radar :is(.tab .count, .live-col-head .count, .chat-item .badge:not(.sc):not(.badge-role):not(.queued), .chat-item .badge-extra) { background: #000; color: #fff; box-shadow: 0 0 0 1px var(--radar); }
+body.desenho-radar :is(button, a, input, select, textarea):focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+body.desenho-radar.com-enfeite { --enfeite-alt: 11px; }
+.tema-enfeite[data-t=radar] { height: 8px; top: calc(100% + 3px); background: repeating-linear-gradient(-45deg, #ffe600 0 12px, #000 12px 24px); }
+
+/* ---------- 🎆 Réveillon: preto e folha de ouro, filete duplo, guirlanda ---------- */
+body.desenho-reveillon { --desenho-ouro: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='40' viewBox='0 0 70 40'><g fill='%23f5c542' fill-opacity='.20'><path d='M12 8l1 3 3 1-3 1-1 3-1-3-3-1 3-1z'/><path d='M50 24l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z'/><circle cx='34' cy='9' r='1'/><circle cx='26' cy='31' r='1'/></g></svg>"); }
+body.desenho-reveillon :is(.card, .live-col) { border: 1px solid #a9822c; box-shadow: 0 0 0 3px rgba(4, 6, 15, 0.9), 0 0 0 4px rgba(245, 197, 66, 0.55); background-image: var(--desenho-ouro); }
+:where(body.desenho-reveillon) .chat-item { border-top-color: rgba(245, 197, 66, 0.42); border-right-color: rgba(107, 86, 38, 0.9); border-bottom-color: rgba(107, 86, 38, 0.9); }
+body.desenho-reveillon :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(105deg, #b8861b, #fff0b8 38%, #e5b53a 62%, #a87818); border-color: #ffe08a; color: #241a04; }
+body.desenho-reveillon > header, body.desenho-reveillon .cfg-header { background-image: var(--desenho-ouro); border-bottom: 2px solid #c9992e; }
+body.desenho-reveillon :is(header h1, .cfg-header h1, .card h3, .pop-title) { color: #ffe08a; }
+body.desenho-reveillon:is(.light, .tema-claro) :is(header h1, .cfg-header h1, .card h3, .pop-title) { color: #7a5600; }
+.tema-enfeite[data-t=reveillon] { top: calc(100% + 2px); background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='16' viewBox='0 0 140 16'><defs><linearGradient id='g' x2='0' y2='1'><stop stop-color='%23fff0b8'/><stop offset='1' stop-color='%23b8861b'/></linearGradient></defs><path d='M0 0Q35 20 70 0Q105 20 140 0' fill='none' stroke='url(%23g)' stroke-width='2.6'/><path d='M0 0Q35 11 70 0Q105 11 140 0' fill='none' stroke='%23f5c542' stroke-opacity='.45'/><path d='M66 0h8l-1 5 2 9h-10l2-9z' fill='url(%23g)'/><path d='M-4 0h8l-1 5 2 9h-10l2-9zM136 0h8l-1 5 2 9h-10l2-9z' fill='url(%23g)'/></svg>") repeat-x; }
+.tema-enfeite[data-t=reveillon] i { width: 9px; height: 9px; top: 3px; background: radial-gradient(#fff 12%, rgba(255, 224, 138, 0.7) 30%, transparent 65%); animation: desenhoBrilha 2.4s steps(18) infinite; }
+
+/* ---------- 🎭 Carnaval: losangos do arlequim, moldura de cinco cores, franja de papel ---------- */
+body.desenho-carnaval { --desenho-losango: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='48' viewBox='0 0 28 48'><path d='M14 0L28 24 14 48 0 24Z' fill='%23fff' fill-opacity='.045'/></svg>"); }
+body.desenho-carnaval :is(.card, .live-col) { border: 3px solid; border-image: none; border-color: #ffd23f #ff4f9a #46b8ff #22d18b; background-image: var(--desenho-losango); }
+:where(body.desenho-carnaval) .chat-item { border-top-color: rgba(255, 210, 63, 0.5); border-right-color: rgba(255, 79, 154, 0.6); border-bottom-color: rgba(70, 184, 255, 0.45); }
+body.desenho-carnaval button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 14px 4px 14px 4px; }
+body.desenho-carnaval .tab { border-radius: 14px 4px 0 0; }
+body.desenho-carnaval .cfg-nav a { border-radius: 14px 4px 14px 4px; }
+body.desenho-carnaval :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(90deg, #ffd23f, #ff8f3c 50%, #ff4f9a); border-color: transparent; color: #2b0b4a; }
+body.desenho-carnaval > header, body.desenho-carnaval .cfg-header { border-bottom-color: transparent; background-image: var(--desenho-losango), linear-gradient(90deg, rgba(255, 79, 154, 0.24), rgba(255, 210, 63, 0.12) 50%, rgba(34, 209, 139, 0.22)); }
+body.desenho-carnaval.com-enfeite { --enfeite-alt: 15px; }
+.tema-enfeite:is([data-t=carnaval], [data-t=junino]) i { left: -12px; right: -12px; top: 0; height: 18px; background-repeat: repeat-x; transform-origin: 50% 0; animation: desenhoBalanca 1s steps(15) infinite alternate; }
+
+/* ---------- 🐣 Páscoa: tudo macio, bolinhas, varal de ovos ---------- */
+body.desenho-pascoa { --desenho-bolinhas: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'><circle cx='7' cy='7' r='2' fill='%23b03a7c' fill-opacity='.10'/><circle cx='20' cy='20' r='2' fill='%235fb58a' fill-opacity='.16'/></svg>"); }
+body.desenho-pascoa :is(.card, .live-col) { border: 3px solid #fff; background-image: var(--desenho-bolinhas); box-shadow: 0 0 0 2px #f3c6dc, 0 16px 30px -18px rgba(176, 58, 124, 0.55); }
+body.desenho-pascoa :is(.card, .live-col):nth-child(3n + 2) { box-shadow: 0 0 0 2px #b7e3cb, 0 16px 30px -18px rgba(70, 150, 110, 0.55); }
+body.desenho-pascoa :is(.card, .live-col):nth-child(3n) { box-shadow: 0 0 0 2px #cdbdf5, 0 16px 30px -18px rgba(110, 80, 190, 0.55); }
+:where(body.desenho-pascoa) .chat-item { border-top-color: #f3c6dc; border-right-color: #cdbdf5; border-bottom-color: #b7e3cb; }
+body.desenho-pascoa button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 22px; }
+body.desenho-pascoa .tab { border-radius: 20px 20px 0 0; }
+body.desenho-pascoa .cfg-nav a { border-radius: 99px; }
+body.desenho-pascoa :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: linear-gradient(180deg, #ffc4dc, #f79cc4); border-color: #ef7fb0; color: #4a1436; }
+body.desenho-pascoa > header, body.desenho-pascoa .cfg-header { border-bottom-color: transparent; background-image: var(--desenho-bolinhas); }
+.tema-enfeite[data-t=pascoa] { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='17' viewBox='0 0 200 17'><path d='M0 1Q50 7 100 1T200 1' fill='none' stroke='%23b98ab0' stroke-width='1.2'/><g transform='translate(17 3)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%23ff9fc0'/><path d='M-4.4 5l2.2 2 2.2-2 2.2 2 2.2-2' stroke='%23fff' fill='none' stroke-width='1.3'/></g><g transform='translate(50 4.3)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%238fd8bd'/><circle cx='-1.8' cy='4' r='1.1' fill='%23fff'/><circle cx='1.8' cy='7' r='1.1' fill='%23fff'/></g><g transform='translate(83 3)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%23ffd27a'/><path d='M-4.5 5.6h9' stroke='%23fff' stroke-width='1.8'/></g><g transform='translate(117 0.5)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%23b9a5f0'/><path d='M-4.4 5l2.2 2 2.2-2 2.2 2 2.2-2' stroke='%23fff3a8' fill='none' stroke-width='1.3'/></g><g transform='translate(150 0)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%238fc7f2'/><circle cx='-1.8' cy='7' r='1.1' fill='%23fff'/><circle cx='1.8' cy='4' r='1.1' fill='%23fff'/></g><g transform='translate(183 0.5)'><ellipse rx='4.7' ry='5.8' cy='5.6' fill='%23ffb59a'/><path d='M-4.5 5.6h9' stroke='%23fff' stroke-width='1.8'/></g></svg>") repeat-x; }
+
+/* ---------- 🌽 Festa Junina: chita xadrez, costura, bandeirinhas ---------- */
+body.desenho-junino { --desenho-xadrez: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><path d='M0 0h12v24H0z' fill='%23d6372f' fill-opacity='.16'/><path d='M0 0h24v12H0z' fill='%23d6372f' fill-opacity='.16'/></svg>"); }
+body.desenho-junino :is(.card, .live-col) { border: 2.5px dashed #ffc46b; background-image: linear-gradient(rgba(64, 32, 15, 0.5), rgba(64, 32, 15, 0.5)), var(--desenho-xadrez); box-shadow: 0 0 0 5px #6b3417; }
+body.desenho-junino .live-columns { gap: 18px; padding: 6px; }
+:where(body.desenho-junino) .chat-item { border-top: 1.5px dashed rgba(255, 196, 107, 0.55); border-right: 1.5px dashed rgba(255, 196, 107, 0.55); border-bottom: 1.5px dashed rgba(255, 196, 107, 0.55); }
+body.desenho-junino button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 8px; }
+body.desenho-junino button:where(.icon-btn, .secondary, .modo-btn) { border-style: dashed; }
+body.desenho-junino .tab { border-radius: 8px 8px 0 0; }
+body.desenho-junino :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: #d6372f; border: 1px dashed #ffe9a8; color: #fff8e8; }
+body.desenho-junino > header, body.desenho-junino .cfg-header { background-image: var(--desenho-xadrez); border-bottom: 2px solid #ffc46b; }
+body.desenho-junino.com-enfeite { --enfeite-alt: 18px; }
+.tema-enfeite[data-t=junino] { top: calc(100% + 2px); }
+.tema-enfeite[data-t=junino]::before { content: ''; position: absolute; left: 0; right: 0; top: 1px; height: 1.5px; background: #fff1cf; }
+.tema-enfeite[data-t=junino] i { top: 1px; animation-duration: 1.8s; animation-timing-function: steps(27); }
+
+/* ---------- 🎈 Dia das Crianças: brinquedo de encaixar — botões altos que afundam, uma cor por aba ---------- */
+body.desenho-criancas :is(.card, .live-col) { border: 4px solid #ffd02e; box-shadow: 0 7px 0 #0b2c60; }
+body.desenho-criancas :is(.card, .live-col):nth-child(4n + 1) { border-color: #ff4b55; }
+body.desenho-criancas :is(.card, .live-col):nth-child(4n + 2) { border-color: #33b864; }
+body.desenho-criancas :is(.card, .live-col):nth-child(4n + 3) { border-color: #ff8a2b; }
+body.desenho-criancas :is(.card, .live-col):nth-child(4n + 4) { border-color: #a05be0; }
+body.desenho-criancas .live-columns { padding-bottom: 12px; }
+:where(body.desenho-criancas) .chat-item { border-top-color: rgba(255, 255, 255, 0.38); border-right-color: rgba(255, 255, 255, 0.3); border-bottom: 3px solid rgba(8, 34, 80, 0.75); }
+body.desenho-criancas button:where(:not(.trilha-tecla):not(.tab):not(.ctx-item)) { border-radius: 12px; font-weight: 700; box-shadow: 0 4px 0 rgba(5, 24, 62, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+body.desenho-criancas button:where(:not(.trilha-tecla):not(.tab):not(.ctx-item)):active { box-shadow: 0 1px 0 rgba(5, 24, 62, 0.6), inset 0 3px 5px rgba(0, 0, 0, 0.35); }
+body.desenho-criancas button:where(.icon-btn, .secondary, .modo-btn):where(:not(.danger):not(.active):not(.ativo):not(.ativo-ordenar)) { background: #2f7fea; border-color: #2f7fea; color: #fff; }
+body.desenho-criancas .chat-item .actions button { box-shadow: none; }
+body.desenho-criancas .tab { border-radius: 12px 12px 0 0; font-weight: 800; color: #fff; }
+body.desenho-criancas .tab:nth-child(4n + 1) { background: #d92f3b; }
+body.desenho-criancas .tab:nth-child(4n + 2) { background: #1c8a48; }
+body.desenho-criancas .tab:nth-child(4n + 3) { background: #c75a08; }
+body.desenho-criancas .tab:nth-child(4n + 4) { background: #8a46cc; }
+body.desenho-criancas .cfg-nav { background: rgba(14, 52, 118, 0.86); }
+body.desenho-criancas .cfg-nav a { border-radius: 12px; color: #fff; font-weight: 700; }
+body.desenho-criancas .cfg-nav a:hover { background: #2f7fea; }
+body.desenho-criancas :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: #ffd02e; border-color: #ffd02e; color: #3b2a00; }
+body.desenho-criancas > header, body.desenho-criancas .cfg-header { border-bottom-color: transparent; }
+body.desenho-criancas.com-enfeite { --enfeite-alt: 13px; }
+.tema-enfeite[data-t=criancas] { height: 11px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='11' viewBox='0 0 150 11'><g><rect width='30' height='9' fill='%23ff4b55'/><path d='M4 9h8v2H4zM18 9h8v2h-8z' fill='%23ff4b55'/></g><g transform='translate(30)'><rect width='30' height='9' fill='%23ffd02e'/><path d='M4 9h8v2H4zM18 9h8v2h-8z' fill='%23ffd02e'/></g><g transform='translate(60)'><rect width='30' height='9' fill='%2333b864'/><path d='M4 9h8v2H4zM18 9h8v2h-8z' fill='%2333b864'/></g><g transform='translate(90)'><rect width='30' height='9' fill='%23ff8a2b'/><path d='M4 9h8v2H4zM18 9h8v2h-8z' fill='%23ff8a2b'/></g><g transform='translate(120)'><rect width='30' height='9' fill='%23a05be0'/><path d='M4 9h8v2H4zM18 9h8v2h-8z' fill='%23a05be0'/></g><rect width='150' height='2' fill='%23fff' fill-opacity='.35'/><rect y='7' width='150' height='2' fill-opacity='.2'/></svg>") repeat-x; }
+
+/* ---------- 🎃 Dia das Bruxas: teias nos cantos, gosma pingando, abóbora acesa no que está escolhido ---------- */
+body.desenho-bruxas { --desenho-teia: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'><g fill='none' stroke='%23d9c2f0' stroke-opacity='.34'><path d='M90 0L0 0M90 0L8 34M90 0L32 62M90 0L58 84M90 0L90 90'/><path d='M66 0Q64 8 68 9 66 15 73 17 74 23 81 22 83 26 90 24M42 0Q42 14 45 19 45 29 56 34 62 44 71 45 80 51 90 48M16 0Q18 22 22 28 24 42 40 52 50 66 64 66 78 75 90 72'/></g></svg>"); }
+body.desenho-bruxas :is(.card, .live-col) { border: 2px solid #6d3a99; border-radius: 14px 4px 18px 6px / 6px 16px 5px 14px; box-shadow: 0 0 0 1px #0a0214, 0 0 24px -10px rgba(255, 122, 26, 0.6); background-image: var(--desenho-teia); background-position: right top; background-repeat: no-repeat; }
+:where(body.desenho-bruxas) .chat-item { border-top-color: rgba(125, 66, 176, 0.85); border-right-color: rgba(125, 66, 176, 0.85); border-bottom-color: rgba(125, 66, 176, 0.85); }
+body.desenho-bruxas button:where(:not(.trilha-tecla):not(.tab)) { border-radius: 10px 3px 12px 4px / 4px 12px 4px 10px; }
+body.desenho-bruxas .tab { border-radius: 10px 3px 0 0 / 4px 12px 0 0; }
+body.desenho-bruxas .cfg-nav a { border-radius: 10px 3px 12px 4px / 4px 12px 4px 10px; }
+body.desenho-bruxas :is(.tab.active, .cfg-nav a.active, .modo-btn.ativo) { background: radial-gradient(circle at 50% 120%, #ffd45c, #ff7a1a 55%, #e05f10); border-color: #ffb35c; color: #200a02; }
+body.desenho-bruxas > header, body.desenho-bruxas .cfg-header { border-bottom-color: transparent; background-image: var(--desenho-teia), linear-gradient(90deg, rgba(125, 220, 47, 0.1), transparent 40%, rgba(255, 122, 26, 0.12)); background-position: right -8px top, 0 0; background-repeat: no-repeat, repeat; }
+.tema-enfeite[data-t=bruxas] { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='17' viewBox='0 0 180 17'><path d='M0 0H180V3C176 3 175 8 172 8S168 4 164 4 160 15 156 15 152 5 147 4 142 7 138 7 134 3 128 3 123 11 119 11 115 4 109 4 104 6 100 6 97 3 92 3 87 16.5 82 16.5 78 5 72 4 67 9 63 9 59 3 53 3 48 7 44 7 40 4 35 4 30 13 26 13 22 4 16 3 11 6 7 6 4 3 0 3Z' fill='%237ddc2f'/><path d='M154 12V6M80 14V6M24 10V5M117 9V5' stroke='%23e6ffb0' stroke-width='1.6' stroke-linecap='round'/></svg>") repeat-x; }
+.tema-enfeite[data-t=bruxas] i { top: 0; width: 4px; height: 6px; border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%; background: #a4f24a; animation: desenhoPinga 4.4s infinite; }
+
+/* ---------- ✍️ a letra dos títulos (só quando a pessoa não escolheu uma fonte) ---------- */
+body:not(.com-fonte):is(.desenho-reveillon, .desenho-natal) :is(header h1, .cfg-header h1) { font-family: Georgia, 'Times New Roman', serif; }
+body:not(.com-fonte).desenho-reveillon :is(header h1, .cfg-header h1) { font-style: italic; letter-spacing: 0.03em; }
+body:not(.com-fonte).desenho-aurora :is(header h1, .cfg-header h1) { font-family: 'Segoe UI Variable Display', 'Segoe UI Light', 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.05em; }
+body:not(.com-fonte).desenho-radar :is(header h1, .cfg-header h1) { font-family: Bahnschrift, 'Arial Black', 'Segoe UI', system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.05em; }
+body:not(.com-fonte):is(.desenho-mar, .desenho-carnaval) :is(header h1, .cfg-header h1) { font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; }
+body:not(.com-fonte):is(.desenho-pascoa, .desenho-criancas) :is(header h1, .cfg-header h1) { font-family: 'Segoe Print', 'Comic Sans MS', 'Segoe UI', system-ui, sans-serif; }
+body:not(.com-fonte).desenho-junino :is(header h1, .cfg-header h1) { font-family: Rockwell, Georgia, serif; }
+body:not(.com-fonte).desenho-bruxas :is(header h1, .cfg-header h1) { font-family: Chiller, Papyrus, 'Ink Free', 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.05em; }
+body.desenho-radar :is(header h1, .cfg-header h1) .ver { letter-spacing: normal; text-transform: none; }

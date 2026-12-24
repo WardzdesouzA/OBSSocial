@@ -242,8 +242,14 @@ function hexToRgba(hex, alpha) {
 const CHAT_LOOPS = ['pulse', 'glow', 'breathe', 'float', 'sway', 'wiggle', 'bounce', 'spin', 'flip', 'blur', 'shake'];
 let chatLoopTimer = null;
 
+let ajustesDoServidor = null;
+// 📅 v0.193: a festa que começa ou acaba com a tela aberta veste (ou despe) o chat na hora
+const festaVestida = aoMudarFestaDosOverlays(() => ajustesDoServidor, () => applySettings(ajustesDoServidor));
+
 function applySettings(next) {
-  settings = next;
+  ajustesDoServidor = next;
+  settings = overlaysComAFesta(next);
+  festaVestida();
   // 📺 v0.50: o chat fixo é tela do PÚBLICO (fonte do OBS) — segue o idioma
   // escolhido nas configurações, sem tocar na escolha pessoal do navegador
   if (window.OBS_I18N) OBS_I18N.seguir(settings.idioma);
@@ -281,6 +287,7 @@ function applySettings(next) {
     chat.accentBar ? 'accent-bar' : '',
     chat.textShadow ? 'text-shadow' : '',
     chat.textoAbaixo ? 'texto-abaixo' : '',
+    ...classesDoDesenho(settings), // 🖥️ v0.193: o desenho do tema
   ].filter(Boolean).join(' ');
 
   // 📺 Posição livre vinda do 🖱️ Organizar a tela: x/y em % da tela
@@ -409,6 +416,8 @@ function montar(item, original) {
   // original, guardado no item)
   const message = mensagemParaTela(original);
   for (const velho of [...item.children]) velho.remove();
+  // 🖥️ v0.193: sem balão (estilo limpo, ou fundo transparente) não há o que vestir
+  vestirOverlay(item, settings, 'chat', SEM_CARTAO.chat(chat), chat.bgColor);
   item.classList.remove('superchat-colored');
   item.style.removeProperty('--sc-color');
   item.style.setProperty('--msg-accent', platformColor(message.platform));
@@ -445,7 +454,7 @@ function montar(item, original) {
   const author = document.createElement('span');
   author.className = 'author';
   author.textContent = message.author;
-  author.style.color = nameColorFor(message);
+  author.style.color = chat.nameColorMode === 'custom' ? nameColorFor(message) : corDoNomeNoTema(nameColorFor(message), item);
   content.appendChild(author);
   // Os dois-pontos ficam separados para sumirem quando o texto vai embaixo
   const sep = document.createElement('span');

@@ -1,0 +1,134 @@
+/* 🎃🎄 v0.193: os personagens (personagens.js). Atrás de tudo no painel e nas configurações; na live, atrás dos overlays. */
+#obs-personagens, #obs-personagens-m, #obs-personagens-f { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#obs-personagens { z-index: -1; contain: strict; }
+#obs-personagens[data-camada="frente"] { z-index: 45; }
+#obs-personagens-m, #obs-personagens-f { z-index: 46; } /* m: quem está mexendo na barra (recortada onde há comentário); f: balões e avisos */
+#obs-personagens-voz { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.pers { position: absolute; left: 0; top: 0; will-change: transform; }
+.pers-v, .pers-p, .pers-r { width: 100%; height: 100%; transform-origin: 50% 98%; }
+.pers svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.pers svg g[class^=p-], .pers-obj svg g[class^=p-] { transform-box: view-box; }
+
+/* respirar, andar, flutuar, trotar, rastejar */
+.pers-r { animation: persResp 3.4s ease-in-out infinite alternate; }
+@keyframes persResp { from { transform: none; } to { transform: scale(0.985, 1.018); } }
+.a-passo .p-pe, .a-passo .p-bd, .a-arrasta .p-pe, .humano .p-pe { animation: persP1 var(--passo, 0.5s) steps(6) infinite alternate; }
+.a-passo .p-pd, .a-passo .p-be, .a-arrasta .p-pd { animation: persP2 var(--passo, 0.5s) steps(6) infinite alternate; }
+@keyframes persP1 { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+@keyframes persP2 { from { transform: rotate(26deg); } to { transform: rotate(-26deg); } }
+.pers-jiangshi .p-bd, .pers-mumia .p-bd, .pers-zumbi .p-bd, .pers-guarda .p-bd { animation: none !important; }
+.a-arrasta { --passo: 0.8s; }
+.a-arrasta .pers-p { animation: persBal 0.8s steps(6) infinite alternate; }
+@keyframes persBal { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.a-flutua .pers-p, .a-voa .pers-p { animation: persFlu 1.1s ease-in-out infinite alternate; }
+@keyframes persFlu { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-9%) rotate(4deg); } }
+.a-trote .p-pe, .a-trote .p-pt1, .a-trote .p-pt4, .galopa .p-p1, .galopa .p-p4 { animation: persP1 0.2s steps(4) infinite alternate; }
+.a-trote .p-pd, .a-trote .p-pt2, .a-trote .p-pt3, .galopa .p-p2, .galopa .p-p3 { animation: persP2 0.2s steps(4) infinite alternate; }
+.a-trote .pers-p { animation: persTro 0.2s steps(4) infinite alternate; }
+@keyframes persTro { from { transform: translateY(0); } to { transform: translateY(-6%) rotate(2deg); } }
+.a-rasteja .p-c2, .a-rasteja .p-c4 { animation: persOnd 0.32s steps(4) infinite alternate; }
+.a-rasteja .p-c3 { animation: persOnd 0.32s steps(4) -0.32s infinite alternate; }
+@keyframes persOnd { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+.a-oito .p-pe { animation: persOit 0.16s steps(3) infinite alternate; }
+.a-oito .p-pd { animation: persOit 0.16s steps(3) -0.16s infinite alternate; }
+@keyframes persOit { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+/* na mão de quem está com o mouse */
+.preso .p-pe { animation: persP1 0.13s steps(4) infinite alternate; }
+.preso .p-pd { animation: persP2 0.13s steps(4) infinite alternate; }
+.preso .p-be { animation: persP1 0.15s steps(4) infinite alternate; }
+.preso .p-bd { animation: persP2 0.15s steps(4) infinite alternate !important; }
+.preso .pers-somb, .a-voa .pers-somb { opacity: 0; }
+html.pers-pega body { pointer-events: none; }
+html.pers-mao, html.pers-mao body { cursor: grab; }
+html.pers-pega, html.pers-pega * { cursor: grabbing !important; user-select: none !important; }
+
+/* o jeito de cada um */
+.pers-gargula.a-voa .p-asae { animation: persP2 0.14s steps(4) infinite alternate; }
+.pers-gargula.a-voa .p-asad { animation: persP1 0.14s steps(4) infinite alternate; }
+.pers.virou svg > g:not(.p-morcego), .pers.virou .pers-somb { opacity: 0; }
+.pers.virou .p-morcego > g { opacity: 1; }
+.pers.virou .p-morcego { animation: persAsa 0.12s steps(3) infinite alternate; }
+@keyframes persAsa { from { transform: scaleX(1); } to { transform: scaleX(0.62); } }
+.pers.pedra svg { filter: grayscale(1) brightness(0.72) contrast(1.1); }
+.pers.pedra .pers-r { animation: none; }
+.pers.apagado svg { filter: brightness(0.42) saturate(0.4); }
+.pers.enrolado svg { filter: grayscale(1) brightness(1.7) contrast(0.7); }
+.pers.humano svg { filter: sepia(0.4) saturate(0.8) brightness(1.12); }
+.pers.humano .p-rabo, .pers.humano .p-boca { opacity: 0; }
+.pers.humano .p-corpo { animation: persBal 0.5s steps(5) infinite alternate; }
+.pers-feixe { opacity: 0.9; }
+.pers.sem-luz .pers-feixe { opacity: 0; }
+.pers-jolas.vela .p-vela > g { opacity: 1; }
+
+/* objetos de cena, partículas, teias */
+.pers-obj { position: absolute; transform-origin: 50% 100%; }
+.pers-obj svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.pers-o-redemoinho .p-giro { animation: persGir 0.22s steps(4) infinite alternate; transform-origin: 40px 60px; }
+@keyframes persGir { from { transform: skewX(-5deg); } to { transform: skewX(5deg) scaleX(0.92); } }
+.pers-o-portal .p-giro2 { animation: persGira 1.6s linear infinite; transform-origin: 45px 60px; }
+@keyframes persGira { to { transform: rotate(360deg); } }
+.pers-o-passaro svg { animation: persTro 0.16s steps(3) infinite alternate; }
+.pers-o-fio { width: 1.6px; background: #eceff1; transform-origin: 50% 0; }
+.pers-teia { position: absolute; opacity: 0.75; transform-origin: 0 0; }
+.pers-teia svg { width: 100%; height: 100%; }
+.pers-fx { position: absolute; pointer-events: none; }
+.pers-fx svg { width: 100%; height: 100%; display: block; }
+.pers-anel { position: absolute; border-radius: 50%; border: 3px solid; box-sizing: border-box; opacity: 0; }
+
+/* os balões */
+.pers-fala {
+  position: absolute; left: 0; top: 0; max-width: 230px; padding: 6px 11px; border-radius: 13px;
+  background: #fffdf5; color: #2a1140; font: 600 13px/1.3 var(--fonte-ui, system-ui), 'Segoe UI', sans-serif;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.45); transition: transform 0.12s linear; animation: persPop 0.18s ease-out;
+  overflow-wrap: anywhere;
+}
+.pers-fala::after { content: ""; position: absolute; left: var(--px, 50%); bottom: -7px; border: 4px solid transparent; border-top: 8px solid #fffdf5; border-bottom: 0; }
+.pers-fala[data-l=e]::after, .pers-fala[data-l=d]::after { display: none; }
+.pers-fala.vai { opacity: 0; transition: opacity 0.2s; }
+@keyframes persPop { from { opacity: 0; } to { opacity: 1; } }
+.pers-fala.aviso { max-width: min(420px, 70vw); border: 2px solid #1e88e5; font-size: 14px; }
+.pers-fala.parado { position: fixed; left: auto; top: auto; right: 14px; z-index: 46; pointer-events: none; animation: none; transition: none; }
+.pers-fala.parado::after { display: none; }
+.pers-rede { display: inline-block; vertical-align: -0.18em; margin-right: 0.35em; }
+.pers-rede svg { width: 1.15em; height: 1.15em; display: block; }
+/* na live, tudo acompanha o tamanho deles */
+[data-tela="overlay"] .pers-fala {
+  max-width: min(46vw, calc(var(--pers-tam, 140px) * 3)); font-size: calc(var(--pers-tam, 140px) * 0.165);
+  padding: 0.45em 0.8em; border-radius: 0.95em;
+}
+[data-tela="overlay"] .pers-fala.pede { font-size: calc(var(--pers-tam, 140px) * 0.185); }
+[data-tela="overlay"] .pers-fala::after { border-width: 0.36em; border-top-width: 0.6em; border-bottom: 0; bottom: -0.55em; }
+
+/* a peça que um travesso levou: a marca fica no lugar (e o botão continua funcionando); o que ele carrega é uma cópia */
+[data-pers-roubada] { opacity: 0.28 !important; outline: 2px dashed var(--accent) !important; outline-offset: -2px; filter: grayscale(1); }
+[data-pers-roubada]:is(:hover, :focus-visible) { opacity: 1 !important; filter: none; }
+.pers-saque { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 50% 50%; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45)); }
+.pers-capa { position: absolute; pointer-events: none; }
+.pers-capa svg { width: 100%; height: 100%; overflow: visible; display: block; }
+
+/* o overlay que eles estão levando: o conteúdo some já; o que anda é só a moldura vazia */
+.pers-levado { opacity: 0 !important; visibility: hidden !important; }
+.pers-moldura { position: fixed; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; pointer-events: none; }
+
+/* a lista do elenco, nas configurações */
+.pers-elenco { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; margin-top: 8px; }
+.pers-carta { position: relative; }
+button.pers-carta-a.pers-carta-a {
+  width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 8px 3px 7px; white-space: normal; line-height: 1.15;
+  background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+}
+button.pers-carta-a.pers-carta-a:hover { border-color: var(--accent); }
+.pers-carta-a svg { width: 46px; height: 55px; overflow: visible; }
+.pers-carta-a .pers-feixe { display: none; }
+.pers-carta-a b { font-size: 11.5px; overflow-wrap: anywhere; }
+.pers-carta-a small { font-size: 10.5px; opacity: 0.75; }
+button.pers-carta-v.pers-carta-v {
+  position: absolute; right: 4px; top: 4px; min-width: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 12px; line-height: 1;
+  background: var(--accent); color: var(--accent-txt, #fff); border: 1px solid var(--accent);
+}
+.pers-carta.nao .pers-carta-a { opacity: 0.42; }
+button.pers-carta-v.pers-carta-v[aria-checked="false"] { background: transparent; border-color: var(--muted); color: transparent; }
+
+@media print { #obs-personagens, #obs-personagens-m, #obs-personagens-f, .pers-fala { display: none !important; } }
