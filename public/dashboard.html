@@ -966,6 +966,11 @@
   #revisaoModal .rv-corpo { display: flex; gap: 16px; flex: 1; min-height: 0; }
   #revisaoModal .rv-lado { flex: 0 0 262px; }
   #revisaoModal .rv-conteudo { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  /* 📜 v0.194: comentários e sorteios do dia */
+  #revisaoModal .rv-abas { display: flex; gap: 6px; margin-bottom: 10px; }
+  #revisaoModal .rv-abas button { width: auto; padding: 0 14px; font-size: 13px; gap: 6px; }
+  #revisaoModal .rv-abas button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  #revisaoModal .rv-painel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #revisaoModal .rv-lista { flex: 1; overflow-y: auto; min-height: 0; border: 1px solid var(--border); border-radius: 10px; padding: 6px; }
   #revisaoModal .rv-lista .chat-item { cursor: default; }
   #revisaoModal .rv-lista .chat-item .actions { display: none !important; }
@@ -1221,6 +1226,9 @@
     <div id="rfPalco"></div>
     <div class="hint" style="margin:0">Este é o MESMO pódio da tela do OBS (widget 🎁), com o mesmo dado 🎲 e as mesmas configurações — o suspense aqui é o do seu público. O 🗕 acima minimiza para a barra de cima (a tela do OBS continua como está); arraste pela parte de cima para mover.</div>
     <button class="apoie-btn" id="rfTirarBtn" title="Tirar o pódio da tela do OBS (o mesmo botão da ferramenta 🎁)">✖ Tirar o pódio da tela</button>
+    <button class="icon-btn so-botao" id="rfVerRegistro" style="display:none;align-self:center" title="O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro">📜 Ver o registro desta rodada</button>
+    <div class="hint" id="rfCodigo" style="display:none;margin:0"><span>Código da rodada</span> <b data-no-i18n></b></div>
+    <div class="hint" id="rfRegistroFalhou" style="display:none;margin:0;color:#ff5c5c">⚠️ Esta rodada não entrou no registro: não consegui gravar o arquivo. O disco está cheio ou sem permissão?</div>
   </div>
 </div>
 <!-- 🗂️ v0.169: o cartão completo do Clima — o apresentador vê a MESMA coisa
@@ -1260,10 +1268,17 @@
         <div class="hint" id="rvDicaCal" style="margin:8px 0 0;font-size:11px">Só os dias com log ficam clicáveis. Os logs são guardados por, no mínimo, um ano (Configurações → 🗄️ Logs).</div>
       </div>
       <div class="rv-conteudo">
+        <div class="rv-abas" role="tablist">
+          <button id="rvAbaChat" class="icon-btn" role="tab" aria-selected="true" aria-controls="rvChat">💬 Comentários</button>
+          <button id="rvAbaSorteios" class="icon-btn" role="tab" aria-selected="false" aria-controls="rvSorteios"><span>🎁 Sorteios</span> <b id="rvQuantosSorteios" data-no-i18n></b></button>
+        </div>
+        <div id="rvChat" class="rv-painel" role="tabpanel">
         <div id="rvResumo" class="hint" style="margin:0 0 8px">Escolha um dia no calendário.</div>
         <input type="search" id="rvBusca" placeholder="Filtrar neste dia (nome ou texto)" style="display:none;margin-bottom:8px">
         <div id="rvLista" class="rv-lista"></div>
         <button id="rvMais" class="icon-btn" style="display:none;width:auto;padding:0 12px;font-size:13px;margin-top:8px">Mostrar mais</button>
+        </div>
+        <div id="rvSorteios" class="rv-painel so-caixa" role="tabpanel" style="display:none"><div class="hint">Escolha um dia no calendário.</div></div>
       </div>
     </div>
   </div>
@@ -1345,6 +1360,11 @@
           <button id="raffleResetBtn" class="icon-btn" title="Zerar participantes">↺</button>
           <span>Zerar participantes</span>
         </div>
+        <!-- 📜 v0.194: o registro de cada rodada -->
+        <div class="pop-row">
+          <button id="rfRegistroBtn" class="icon-btn" title="O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro">📜</button>
+          <span>Ver os sorteios de hoje</span>
+        </div>
         <!-- 🔑 v0.116: palavras de entrada (até 30) -->
         <div class="field" style="margin-top:8px;margin-bottom:6px">
           <label title="Com palavras na lista, só entra no sorteio quem digitar uma delas no chat. Lista vazia: todo mundo que fala entra.">🔑 Palavras para participar (até 30)</label>
@@ -1402,6 +1422,10 @@
             <input type="number" id="rf-respSegundos" min="5" max="600" step="5" style="width:72px" title="Segundos que cada ganhador tem para responder (5 a 600)">
             <span style="font-size:12px;color:var(--muted)">s por ganhador</span>
           </div>
+        </div>
+        <div class="field" style="margin-top:8px;margin-bottom:0">
+          <label class="check" title="Desligado, cada rodada guarda só o pódio, no log de comentários"><input type="checkbox" id="rf-registro" class="sw"> 📜 Guardar o registro de cada rodada</label>
+          <div class="hint" style="margin:4px 0 0">Quem participou, as fichas de cada um e o pódio ficam no histórico do dia (📅 Rever um dia de live), com cópia automática na pasta dos backups. O telefone de quem escreve pelo WhatsApp nunca entra no registro.</div>
         </div>
       </div>
     </div>
@@ -2089,6 +2113,7 @@
 <script src="/painel-ordem.js"></script>
 <script src="/i18n.js"></script>
 <script src="/render.js"></script>
+<script src="/sorteios.js"></script>
 <script src="/temas-motor.js"></script>
 <script>
 'use strict';
@@ -2609,6 +2634,10 @@ const hub = connectHub((event) => {
     case 'logDia':
       revisaoMostrarDia(event);
       break;
+    case 'sorteiosDia': // 📜 v0.194
+    case 'sorteioLista':
+      rvSorteios.receber(event);
+      break;
     case 'avatarFix': {
       // Foto descoberta depois: preenche as mensagens antigas dessa pessoa
       const alvo = String(event.login || '').toLowerCase();
@@ -2633,7 +2662,7 @@ const hub = connectHub((event) => {
         img.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          hub.send({ type: 'avatarShow', author: autor, url: event.avatar, origem: JANELA_ORIGEM });
+          hub.send({ type: 'avatarShow', author: autor, rede: event.platform, url: event.avatar, origem: JANELA_ORIGEM });
         });
       }
       break;
@@ -3215,7 +3244,7 @@ function buildItem(message, inSavedTab) {
     av.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      hub.send({ type: 'avatarShow', author: message.author, url: message.avatar || null, origem: JANELA_ORIGEM });
+      hub.send({ type: 'avatarShow', author: message.author, rede: message.platform, url: message.avatar || null, origem: JANELA_ORIGEM });
     });
     item.appendChild(av);
   }
@@ -3776,7 +3805,7 @@ function openCtxMenu(event, message, inFila) {
   // 🔍 v0.130: ampliar o avatar também pelo menu (o botão direito em cima da
   // foto continua ampliando direto, como sempre)
   addOption('🔍', 'Ampliar avatar', false, () => hub.send({
-    type: 'avatarShow', author: message.author, url: message.avatar || null, origem: JANELA_ORIGEM,
+    type: 'avatarShow', author: message.author, rede: message.platform, url: message.avatar || null, origem: JANELA_ORIGEM,
   }));
   // 📨 v0.65: inscritos do Telegram/WhatsApp — responder e moderar dali mesmo
   if ((message.platform === 'telegram' || message.platform === 'whatsapp') && message.authorId) {
@@ -4819,12 +4848,31 @@ let rvDia = null;
 let rvMensagens = [];
 let rvMostradas = 0;
 const RV_PAGINA = 200;
-if (typeof CALENDARIO_LOGS_CSS === 'string') { const st = document.createElement('style'); st.textContent = CALENDARIO_LOGS_CSS; document.head.appendChild(st); }
-function abrirRevisao(dia) {
+if (typeof CALENDARIO_LOGS_CSS === 'string') { const st = document.createElement('style'); st.textContent = CALENDARIO_LOGS_CSS + SORTEIOS_CSS; document.head.appendChild(st); }
+// 📜 v0.194: a aba 🎁 Sorteios do dia (sorteios.js)
+const rvSorteios = SorteiosDoDia(document.getElementById('rvSorteios'), (m) => hub.send(m), (n) => { document.getElementById('rvQuantosSorteios').textContent = n ? `(${n})` : ''; });
+let rvAbrirHoje = false;   // «Ver os sorteios de hoje»: quem sabe o dia de hoje é o servidor
+let rvSoSorteio = new Set(); // os dias que têm sorteio e não têm mais os comentários
+let rvRodada = 0;          // a rodada que deve aparecer à vista
+function rvAba(qual) {
+  for (const [aba, botao, painel] of [['chat', 'rvAbaChat', 'rvChat'], ['sorteios', 'rvAbaSorteios', 'rvSorteios']]) {
+    document.getElementById(botao).setAttribute('aria-selected', String(aba === qual));
+    document.getElementById(painel).style.display = aba === qual ? '' : 'none';
+  }
+}
+document.getElementById('rvAbaChat').onclick = () => rvAba('chat');
+document.getElementById('rvAbaSorteios').onclick = () => rvAba('sorteios');
+function abrirRevisao(dia, aba = 'chat', rodada = 0) {
   revisaoModal.classList.add('open');
+  rvAba(aba);
+  rvRodada = rodada;
+  rvAbrirHoje = !dia && aba === 'sorteios';
   hub.send({ type: 'logsDias' });
   if (dia) revisaoEscolher(dia);
+  else if (rvDia) rvSorteios.mudou(rvDia); // (reabriu no dia em que estava: pode ter saído sorteio)
 }
+document.getElementById('rfRegistroBtn').onclick = () => abrirRevisao(null, 'sorteios');
+document.getElementById('rfVerRegistro').onclick = () => { const r = rfUltimo && rfUltimo.registro; if (r && r.dia) abrirRevisao(r.dia, 'sorteios', r.n); };
 function fecharRevisao() {
   revisaoModal.classList.remove('open');
   // o endereço com ?dia= não pode reabrir a revisão num F5
@@ -4832,8 +4880,13 @@ function fecharRevisao() {
 }
 function revisaoDias(event) {
   const dias = new Set((event.dias || []).map((d) => d.dia));
+  const sorteios = new Set((event.dias || []).filter((d) => d.sorteio).map((d) => d.dia));
+  rvSoSorteio = new Set((event.dias || []).filter((d) => d.sorteio && !d.bytes).map((d) => d.dia));
   const alvo = document.getElementById('rvCalendario');
-  rvCalendario = montarCalendarioLogs(alvo, { dias, hoje: event.hoje, escolhido: rvDia, aoEscolher: revisaoEscolher });
+  rvCalendario = montarCalendarioLogs(alvo, { dias, sorteios, hoje: event.hoje, escolhido: rvDia, aoEscolher: revisaoEscolher });
+  if (event.semPermissao) rvAba('chat'); // (é lá que está escrito o motivo)
+  else if (rvAbrirHoje && event.hoje) revisaoEscolher(event.hoje);
+  rvAbrirHoje = false;
   // 📅 v0.177: pela rede sem o seletor 🗄️, o aviso diz o motivo (o calendário vazio parecia «sem log»)
   if (event.semPermissao) document.getElementById('rvResumo').textContent = '🔒 ' + OBS_I18N.t('O streamer não liberou os logs para quem entra pela rede (Configurações → 🔗 URLs para o OBS → seletor 🗄️ Mexer nos logs).');
   else if (!dias.size) document.getElementById('rvResumo').textContent = OBS_I18N.t('Ainda não há nenhum dia com log.');
@@ -4843,11 +4896,18 @@ function revisaoEscolher(dia) {
   document.getElementById('rvResumo').textContent = '⏳ ' + OBS_I18N.t('Carregando o log do dia...');
   document.getElementById('rvLista').innerHTML = '';
   hub.send({ type: 'logDia', dia });
+  rvSorteios.abrir(dia, rvRodada);
+  rvRodada = 0;
 }
 function revisaoMostrarDia(event) {
   if (!event || event.dia !== rvDia) return;
   const resumo = document.getElementById('rvResumo');
-  if (event.erro) { resumo.textContent = '⚠️ ' + event.erro; return; }
+  if (event.erro) {
+    resumo.textContent = '⚠️ ' + event.erro;
+    if (rvCalendario) rvCalendario.marcar(event.dia);
+    if (rvSoSorteio.has(event.dia)) rvAba('sorteios'); // 📜 v0.194: desse dia só sobrou o sorteio
+    return;
+  }
   rvMensagens = Array.isArray(event.mensagens) ? event.mensagens : [];
   const [a, m, d] = String(event.dia).split('-');
   const redes = Object.entries(event.porRede || {}).map(([r, n]) => `${nomeRedeRv(r)} ${n}`).join(' · ');
@@ -5608,6 +5668,7 @@ function fillRaffleForm() {
   preenche('rf-respPainel', conf.respostaPainel !== false);
   preenche('rf-respTela', conf.respostaTela !== false);
   preenche('rf-respTimer', conf.respostaTimer === true);
+  preenche('rf-registro', conf.registro !== false); // 📜 v0.194
   preenche('rf-respModo', conf.respostaModo === 'varios' ? 'varios' : 'um', 'value');
   preenche('rf-respSegundos', conf.respostaSegundos ?? 60, 'value');
   document.getElementById('rf-respOpcoes').style.display = conf.respostaTimer === true ? '' : 'none';
@@ -5642,6 +5703,7 @@ function pushRaffleForm() {
       respostaPainel: document.getElementById('rf-respPainel').checked,
       respostaTela: document.getElementById('rf-respTela').checked,
       respostaTimer: document.getElementById('rf-respTimer').checked,
+      registro: document.getElementById('rf-registro').checked,
       respostaModo: document.getElementById('rf-respModo').value === 'varios' ? 'varios' : 'um',
       respostaSegundos: Number.isFinite(seg) ? Math.max(5, Math.min(600, seg)) : 60,
       ...Object.fromEntries(RF_MSG_REDES.flatMap((r) => {
@@ -5675,7 +5737,7 @@ for (const key of RAFFLE_WEIGHT_KEYS) {
   document.getElementById('rw-' + key).addEventListener('input', pushRaffleForm);
 }
 rwYtLevels.addEventListener('input', pushRaffleForm);
-for (const id of ['rf-respPainel', 'rf-respTela', 'rf-respTimer', 'rf-respModo', 'rf-respSegundos']) {
+for (const id of ['rf-respPainel', 'rf-respTela', 'rf-respTimer', 'rf-respModo', 'rf-respSegundos', 'rf-registro']) {
   document.getElementById(id).addEventListener('input', () => {
     document.getElementById('rf-respOpcoes').style.display = document.getElementById('rf-respTimer').checked ? '' : 'none';
     pushRaffleForm();
@@ -5706,6 +5768,12 @@ function updateRaffleTool(raffle) {
   const visible = !!(raffle && raffle.visible);
   document.getElementById('raffleHideRow').style.display = visible ? '' : 'none';
   document.getElementById('raffleToolBtn').classList.toggle('active', visible);
+  // 📜 v0.194: a rodada que está no pódio já entrou no registro do dia (ou não deu para gravar)
+  const registro = (raffle && raffle.registro) || {};
+  document.getElementById('rfVerRegistro').style.display = document.getElementById('rfCodigo').style.display = registro.n ? '' : 'none';
+  document.querySelector('#rfCodigo b').textContent = registro.codigo || '';
+  document.getElementById('rfRegistroFalhou').style.display = registro.falhou ? '' : 'none';
+  if (registro.dia && revisaoModal.classList.contains('open')) rvSorteios.mudou(registro.dia);
   // 🎲 Som do dado no painel: só num sorteio novo, nunca ao reabrir a página
   const quando = Number(raffle?.drawnAt) || 0;
   if (visible && quando && quando !== raffleUltimoSorteio) {

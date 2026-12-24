@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.194.0",
+    "titulo": "📜 Registro dos sorteios: quem participou e quem ganhou, rodada por rodada",
+    "itens": [
+      "📜 Cada rodada do 🎁 Sorteio agora fica registrada no dia da live: quem participou, as fichas de cada um, os números sorteados, as regras que valiam e o pódio. Clique no 🎁 e em «Ver os sorteios de hoje» ou, para outro dia, abra o 📅 e a aba 🎁 Sorteios.",
+      "🔎 Dá para conferir qualquer rodada: procure um nome, baixe a lista em planilha ou texto e refaça a conta. O programa avisa se alguém mexeu no registro. E cada rodada tem um código: mostrado na live na hora, ele prova que nada mudou depois.",
+      "🗄️ O registro é separado dos comentários, nunca é apagado sozinho e tem cópia automática na pasta dos backups. Em 🗄️ Logs e dados dá para fazer backup, restaurar ou apagar só os sorteios. O telefone de quem escreve pelo WhatsApp nunca entra. Para não guardar nada, desligue «📜 Guardar o registro de cada rodada» no 🎁.",
+      "🔧 «Zerar participantes» agora vale também depois de reiniciar o programa. Antes, quem já tinha comentado no dia voltava para a lista.",
+      "☎️ Quem escreve o próprio telefone no nome do WhatsApp ou do Telegram não aparece mais com ele na live: some só o número, e o nome fica. Vale também para o CPF que alguns bancos mandam junto do nome no Pix, para a resposta do ganhador e para quem só assiste pela rede. No seu painel, os comentários continuam como a pessoa escreveu."
+    ]
+  },
+  {
     "version": "0.193.2",
     "titulo": "🎅 «Onde está o Papai Noel» também na tela de quem assiste",
     "itens": [

@@ -1,4 +1,14 @@
 {
+  "0.194.0": {
+    "titulo": "📜 Registro de los sorteos: quién participó y quién ganó, ronda por ronda",
+    "itens": [
+      "📜 Cada ronda del 🎁 Sorteo queda ahora registrada en el día de la transmisión: quién participó, los boletos de cada uno, los números sorteados, las reglas que valían y el podio. Haz clic en el 🎁 y en «Ver los sorteos de hoy» o, para otro día, abre el 📅 y la pestaña 🎁 Sorteos.",
+      "🔎 Puedes comprobar cualquier ronda: busca un nombre, descarga la lista en hoja de cálculo o texto y rehaz la cuenta. El programa avisa si alguien tocó el registro. Y cada ronda tiene un código: mostrado en directo en el momento, demuestra que nada cambió después.",
+      "🗄️ El registro va aparte de los comentarios, nunca se borra solo y tiene copia automática en la carpeta de los backups. En 🗄️ Registros y datos puedes hacer backup, restaurar o borrar solo los sorteos. El teléfono de quien escribe por WhatsApp nunca entra. Para no guardar nada, apaga «📜 Guardar el registro de cada ronda» en el 🎁.",
+      "🔧 «Reiniciar participantes» ahora vale también después de reiniciar el programa. Antes, quien ya había comentado ese día volvía a la lista.",
+      "☎️ Quien escribe su propio teléfono en el nombre de WhatsApp o Telegram ya no aparece con él en la transmisión: desaparece solo el número y el nombre se queda. Vale también para el CPF (documento fiscal) que algunos bancos mandan junto al nombre en el Pix, para la respuesta del ganador y para quien solo mira por la red. En tu panel, los comentarios siguen como la persona los escribió."
+    ]
+  },
   "0.193.2": {
     "titulo": "🎅 «Dónde está Papá Noel» también en la pantalla del público",
     "itens": [

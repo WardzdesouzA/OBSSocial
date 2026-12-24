@@ -379,6 +379,14 @@ function nomeParaTela(nome) {
   for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0;
   return '📱 Convidado ' + h.toString(36).slice(-3).toUpperCase();
 }
+// ☎️ v0.194: o número que a pessoa escreveu no MEIO do nome (e o CPF que alguns bancos mandam
+// junto do nome de quem paga pelo Pix): na tela some só ele, o nome fica. Nas outras redes o
+// nome é um apelido público, com os números que a pessoa quis.
+const REDES_NOME_PESSOAL = new Set(['whatsapp', 'telegram', 'pix', 'doacao']);
+const NUMERO_NO_NOME = /[+\uff0b]?[\p{Nd}\p{No}](?:[\s().\-\p{Pd}\p{Cf}\p{M}\u00b7\u2212\u2800\u3164\uff08\uff09\uff0e]*[\p{Nd}\p{No}]){7,}/gu;
+function autorParaTela(m) {
+  return pareceTelefone(m.author) ? nomeParaTela(m.author) : REDES_NOME_PESSOAL.has(m.platform) ? String(m.author || '').replace(NUMERO_NO_NOME, '📱') : m.author;
+}
 // 📱 v0.190: a @menção do WhatsApp («@<número>», ou «@<lid>» nos grupos novos)
 // já sai tapada do servidor; aqui fica a última barreira, para o que veio de
 // antes (log do dia, histórico): o que tem cara de menção vira o mesmo apelido.
@@ -400,7 +408,8 @@ function runsParaTela(runs) {
 function mensagemParaTela(message) {
   if (!message) return message;
   let m = message;
-  if (pareceTelefone(m.author)) m = { ...m, author: nomeParaTela(m.author) };
+  const autor = autorParaTela(m);
+  if (autor !== m.author) m = { ...m, author: autor };
   if (m.platform === 'whatsapp' && Array.isArray(m.runs)) {
     const runs = runsParaTela(m.runs);
     if (runs !== m.runs) m = { ...m, runs };
@@ -824,10 +833,12 @@ const KICK_NAVEGADOR = {
 };
 
 // 📅 v0.171: calendário dos dias com log (compartilhado: painel e configurações).
-// `dias` = Set de 'AAAA-MM-DD' com log; `aoEscolher(dia)`; `hoje` = 'AAAA-MM-DD'.
+// `dias` = Set de 'AAAA-MM-DD' com log; `aoEscolher(dia)`; `hoje` = 'AAAA-MM-DD';
+// `sorteios` = Set dos dias com sorteio registrado (📜 v0.194: ganham um ponto).
 // Devolve { ir(ano, mes0), marcar(dia) }.
 function montarCalendarioLogs(container, opcoes) {
   const dias = opcoes.dias instanceof Set ? opcoes.dias : new Set(opcoes.dias || []);
+  const sorteios = opcoes.sorteios instanceof Set ? opcoes.sorteios : new Set();
   const hoje = opcoes.hoje || new Date().toISOString().slice(0, 10);
   let escolhido = opcoes.escolhido || null;
   let ano = Number((escolhido || hoje).slice(0, 4));
@@ -867,10 +878,12 @@ function montarCalendarioLogs(container, opcoes) {
       if (k === escolhido) b.classList.add('escolhido');
       b.disabled = !tem;
       b.title = tem ? t('Rever a live deste dia') : t('Sem log neste dia');
+      if (sorteios.has(k)) { b.classList.add('tem-sorteio'); b.title = t('Rever a live deste dia (teve sorteio)'); }
       b.onclick = () => { escolhido = k; pintar(); if (typeof opcoes.aoEscolher === 'function') opcoes.aoEscolher(k); };
       grade.appendChild(b);
     }
     container.appendChild(grade);
+    if (sorteios.size) { const l = document.createElement('div'); l.className = 'cal-legenda'; l.textContent = 'Dia com sorteio'; container.appendChild(l); }
   }
   pintar();
   return {
@@ -889,6 +902,10 @@ const CALENDARIO_LOGS_CSS = `
   .cal-dia.tem-log:hover { border-color: var(--accent); }
   .cal-dia.hoje { box-shadow: inset 0 0 0 2px var(--accent); }
   .cal-dia.escolhido { background: var(--accent); color: var(--accent-txt, #fff); }
+  .cal-dia.tem-sorteio { position: relative; }
+  .cal-dia.tem-sorteio::after, .cal-legenda::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+  .cal-dia.tem-sorteio::after { position: absolute; top: 3px; right: 3px; }
+  .cal-legenda { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 11px; opacity: 0.75; }
 `;
 
 // Versão em alta resolução de um avatar, para o zoom (🔍): os CDNs aceitam

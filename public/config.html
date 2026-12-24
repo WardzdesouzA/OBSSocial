@@ -3442,6 +3442,12 @@
         <div class="limpeza-acao"><span class="limpeza-tam" id="tamParticipantes">—</span><button class="btn-limpar" data-escopo="participantes">Apagar</button></div>
       </div>
 
+      <!-- 📜 v0.194: quem participou e o pódio de cada rodada — backup próprio, além da cópia automática -->
+      <div class="limpeza-item">
+        <div class="limpeza-txt"><b>📜 Registro dos sorteios</b><br><span class="hint" style="margin:0">Quem participou e o pódio de cada rodada, para rever ou conferir depois em 📅 Rever um dia de live. É separado dos comentários: apagar os logs não apaga os sorteios, e ele nunca some sozinho. Cada rodada também vai na hora para a cópia automática, na pasta dos backups.</span></div>
+        <div class="limpeza-acao"><span class="limpeza-tam" id="tamSorteios">—</span><button class="btn-limpar" data-escopo="sorteios">Apagar</button></div>
+      </div>
+
       <div class="limpeza-item">
         <div class="limpeza-txt"><b>🔌 Canais salvos</b><br><span class="hint" style="margin:0">Os canais lembrados de cada rede (o programa para de reconectar sozinho ao abrir).</span></div>
         <div class="limpeza-acao"><span class="limpeza-tam" id="tamConexoes">—</span><button class="btn-limpar" data-escopo="conexoes">Apagar</button></div>
@@ -3980,6 +3986,7 @@
       <details class="faq-item"><summary>Onde ficam os meus dados? Algo vai para a internet?</summary><div class="faq-resposta">Tudo fica na pasta data/ do programa, no SEU computador (e na pasta de backup que você escolher). O programa só sai para a internet para fazer o que você pediu: ler o chat público e as fotos e selos das plataformas, consultar a LivePix, a PixGG e a API Pix do seu banco com as SUAS credenciais, buscar a cotação das moedas e o tempo das fontes de clima, e conferir no GitHub se há versão nova. Nada seu — comentários, configurações, senha, chaves — é enviado a ninguém: as chaves ficam cifradas só no seu computador e nunca aparecem nas telas.</div></details>
       <details class="faq-item"><summary>O que são os distintivos ao lado dos nomes?</summary><div class="faq-resposta">Os cargos de cada rede: dono, moderador, VIP, assinante, membro, fundador (Twitch e Kick), OG, verificado e 🤖 BOT. Em 🏷️ Distintivos do chat você desliga qualquer um deles — ou usa a arte original da plataforma.</div></details>
       <details class="faq-item"><summary>Como funciona o 🎁 sorteio?</summary><div class="faq-resposta">Quem comenta durante a live entra na lista de participantes. O sorteio pode dar fichas extras por nível de assinante/membro, roda com animação e mostra o pódio na tela do OBS.</div></details>
+      <details class="faq-item"><summary>Como confiro quem participou de um sorteio e quem ganhou?</summary><div class="faq-resposta">Cada rodada fica registrada no dia da live: quem participou, quantas fichas cada pessoa tinha, os números sorteados, as regras e o pódio. Clique no 🎁 do painel e em «Ver os sorteios de hoje» ou, para outro dia, abra o 📅 e a aba 🎁 Sorteios. Dá para procurar um nome, baixar a lista e refazer a conta, e o programa avisa se alguém mexeu no arquivo. O registro é separado dos comentários, nunca é apagado sozinho e tem uma cópia automática na pasta dos backups. O telefone de quem escreve pelo WhatsApp nunca entra: no WhatsApp, no Telegram e no Pix vai um código no lugar do identificador. Quem refizer o arquivo inteiro, e a cópia também, engana essa conferência; por isso, se o prêmio for importante, mostre na live ou anote o código da rodada na hora. Para não guardar, desligue «📜 Guardar o registro de cada rodada» no 🎁.</div></details>
       <details class="faq-item"><summary>Para que servem o Likômetro, o Winstreak e a Audiência?</summary><div class="faq-resposta">São widgets da tela: o 📊 Likômetro mostra curtidas e espectadores do YouTube; o 🏆 Winstreak conta vitórias (com recorde); a 👥 Audiência soma os espectadores de todas as redes conectadas, ao vivo.</div></details>
       <details class="faq-item"><summary>Dá para usar o OBS Social em outro idioma?</summary><div class="faq-resposta">Sim. Em 🌐 Idioma há 10 opções (ou o idioma do sistema), e a troca vale na hora para o painel, as configurações e os overlays.</div></details>
       <details class="faq-item"><summary>Posso abrir o painel no celular ou em outro computador?</summary><div class="faq-resposta">Sim: use o endereço de rede que aparece em 🔗 URLs para o OBS e defina uma senha de acesso (na mesma página). As ações críticas — limpeza, backup, restauração, atualização — só funcionam no computador onde o programa roda.</div></details>
@@ -4408,6 +4415,7 @@ const hub = connectHub((event) => {
       break;
     case 'backupRestaurado':
       if (event.ok) {
+        hub.send({ type: 'logsDias' }); // 📜 v0.194
         obsAviso(event.precisaReiniciar
           ? 'Backup restaurado! Os logs valem por inteiro depois de reiniciar o programa (botão ♻️ em 🔌 Conexões → Reiniciar conexões).'
           : 'Backup restaurado!', 'Restauração', '↩️', { sozinha: true });
@@ -4578,6 +4586,7 @@ const hub = connectHub((event) => {
       break;
     case 'limpezaFeita': {
       atualizarDados(event.dados);
+      hub.send({ type: 'logsDias' }); // 📜 v0.194: o ponto dos dias com sorteio acompanha
       // 🙋 v0.192: a limpeza dos pedidos pode voltar com o motivo (arquivo preso…)
       if (event.ok === false) { obsAviso(event.erro || 'A limpeza não terminou.', 'Limpeza', '⚠️', { sozinha: true }); break; }
       const nomes = {
@@ -4585,6 +4594,7 @@ const hub = connectHub((event) => {
         midias: 'Mídias enviadas apagadas.',
         marcas: 'Marcas de leitura e fila apagadas.',
         participantes: 'Participantes do sorteio zerados.',
+        sorteios: 'Registro dos sorteios apagado. A cópia automática continua na pasta dos backups.',
         conexoes: 'Canais salvos esquecidos.',
         ferramentas: 'QR codes e winstreaks apagados.',
         pedidos: 'Fila dos pedidos apagada. Os catálogos e as imagens ficaram.',
@@ -4655,8 +4665,8 @@ const hub = connectHub((event) => {
       const alvo = document.getElementById('logsCalendario');
       const dias = new Set((event.dias || []).map((d) => d.dia));
       if (typeof CALENDARIO_LOGS_CSS === 'string' && !document.getElementById('calLogsCss')) { const st = document.createElement('style'); st.id = 'calLogsCss'; st.textContent = CALENDARIO_LOGS_CSS; document.head.appendChild(st); }
-      montarCalendarioLogs(alvo, { dias, hoje: event.hoje, aoEscolher: (dia) => window.open('/dashboard.html?dia=' + dia, '_blank') });
-      const n = dias.size;
+      montarCalendarioLogs(alvo, { dias, sorteios: new Set((event.dias || []).filter((d) => d.sorteio).map((d) => d.dia)), hoje: event.hoje, aoEscolher: (dia) => window.open('/dashboard.html?dia=' + dia, '_blank') });
+      const n = (event.dias || []).filter((d) => d.bytes).length; // (o dia em que só sobrou o sorteio não tem log)
       document.getElementById('logsCalendarioInfo').textContent = n ? (n === 1 ? OBS_I18N.t('1 dia com log') : `${n} ${OBS_I18N.t('dias com log')}`) : OBS_I18N.t('Ainda não há nenhum dia com log.');
       break;
     }
@@ -13408,7 +13418,7 @@ const LIMPEZAS = {
   logs: {
     icone: '📜', titulo: 'Apagar os logs de comentários?',
     texto: 'Os arquivos de cada dia de live serão apagados, incluindo o de hoje.',
-    lista: ['Se o programa reiniciar, o chat e o sorteio de hoje não serão recuperados', 'A busca deixa de encontrar comentários dos dias apagados'],
+    lista: ['Se o programa reiniciar, o chat e o sorteio de hoje não serão recuperados', 'A busca deixa de encontrar comentários dos dias apagados', 'O registro dos sorteios fica: ele é apagado à parte'],
   },
   midias: {
     icone: '🖼️', titulo: 'Apagar as mídias enviadas?',
@@ -13428,6 +13438,12 @@ const LIMPEZAS = {
     icone: '🎁', titulo: 'Apagar os participantes do sorteio?',
     texto: 'A lista de quem comentou e concorre no sorteio será zerada.',
     lista: ['Quem comentar de novo entra na lista normalmente'],
+  },
+  // 📜 v0.194: o registro das rodadas (a cópia automática, na pasta dos backups, fica)
+  sorteios: {
+    icone: '📜', titulo: 'Apagar o registro dos sorteios?',
+    texto: 'Quem participou e o pódio de cada rodada, de todos os dias, serão apagados.',
+    lista: ['Sem o registro não dá mais para conferir um sorteio antigo', 'A cópia automática e os backups continuam na pasta dos backups'],
   },
   conexoes: {
     icone: '🔌', titulo: 'Apagar os canais salvos?',
@@ -13458,6 +13474,7 @@ async function pedirLimpeza(escopo) {
         'Mídias enviadas (imagens, vídeos e áudios da Mesa de trilhas)',
         'Marcas de leitura e a fila de comentários',
         'Participantes do sorteio',
+        'Registro dos sorteios (a cópia automática e os backups ficam)',
         'Canais salvos de todas as redes',
         'QR codes e winstreaks (vitórias e recordes)',
         'Pedidos: a fila, os catálogos e as imagens dos jogos',
@@ -13484,7 +13501,7 @@ for (const btn of document.querySelectorAll('.btn-limpar')) {
 // Cada item de dados ganha a linha de backup logo abaixo dele: a frequência
 // (manual em primeiro, tempo real em segundo, depois o relógio de 1s a 24h),
 // o botão de backup manual e a restauração a partir da pasta escolhida.
-const BK_ITENS = ['configuracoes', 'logs', 'midias', 'marcas', 'participantes', 'conexoes', 'ferramentas', 'pedidos']; // 🙋 v0.192: a fila e os catálogos (as imagens ficam fora)
+const BK_ITENS = ['configuracoes', 'logs', 'midias', 'marcas', 'participantes', 'sorteios', 'conexoes', 'ferramentas', 'pedidos']; // 🙋 v0.192: a fila e os catálogos (as imagens ficam fora) · 📜 v0.194: o registro dos sorteios
 let backupResumo = null;
 
 function bkOpcoesFrequencia(sel) {
@@ -13537,7 +13554,8 @@ function montarBackupUI() {
       const ok = await obsDialog({
         icone: '↩️', nivel: 'perigo', ok: 'Restaurar',
         titulo: 'Restaurar este backup?',
-        texto: 'Os dados de AGORA deste item serão substituídos pelo que estava guardado no backup escolhido:',
+        texto: item === 'sorteios' ? 'As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:'
+          : 'Os dados de AGORA deste item serão substituídos pelo que estava guardado no backup escolhido:',
         lista: [bkMarcaLegivel(marca)],
       });
       if (ok) hub.send({ type: 'backupRestaurar', item, marca });
@@ -13561,6 +13579,7 @@ montarBackupUI();
 
 // A hora local de uma marca "2026-08-24_15-30-05", curta e legível
 function bkMarcaLegivel(marca) {
+  if (marca === 'copia-automatica') return OBS_I18N.t('Cópia automática (todas as rodadas)'); // 📜 v0.194
   const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})$/.exec(marca);
   return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}:${m[6]}` : marca;
 }
@@ -13576,7 +13595,7 @@ function fillBackup(resumo) {
     if (sel && document.activeElement !== sel) {
       const atual = sel.value;
       sel.innerHTML = '';
-      for (const marca of est.marcas || []) {
+      for (const marca of [...(est.copia ? ['copia-automatica'] : []), ...(est.marcas || [])]) {
         const o = document.createElement('option');
         o.value = marca;
         o.textContent = bkMarcaLegivel(marca);
@@ -13587,8 +13606,9 @@ function fillBackup(resumo) {
     const info = document.getElementById('bk-info-' + item);
     if (info) {
       if (est.erro) { info.textContent = '⚠️ ' + est.erro; info.classList.add('erro'); }
+      else if (est.copiaErro) { info.textContent = '⚠️ ' + OBS_I18N.t('A cópia automática falhou:') + ' ' + est.copiaErro; info.classList.add('erro'); } // 📜 v0.194
       else if (est.marca) { info.textContent = 'último: ' + bkMarcaLegivel(est.marca); info.classList.remove('erro'); }
-      else { info.textContent = (est.marcas || []).length ? (est.marcas.length + ' na pasta') : 'nenhum ainda'; info.classList.remove('erro'); }
+      else { info.textContent = (est.marcas || []).length ? (est.marcas.length + ' na pasta') : est.copia ? 'cópia automática na pasta' : 'nenhum ainda'; info.classList.remove('erro'); }
     }
   }
 }
@@ -13627,6 +13647,7 @@ function atualizarDados(d) {
   por('tamMidias', d.midias.arquivos ? d.midias.arquivos + ' arq. · ' + humanBytes(d.midias.bytes) : '—');
   por('tamMarcas', (d.marcas.lidos || d.marcas.fila) ? d.marcas.lidos + ' lidos · ' + d.marcas.fila + ' na fila' : '—');
   por('tamParticipantes', d.participantes.total ? d.participantes.total + '' : '—');
+  por('tamSorteios', d.sorteios && d.sorteios.dias ? d.sorteios.dias + ' arq. · ' + humanBytes(d.sorteios.bytes) : '—'); // 📜 v0.194: um arquivo por dia
   por('tamConexoes', d.conexoes.total ? d.conexoes.total + '' : '—');
   por('tamFerramentas', (d.ferramentas.qrs || d.ferramentas.winstreaks) ? d.ferramentas.qrs + ' QR · ' + d.ferramentas.winstreaks + ' WS' : '—');
   // 🙋 v0.192: pedidos ativos · catálogos · tamanho (e as imagens à parte: não entram no backup)

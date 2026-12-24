@@ -2209,4 +2209,4 @@ function criarPedidos(opcoes) {
   return api;
 }
 
-module.exports = { criarPedidos, sanitizarConfiguracao, nomeCivil, CONFIG_PADRAO, MARCAS, TETOS };
+module.exports = { criarPedidos, sanitizarConfiguracao, nomeCivil, taparTelefones, CONFIG_PADRAO, MARCAS, TETOS };
