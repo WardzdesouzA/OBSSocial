@@ -3316,7 +3316,7 @@ function conversa(a, b) {
 }
 // três ou mais da mesma turma na tela: roda
 function roda() {
-  const vivos = atores.filter((a) => a.id !== 'guarda' && !a.fim && !a.saindo && !a.preso && !a.social);
+  const vivos = atores.filter((a) => a.id !== 'guarda' && !a.fim && !a.saindo && !a.preso && !a.social && !a.ocup && !(naLive() && naBrincadeira(a)));
   const op = Object.entries(GRUPOS)
     .map(([g, l]) => [g, vivos.filter((a) => l.includes(a.id))])
     .filter((x) => x[1].length >= 3);
@@ -3337,7 +3337,16 @@ function roda() {
   );
   return true;
 }
-const livreSocial = (a) => a && !(naLive() && paraAVista(a) != null) && !a.fim && !a.saindo && !a.preso && !a.social && !a.ocup && a.id !== 'guarda';
+const livreSocial = (a) =>
+  a &&
+  !foraDaTela(a) &&
+  !(naLive() && (paraAVista(a) != null || naBrincadeira(a))) &&
+  !a.fim &&
+  !a.saindo &&
+  !a.preso &&
+  !a.social &&
+  !a.ocup &&
+  a.id !== 'guarda';
 function puxaPapo(m) {
   const l = atores.filter((a) => a !== m && livreSocial(a));
   if (!l.length) return false;
@@ -4196,13 +4205,14 @@ function decidir(m) {
   if (m.leva) return comSaque(m);
   if (REU && REU.lug.has(m.id)) return posto(m, REU);
   if (performance.now() - m.nasceu > m.vida) return despedida(m);
+  const brinca = naLive() && m.id !== 'guarda' ? brincadeira(m) : null;
+  if (brinca) return brinca;
+  if (foraDaTela(m)) return naTelaDeNovo; // entrava, ou voltava de um serviço, e alguma coisa interrompeu: termina de entrar
   if (m.id === 'guarda') {
     m.passeando = 1;
     if (x < 0.45) return sorteia(d.o);
     return x < 0.8 ? O.passeia : async (c) => { c.diz('ocio'); await O.olha(c); };
   }
-  const brinca = naLive() ? brincadeira(m) : null;
-  if (brinca) return brinca;
   const x0 = naLive() ? paraAVista(m) : null;
   if (x0 != null) return (c) => c.anda(x0, 1.5); // ficou atrás de um overlay: sai para onde dá para ver
   if (naLive() && !conf.passear) return sorteia([O.olha, O.acena, O.pulinho]); // só veio trabalhar: acena e vai embora, sem passear
@@ -4577,12 +4587,16 @@ function redimensionar() {
   }
 }
 // estava chegando, subindo ou voando quando foi interrompido: termina de entrar na tela
+const beirada = () => Math.min(tam * 0.15, W() * 0.1); // (com alguém do tamanho da tela, a beirada é a da tela)
+const foraDaTela = ({ s }) => !s.pol && (s.x < beirada() || s.x > W() - beirada() || s.y < 0 || s.y > H() + 2);
 async function naTelaDeNovo(c) {
   const s = c.s, beira = Math.max(-tam * 0.7, Math.min(W() + tam * 0.7, s.x));
   if (beira !== s.x) c.poe(beira, s.y); // entrava pela lateral num tamanho maior: com o passo de agora, viria de muito longe
-  if (s.y > H() + 2) await c.vai(Math.max(tam * 0.5, Math.min(W() - tam * 0.5, s.x)), chaoY(), 300);
+  const b = Math.min(W() / 2, tam * 0.5), dentro = (x) => Math.max(b, Math.min(W() - b, x));
+  if (s.y > H() + 2) await c.vai(dentro(s.x), chaoY(), 300);
+  else if (c.d.voa && s.y < tam * 0.6) await c.vai(dentro(s.x), H() * 0.4, 900);
   else await aoChao(c);
-  if (s.x < tam * 0.3 || s.x > W() - tam * 0.3) await c.anda(xLivre(c), 1.5);
+  if (s.x < Math.min(tam * 0.3, b) || s.x > W() - Math.min(tam * 0.3, b)) await c.anda(dentro(xLivre(c)), 1.5);
 }
 let ouvindo = false;
 function ouvir() {
@@ -5561,6 +5575,13 @@ function brincarJa(antes) {
     interromper(a, naTelaDeNovo);
   }
   if (!v) devolveTudo(500);
+  havia = v === 1 && brinquedos(true).length > 0;
+}
+let havia = false; // com «Brincam» em 100%: já havia com o que brincar?
+// está brincando, ou ainda deve tempo de brincadeira: não é hora de ninguém chamar para uma conversa ou para uma roda
+function naBrincadeira(m) {
+  const v = querBrincar(), c = m.conta;
+  return !!m.brinca || (v > 0 && brinquedos(true).length > 0 && (v === 1 || (!!c && c.foi < v * (performance.now() - c.de))));
 }
 // de quanto em quanto tempo alguém pede (0 = um atrás do outro: cada um leva uns 7 segundos)
 const cadaPedido = () => (conf.engajarMin == null ? 10 : Math.max(0, +conf.engajarMin || 0)) * 60000;
@@ -5576,7 +5597,9 @@ function pulsoOv(t, q) {
     proxPede = t + (foi ? Math.max(9000, cada * entre(0.85, 1.15)) : cada ? 15000 : 3000);
   }
   // quem não passeia só vem para brincar, e vai embora em seguida
-  const v = querBrincar();
+  const v = querBrincar(), ha = v === 1 && brinquedos(true).length > 0;
+  if (ha && !havia) brincarJa(0); // o tempo todo é o tempo todo: apareceu com o que brincar, acabou a conversa
+  havia = ha;
   if (!conf.passear && v && t > proxBrinca && q.length < Math.ceil(limite() * v) && vagas() > 0 && brinquedos(true).length) {
     const id = proximoDaFila(q), m = id && nascer(id, async (c) => { if (!brinquedos(true).length) await E.lado(c); else { doLado(c); await vaiBrincar(c.m)(c); } c.m.vida = 0; });
     if (m) m.vida = 60000;
