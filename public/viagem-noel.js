@@ -147,7 +147,7 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   // ---- onde ele está
   function onde(t) {
     const r = rota(ano(t));
-    if (t <= r.inicio || t >= r.fim) return null;
+    if (t < r.inicio || t >= r.fim) return null;
     let i = 1;
     while (r.p[i].t <= t) i++;
     const a = r.p[i - 1], b = r.p[i];

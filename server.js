@@ -913,8 +913,8 @@ const DEFAULT_SETTINGS = {
     },
     // 🎅 v0.193.2: «Onde está o Papai Noel» para o público (o mapa e a rota vêm de viagem-noel.js; as cores de fábrica são as do tema 🎄 Natal)
     viagem: {
-      pecasLivre: false, pecasLargura: 560, pecasAltura: 500,
-      pecas: { titulo: PECA(3, 3), mapa: PECA(3, 11, { larg: 94 }), dados: PECA(3, 60, { larg: 94 }) },
+      pecasLivre: false, pecasLargura: 560, pecasAltura: 630, // (cabe a viagem inteira, nos dez idiomas)
+      pecas: { titulo: PECA(3, 3), mapa: PECA(3, 10, { larg: 94 }), dados: PECA(3, 47, { larg: 94 }) },
       position: 'bottom-right', scale: 100, bgColor: '#0f2d1d', bgOpacity: 0.92,
       textColor: '#fff8ef', accentColor: '#e5383b', borderRadius: 16,
       x: 4, y: 8, animation: 'fade', animationOut: 'fade', animationSeconds: 0, animationOutSeconds: 0,
