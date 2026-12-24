@@ -1610,7 +1610,7 @@ function porNoMeio(e) {
 function zelar() {
   if (ROUBO.size) zelarRoubo();
   if (!BAG.size) return;
-  const t = performance.now(), lim = naLive() ? 13000 : guardaLigado() && conf.guarda.ordem ? 120000 : 40000;
+  const t = performance.now(), lim = naLive() ? (querBrincar() ? 13000 : 0) : guardaLigado() && conf.guarda.ordem ? 120000 : 40000;
   for (const [e, b] of [...BAG]) {
     if (!e.isConnected || !e.getClientRects().length) devolve(e, 0);
     else if (t - b.t > lim) devolve(e, 600);
@@ -4192,7 +4192,7 @@ function travessura(m) {
 function decidir(m) {
   const d = m.d, x = rnd();
   m.ocup = 0;
-  if (m.saindo) return m.id === 'guarda' ? S.lado : S.foge; // estava indo embora e alguma coisa interrompeu: termina de ir
+  if (m.saindo) return m.saindo === 2 ? S.fumaca : m.id === 'guarda' ? S.lado : S.foge; // estava indo embora e alguma coisa interrompeu: termina de ir
   if (m.leva) return comSaque(m);
   if (REU && REU.lug.has(m.id)) return posto(m, REU);
   if (performance.now() - m.nasceu > m.vida) return despedida(m);
@@ -4240,7 +4240,7 @@ let reserva = 0; // lugares de quem já foi chamado e ainda está para entrar
 const vagas = () => limite() - naCena().length - reserva;
 // some já, na fumacinha
 function mandaEmbora(a) {
-  a.saindo = 1;
+  a.saindo = 2;
   interromper(a, S.fumaca);
 }
 // quem sai primeiro quando falta lugar: quem está à toa há mais tempo. Quem foi chamado pela pessoa fica por último. Ninguém larga um overlay no
@@ -4251,6 +4251,8 @@ const porSair = (l, ja) => l.filter((a) => !a.saindo && !a.preso && (!a.ocup || 
 // a pessoa baixou o número (ou o Guarda segurou): quem passou da conta sai agora
 function enxugar() {
   const q = naCena(), g = q.find((a) => a.id === 'guarda'), t = teto(), gente = q.filter((a) => a !== g);
+  let passou = q.filter((a) => a.saindo !== 2).length - t;
+  for (const a of q) if (passou > 0 && a.saindo === 1 && (!t || !a.preso)) { mandaEmbora(a); passou--; } // já ia embora, mas andando
   if (g && !t && !g.saindo) mandaEmbora(g);
   const lim = Math.min(limite(), t - (g && !g.saindo ? 1 : 0)), ficam = gente.filter((a) => !a.saindo);
   let sobra = ficam.length - Math.max(0, lim);
@@ -4550,9 +4552,10 @@ function rolou() {
 }
 function conferePoleiros() {
   for (const a of atores) {
-    const p = a.s.pol;
+    let p = a.s.pol;
     if (!p || a.fim || a.preso) continue;
     if (a.s.y > H() - 40) { a.s.pol = null; continue; }
+    while (p.e && virou.has(p.e)) p = a.s.pol = { ...p, e: virou.get(p.e) };
     const q = p.e && p.e.isConnected && caixa(p.e);
     if (!q || Math.abs(q.top - p.y) > 7 || a.s.x < q.left - 4 || a.s.x > q.right + 4 || (naLive() && !overlays().some((o) => o.e === p.e))) perdeuApoio(a);
   }
@@ -4575,7 +4578,8 @@ function redimensionar() {
 }
 // estava chegando, subindo ou voando quando foi interrompido: termina de entrar na tela
 async function naTelaDeNovo(c) {
-  const s = c.s;
+  const s = c.s, beira = Math.max(-tam * 0.7, Math.min(W() + tam * 0.7, s.x));
+  if (beira !== s.x) c.poe(beira, s.y); // entrava pela lateral num tamanho maior: com o passo de agora, viria de muito longe
   if (s.y > H() + 2) await c.vai(Math.max(tam * 0.5, Math.min(W() - tam * 0.5, s.x)), chaoY(), 300);
   else await aoChao(c);
   if (s.x < tam * 0.3 || s.x > W() - tam * 0.3) await c.anda(xLivre(c), 1.5);
@@ -5023,7 +5027,7 @@ const ultTroca = {};
 const querBrincar = () => Math.max(0, Math.min(100, +conf.brincar || 0)) / 100;
 // o que acabou de entrar fica em paz um pouco, para dar tempo de ler: 20 s, ou menos para quem pediu que brinquem muito (4 s no 100%)
 const esperaBrincar = () => (conf.espera == null ? 20000 - 16000 * Math.max(0, (querBrincar() - 0.2) / 0.8) : conf.espera);
-let proxBrinca = 0, proxPede = 0;
+let proxBrinca = 0, proxPede = 0, ultPede = 0;
 const chaveOv = (e, tipo) => tipo + ':' + ((e && e.dataset && e.dataset.instance) || '');
 const ondeVale = (tipo) => (conf.onde || {})[tipo === 'featured' ? 'destaque' : 'widgets'] !== false;
 // quase sem fundo (só o texto na tela)? Ninguém passa atrás: o desenho atrapalharia a leitura
@@ -5185,6 +5189,14 @@ function traz(o, i, n, daqui) {
     if (rnd() < 0.5) await c.t('bd', 'r0|r-140|r-120|r-140|r0', 1000);
     else await O.pulinho(c);
   };
+}
+// a página redesenhou um overlay que já estava na tela (mudou um ajuste): para eles, é o mesmo de antes, com o mesmo tempo de tela
+const virou = new WeakMap();
+function trocou(velho, novo) {
+  if (!velho || !novo || !vistos.has(velho)) return;
+  vistos.set(novo, vistos.get(velho));
+  virou.set(velho, novo); // quem está em cima dele, ou pulando para lá, continua no novo
+  cacheOv.t = cachePol.t = -1e9;
 }
 // a página acabou de mostrar um overlay (antes de ele ser pintado). true = eles assumiram a entrada
 function entrou(e, tipo) {
@@ -5537,17 +5549,36 @@ function engajar(op = {}) {
   else nascer(id, pedindo(x, true));
   return true;
 }
+// mudou o «Brincam»: vale já. Subiu: quem estava de conversa ou passeando larga o que fazia e refaz a conta. Zerou: quem mexia em alguma
+// coisa para, e tudo volta para o lugar. Quem está trazendo ou levando um overlay, ou no meio de um pedido, termina
+function brincarJa(antes) {
+  const v = querBrincar(), larga = v ? (a) => !a.brinca && v > antes && brinquedos(true).length > 0 : (a) => a.brinca;
+  proxBrinca = 0;
+  for (const a of naCena()) {
+    a.conta = null;
+    if (a.saindo || a.preso || a.ocup || a.id === 'guarda' || !larga(a)) continue;
+    a.s.pol = null;
+    interromper(a, naTelaDeNovo);
+  }
+  if (!v) devolveTudo(500);
+}
+// de quanto em quanto tempo alguém pede (0 = um atrás do outro: cada um leva uns 7 segundos)
+const cadaPedido = () => (conf.engajarMin == null ? 10 : Math.max(0, +conf.engajarMin || 0)) * 60000;
 // a cada pulso, na live
 function pulsoOv(t, q) {
   const l = overlays(true);
   for (const o of l) if (!vistos.has(o.e)) vistos.set(o.e, t);
   recortar(l);
-  const min = conf.engajarMin == null ? 10 : Math.max(0, +conf.engajarMin || 0); // 0 = um atrás do outro (cada um leva uns 7 segundos)
-  if (conf.engajar && conf.falas && t > proxPede && t > expulsoAte) proxPede = t + (engajar() ? Math.max(9000, min * 60000 * entre(0.85, 1.15)) : min ? 15000 : 3000);
+  const cada = cadaPedido();
+  if (conf.engajar && conf.falas && t > proxPede && t > expulsoAte) {
+    const foi = engajar({ ja: !cada });
+    if (foi) ultPede = t;
+    proxPede = t + (foi ? Math.max(9000, cada * entre(0.85, 1.15)) : cada ? 15000 : 3000);
+  }
   // quem não passeia só vem para brincar, e vai embora em seguida
   const v = querBrincar();
   if (!conf.passear && v && t > proxBrinca && q.length < Math.ceil(limite() * v) && vagas() > 0 && brinquedos(true).length) {
-    const id = proximoDaFila(q), m = id && nascer(id, async (c) => { await E.lado(c); if (brinquedos(true).length) await vaiBrincar(c.m)(c); c.m.vida = 0; });
+    const id = proximoDaFila(q), m = id && nascer(id, async (c) => { if (!brinquedos(true).length) await E.lado(c); else { doLado(c); await vaiBrincar(c.m)(c); } c.m.vida = 0; });
     if (m) m.vida = 60000;
     proxBrinca = t + ((9000 * (1 - v)) / v) * entre(0.7, 1.3);
   }
@@ -5583,7 +5614,7 @@ const API = {
   overlaysNaTela: null, aoFrear: null, viagem: null, aoTraduzir: null,
   _erros: ERROS,
   aplicar(c) {
-    const antes = conf;
+    const antes = conf, estava = ligado;
     conf = { ...PADRAO, ...(c || {}) };
     conf.guarda = { ...PADRAO.guarda, ...(conf.guarda || {}), avisos: { ...PADRAO.guarda.avisos, ...((conf.guarda || {}).avisos || {}) } };
     const tema = ['bruxas', 'natal', 'guarda'].includes(conf.elenco) ? conf.elenco : null;
@@ -5599,12 +5630,16 @@ const API = {
     medir();
     if (antes.tamanho !== conf.tamanho) redimensionar();
     if (antes.tamanho !== conf.tamanho || antes.quantos !== conf.quantos) { alvoN = limite(); proxAlvo = performance.now() + 60000; proximo = 0; }
-    enxugar();
-    camada();
     for (const a of atores) {
-      if (fora().includes(a.id) && !a.saindo) { a.saindo = 1; interromper(a, S.fumaca); }
+      if (fora().includes(a.id) && !a.saindo) mandaEmbora(a);
       else if (a.id === 'guarda' && !guardaLigado() && !a.saindo) { a.saindo = 1; interromper(a, S.lado); }
     }
+    enxugar();
+    if (estava && naLive()) {
+      if (antes.brincar !== conf.brincar) brincarJa((+antes.brincar || 0) / 100);
+      if (antes.engajarMin !== conf.engajarMin) proxPede = ultPede ? ultPede + Math.max(9000, cadaPedido()) : Math.min(proxPede, performance.now() + cadaPedido()); // conta desde o último
+    }
+    camada();
     if (!conf.falas) for (const a of atores) a.cala();
     return true;
   },
@@ -5639,7 +5674,7 @@ const API = {
     D.head.appendChild(s);
   },
   redes(l) { REDES = Array.isArray(l) ? l : []; },
-  saude, aviso: avisar, entrou, saiu, engajar,
+  saude, aviso: avisar, entrou, saiu, trocou, engajar,
   chamar, espantar: alarme,
   ronda: () => (emCena('guarda') ? null : ronda(true)),
   reunir: () => ligado && !naLive() && convocar(),

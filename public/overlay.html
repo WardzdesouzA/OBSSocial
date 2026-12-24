@@ -1004,8 +1004,10 @@ function applySettings(next) {
     const apVelho = featuredSlot.querySelector('.audio-player');
     const apNovo = card.querySelector('.audio-player');
     if (apVelho && apNovo && apVelho.querySelector('audio')?.src === apNovo.querySelector('audio')?.src) apNovo.replaceWith(apVelho);
+    const velho = featuredSlot.lastElementChild;
     featuredSlot.innerHTML = '';
     featuredSlot.appendChild(card);
+    persOv()?.trocou?.(velho, card); // 🎃🎄 v0.193.1: para os personagens, é o mesmo de antes
     startFeaturedLoop(card);
     aplicarMidiaPlayer(); // 🎧 v0.179: o <audio> do cartão segue o estado do servidor (tocando/pausado, posição, volume)
   }
