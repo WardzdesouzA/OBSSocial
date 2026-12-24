@@ -2747,6 +2747,7 @@
           <label>O que toca
             <select data-mu="modo">
               <option value="nao">Nada</option>
+              <option value="tema">A música do tema</option>
               <option value="caixinha">Caixinha de música</option>
               <option value="arquivo">Um arquivo meu</option>
             </select>
@@ -2763,6 +2764,12 @@
           <label class="check"><input type="checkbox" data-mu="soVisivel" class="sw"><span>👁️ Só com o painel à vista</span></label>
           <label class="check"><input type="checkbox" data-mu="silencio" class="sw"><span>🌙 Silêncio em parte do dia</span></label>
           <label id="t-musicaHoras">Das <input type="time" data-mu="silencioDe" style="width:auto"> às <input type="time" data-mu="silencioAte" style="width:auto"></label>
+        </div>
+        <div id="t-musicaTema" style="margin-top:8px" hidden>
+          <div class="hint" style="margin:0 0 4px">🎄 <span>No Natal:</span> <b data-no-i18n>Snowy</b> <span data-no-i18n>— Chris Leutwyler</span></div>
+          <div class="hint" style="margin:0 0 4px">🎃 <span>No Dia das Bruxas:</span> <b data-no-i18n>Demon Hill</b> <span data-no-i18n>— 0zone0ne</span></div>
+          <div class="hint" style="margin:0"><span>As duas são do jogo SuperTuxKart, com a licença livre</span> <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pt_BR" target="_blank" rel="noopener" data-no-i18n>CC BY-SA 3.0</a>. <span>Só no seu painel, não precisa fazer nada. Se elas forem para a live, a licença pede que você cite os autores (na descrição, por exemplo) e libere o vídeo com a mesma licença. Em qualquer outro tema, as duas se revezam.</span></div>
+          <div class="hint" id="t-musicaTroca" style="margin:4px 0 0" hidden>⚠️ Este navegador não toca o formato delas (OGG), então aqui toca a caixinha de música.</div>
         </div>
         <div class="temas-fundo-ops" id="t-musicaLista" style="margin-top:8px"></div>
         <div class="row" id="t-musicaArquivo" style="flex-wrap:wrap;margin-top:8px">
@@ -2939,10 +2946,10 @@
             </select>
           </label>
           <label>Quantos, no máximo: <b data-val>4</b>
-            <input type="range" data-pe="quantos" min="1" max="45" step="1">
+            <input type="range" data-pe="quantos" min="0" max="99" step="1">
           </label>
-          <label>Tamanho: <b data-val="%">100%</b>
-            <input type="range" data-pe="tamanho" min="50" max="200" step="5">
+          <label>Tamanho: <b data-val>100%</b>
+            <input type="range" data-pe="tamanho" min="0" max="800" step="1">
           </label>
           <label class="check"><input type="checkbox" data-pe="falas" class="sw"><span>💬 Eles falam</span></label>
           <label class="check"><input type="checkbox" data-pe="reunioes" class="sw"><span>📣 De vez em quando, fazem uma reunião</span></label>
@@ -2971,7 +2978,7 @@
           <label class="check"><input type="checkbox" data-pe="internet" class="sw"><span>📡 Avisa se a internet estiver derrubando quadros</span></label>
           <label class="check"><input type="checkbox" data-pe="som" class="sw"><span>🔇 Avisa se o som dos alertas ficar preso</span></label>
           <label class="check"><input type="checkbox" data-pe="destaque" class="sw"><span>⏰ Avisa de comentário esquecido na tela</span></label>
-          <label>Esquecido depois de: <b data-val=" min">10 min</b>
+          <label>Esquecido depois de: <b data-val>10 min</b>
             <input type="range" data-pe="destaqueMin" min="1" max="120" step="1">
           </label>
           <label>Microfone que ele vigia
@@ -2996,18 +3003,13 @@
               </select>
             </label>
             <label>Quantos, no máximo: <b data-val>3</b>
-              <input type="range" data-pl="quantos" min="1" max="12" step="1">
+              <input type="range" data-pl="quantos" min="0" max="99" step="1">
             </label>
-            <label>Tamanho: <b data-val="%">100%</b>
-              <input type="range" data-pl="tamanho" min="50" max="200" step="5">
+            <label>Tamanho: <b data-val>100%</b>
+              <input type="range" data-pl="tamanho" min="0" max="800" step="1">
             </label>
-            <label>🤸 Brincam com o que está na tela
-              <select data-pl="brincar">
-                <option value="nao">Não</option>
-                <option value="pouco">Pouco</option>
-                <option value="normal">Normal</option>
-                <option value="muito">Muito</option>
-              </select>
+            <label>🤸 Brincam com o que está na tela: <b data-val>20% do tempo</b>
+              <input type="range" data-pl="brincar" min="0" max="100" step="1">
             </label>
             <label class="check"><input type="checkbox" data-pl="passear" class="sw"><span>🚶 Passeiam pela tela entre um serviço e outro</span></label>
             <label class="check"><input type="checkbox" data-pl="falas" class="sw"><span>💬 Eles falam</span></label>
@@ -3017,10 +3019,11 @@
             <label class="check"><input type="checkbox" data-pl="guarda" class="sw"><span>👮 O Guarda faz a ronda e arruma a bagunça</span></label>
             <label class="check"><input type="checkbox" data-pl="guardaAvisos" class="sw"><span>📢 O Guarda dá os avisos técnicos na live (o público vê)</span></label>
           </div>
+          <div class="hint" style="margin:6px 0 0">O número vale para todos eles, o Guarda também: com a cena cheia, quem chega espera uma vaga. Muitos ao mesmo tempo, ou muito grandes, pesam no OBS. Se o overlay estiver em duas fontes na mesma cena, cada fonte tem a sua turma.</div>
           <label class="check lab-toggle" style="margin-top:10px"><input type="checkbox" data-pl="engajar" class="sw"> <span><b>📣 Pedem o apoio do público</b> — só o que existe na rede em que a live está</span></label>
           <div class="temas-fundo-ops" id="pl-pedidos" style="margin-top:8px">
-            <label>Um pedido a cada: <b data-val=" min">10 min</b>
-              <input type="range" data-pl="engajarMin" min="1" max="120" step="1">
+            <label>Um pedido a cada: <b data-val>10 min</b>
+              <input type="range" data-pl="engajarMin" min="0" max="240" step="1">
             </label>
             <label class="check"><input type="checkbox" data-pl="like" class="sw"><span>👍 Deixar o like</span></label>
             <label class="check"><input type="checkbox" data-pl="sino" class="sw"><span>🔔 Ativar o sininho</span></label>
@@ -3977,9 +3980,9 @@
       <details class="faq-item"><summary>Como deixo a animação de fundo do meu jeito?</summary><div class="faq-resposta">Em 🎨 Temas → 🎬 Animação de fundo: escolha a animação (aurora, estrelas, neve, bolhas, grade retrô, confete, fogos, bandeirinhas) ou uma cena inteira (🎄 Vila do Natal, 🌊 Fundo do mar, 🎃 Mansão mal-assombrada…) e afine tudo — intensidade, velocidade, quantidade, tamanho, brilho, rastro, vento e as cores (do tema ou três suas). Cada efeito tem os próprios detalhes: nas estrelas, as pontas de difração como as fotos do telescópio James Webb, a cintilação, as estrelas cadentes e a nebulosa; na aurora, as cortinas; na neve, cristais ou pontos; nas bolhas, o reflexo; na grade, o sol e o horizonte; no confete, as formas. Em 🪟 Onde a animação aparece dá para pôr a camada por cima de tudo e baixar a opacidade dos painéis (padrão 100%, opaco) para a animação atravessar cards e colunas em qualquer lugar. Em 🎞️ Fluidez você escolhe quantos quadros por segundo ela usa. A própria página é a prévia. «↺ Padrão da animação» desfaz os ajustes.</div></details>
       <details class="faq-item"><summary>Os overlays da live podem seguir o tema?</summary><div class="faq-resposta">Podem. Ao carregar um tema pronto, os overlays ganham o desenho dele: cores, moldura e enfeites. Em 🎨 Temas, a opção «🖥️ Os overlays da live, ao carregar um tema» permite levar só as cores ou não mexer neles, e em 🖥️ Desenho dos overlays da live você escolhe onde o desenho entra. Nenhum overlay sai do lugar, e quem usa arte própria continua com ela.</div></details>
       <details class="faq-item"><summary>O tema pode mudar sozinho nas datas de festa?</summary><div class="faq-resposta">Pode. Ligue 📅 Temas por temporada, em 🎨 Temas: na data, o tema da festa entra por cima do seu e sai sozinho quando ela acaba. Você escolhe quais festas valem, a hora da troca e se os overlays da live entram junto. Dá para pausar quando quiser.</div></details>
-      <details class="faq-item"><summary>Quem são os 🎃🎄 personagens que andam pela tela?</summary><div class="faq-resposta">São figuras do folclore do mundo todo, que vêm com os temas de Dia das Bruxas e de Natal. No painel, já chegam ligados; na tela de quem assiste, só aparecem se você ligar. Tudo se ajusta em 🎨 Temas → 🎃🎄 Personagens: quem aparece, quantos, se falam, se trazem e levam os overlays e se pedem like, sininho e inscrição. Pare o mouse em cima de alguém do elenco para ler a lenda.</div></details>
+      <details class="faq-item"><summary>Quem são os 🎃🎄 personagens que andam pela tela?</summary><div class="faq-resposta">São figuras do folclore do mundo todo, que vêm com os temas de Dia das Bruxas e de Natal. No painel, já chegam ligados; na tela de quem assiste, só aparecem se você ligar. Tudo se ajusta em 🎨 Temas → 🎃🎄 Personagens: quem aparece, quantos (de ninguém ao elenco inteiro, com o Guarda na conta), o tamanho, se falam, se trazem e levam os overlays, quanto brincam com eles e se pedem like, sininho e inscrição. Quem já está na tela é que tira o overlay. Pare o mouse em cima de alguém do elenco para ler a lenda.</div></details>
       <details class="faq-item"><summary>O que o 👮 Guarda da Live faz?</summary><div class="faq-resposta">Ele cuida da transmissão enquanto você conversa com o público. No painel, segura as animações se o OBS perder quadros, espanta os personagens travessos e avisa quando uma conexão cai, quando o microfone fica mudo com a live no ar, quando a internet derruba quadros e quando um comentário fica esquecido na tela. Cada função se desliga em 🎨 Temas → 🎃🎄 Personagens. Para saber dos quadros e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado. Nos temas sem personagens, ele segura as animações sem aparecer e só avisa se você ligar «👮 Em serviço também nos temas sem personagens». Com «Reduzir animações», em ♿ Acessibilidade, ninguém passeia pela tela: os avisos vêm escritos no canto.</div></details>
-      <details class="faq-item"><summary>A 🎵 música do tema pode dar problema de direitos autorais?</summary><div class="faq-resposta">As melodias da caixinha são de domínio público (e uma foi feita para o OBS Social), e o próprio programa toca cada nota: não há gravação de ninguém. Mesmo assim, os robôs das plataformas às vezes se enganam com música clássica; se acontecer, conteste ou desligue a música. Um arquivo seu segue os direitos da música que você escolher. O som sai do navegador do painel: ele só chega ao público se o OBS gravar o áudio do computador.</div></details>
+      <details class="faq-item"><summary>A 🎵 música do tema pode dar problema de direitos autorais?</summary><div class="faq-resposta">Depende da que você escolher. «A música do tema» (Snowy, de Chris Leutwyler, no Natal, e Demon Hill, de 0zone0ne, no Dia das Bruxas) vem do jogo SuperTuxKart, com a licença livre CC BY-SA 3.0: só no seu painel, não precisa fazer nada; se ela for para a live, a licença pede que você cite os autores e libere o vídeo com a mesma licença. As melodias da caixinha são de domínio público (e uma foi feita para o OBS Social), e o próprio programa toca cada nota: não há gravação de ninguém. Mesmo assim, os robôs das plataformas às vezes se enganam; se acontecer, conteste ou desligue a música. Um arquivo seu segue os direitos da música que você escolher. O som sai do navegador do painel: ele só chega ao público se o OBS gravar o áudio do computador.</div></details>
       <details class="faq-item"><summary>Como funciona o 🌤️ Clima na tela?</summary><div class="faq-resposta">É um widget com o tempo agora e um ícone animado (sol, lua, nuvens, chuva, trovoada, neve…). Em 🎨 Temas → 🌤️ Clima você procura a sua cidade (ou adiciona as capitais do Brasil de uma vez), liga o rodízio para a tela passar por várias cidades a cada tantos segundos, escolhe se o nome da cidade aparece e de quanto em quanto tempo as informações são atualizadas (10 a 60 minutos). O rodízio também pode percorrer, sem cadastrar nada, todos os municípios do Brasil ou os de um estado (a lista do IBGE, em ordem alfabética) — o tempo de cada cidade é buscado pouco antes de ela entrar. As cidades cadastradas valem para o cartão da tela, para o mostrador do painel (ao lado do relógio, que mostra a sua cidade — ou o que está na tela, se você marcar) e para o 🗂️ cartão completo: o tempo agora com tudo, as próximas horas e os próximos dias, no meio da tela, temporário — o ✖ tira dos dois lugares sem mexer no cartão pequeno. Bairros não existem nas fontes de clima: a previsão vem numa grade de uns 10 km. As informações vêm das fontes marcadas em 🔌 Conexões → 🌤️ Fontes de clima: Open-Meteo e MET Norway funcionam sem cadastro; OpenWeatherMap, WeatherAPI, AccuWeather, Climatempo e Weather Underground pedem uma chave gratuita, que fica só no seu computador. O botão 🌤️ do painel põe e tira da tela; posição, tamanho e cores no 🖱️ Organizar a tela.</div></details>
       <details class="faq-item"><summary>O que são os 🎭 Perfis de overlay?</summary><div class="faq-resposta">Moldes completos do comentário em destaque — cores, letra, arte, posição e as peças — salvos com um nome, na barra 🎭 Perfil do 🎨 Editor visual de overlay (aba 🎨 Temas). Monte o visual, salve como perfil e troque o overlay inteiro em um clique. Com a <b>troca automática</b> ligada, cada comentário destacado veste o molde certo sozinho: um perfil para os comentários comuns e um por <b>faixa de valor</b> para Super Chats e 💝 doações — em qualquer moeda, convertida para reais pela cotação do dia. O 🧪 de cada faixa põe no ar um Super Chat de teste com aquele valor, para conferir antes da live.</div></details>
       <details class="faq-item"><summary>Por que alguns comentários ficam apagados, com «✓ lido»?</summary><div class="faq-resposta">Porque já foram para a tela. Todo comentário que passou pelo destaque ganha a marca «✓ lido» com a hora em que foi mostrado e fica levemente esmaecido em todas as abas e colunas (inclusive nas de doação) — para você nunca mostrar o mesmo comentário duas vezes sem querer. O que está NO AR agora fica com a borda verde. A marca sobrevive a reinícios e acompanha todos os painéis abertos; para começar do zero, apague «✓ Marcas de leitura e fila» em 🗄️ Logs e dados.</div></details>
@@ -4086,6 +4089,11 @@
         <div class="hint" style="margin-bottom:4px"><b>Claude</b> (IA da Anthropic) — projetou e escreveu o programa.</div>
         <div class="hint" style="margin-bottom:4px"><b>Wanderson de Souza Ferreira</b> (Ward'z de Souza) — idealizador: teve a visão, dirigiu cada recurso e testou tudo nas lives.</div>
         <div class="hint" style="margin-bottom:0"><b>William Marchiori</b> — colaborador de vários elementos para o OBS Social.</div>
+      </div>
+
+      <div class="field">
+        <label>🎵 Músicas</label>
+        <div class="hint" style="margin-bottom:0"><b data-no-i18n>Snowy</b> <span data-no-i18n>(Chris Leutwyler)</span> · <b data-no-i18n>Demon Hill</b> <span data-no-i18n>(0zone0ne)</span> — <span>do jogo SuperTuxKart, com a licença livre</span> <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.pt_BR" target="_blank" rel="noopener" data-no-i18n>CC BY-SA 3.0</a></div>
       </div>
 
       <div class="field">
@@ -6901,6 +6909,7 @@ async function fillMusica() {
     else if (el.dataset.mu !== 'modo') el.disabled = c.modo === 'nao';
   }
   document.getElementById('t-musicaHoras').style.display = c.silencio ? '' : 'none';
+  document.getElementById('t-musicaTema').hidden = c.modo !== 'tema';
   document.getElementById('t-musicaArquivo').style.display = c.modo === 'arquivo' ? '' : 'none';
   document.getElementById('t-musicaNome').textContent = c.arquivoNome;
   document.getElementById('t-musicaTirar').style.display = c.arquivoNome ? '' : 'none';
@@ -6910,6 +6919,7 @@ async function fillMusica() {
   const m = c.modo === 'nao' ? window.OBS_MUSICA : await carregarMusica();
   if (!m) return;
   m.aplicar({ ...c, pausada: true }, elencoDoTema(temaAtual())); // aqui só toca com o ▶ Ouvir
+  document.getElementById('t-musicaTroca').hidden = m.tocaOgg;
   if (!lista.childElementCount) for (const [id, x] of Object.entries(m.MELODIAS)) {
     const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
     l.className = 'check'; i.type = 'checkbox'; i.className = 'sw'; i.dataset.melodia = id;
@@ -6921,21 +6931,29 @@ async function fillMusica() {
 {
   const campo = document.getElementById('t-musicaCampo'), ouvir = document.getElementById('t-musicaOuvir'), estado = document.getElementById('t-musicaEstado'), entrada = document.getElementById('t-musicaEntrada');
   const muda = (mud) => { musicaGravar(mud); fillMusica(); };
-  let ouvindo = false;
+  let ouvindo = false, falhou = '';
+  const limpa = () => { estado.textContent = falhou = ''; };
   const poeOuvir = async (sim) => {
     const m = await carregarMusica();
     if (!m) return;
     ouvindo = sim;
-    m.aoMudar = (e) => { estado.textContent = !ouvindo ? '' : { erro: 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.', tocando: 'Tocando…' }[e] || ''; };
+    limpa();
+    const botao = () => { ouvir.textContent = ouvindo ? '⏹ Parar' : '▶ Ouvir aqui'; }; // (em português: quem traduz é a página, e acompanha a troca de idioma)
+    m.aoMudar = (e) => {
+      const erro = { erro: musicaLer().modo === 'tema' ? 'A música não carregou. Tente de novo.' : 'Este navegador não conseguiu tocar esse arquivo.', 'sem-arquivo': 'Não achei o arquivo neste navegador: escolha de novo.' }[e];
+      // não deu, ou outra aba tomou a vez: o ▶ volta, e um clique tenta de novo
+      if (ouvindo && (erro || e === 'outra')) { ouvindo = false; falhou = erro || ''; botao(); setTimeout(() => { if (!ouvindo) m.ouvir(false); }, 0); }
+      estado.textContent = ouvindo ? (e === 'tocando' ? 'Tocando…' : '') : falhou;
+    };
     m.aplicar({ ...musicaLer(), pausada: true }, elencoDoTema(temaAtual()));
     m.ouvir(sim);
-    ouvir.textContent = sim ? '⏹ Parar' : '▶ Ouvir aqui'; // (em português: quem traduz é a página, e acompanha a troca de idioma)
+    botao();
   };
   campo.addEventListener('input', (e) => {
     const el = e.target;
     if (el.dataset.mu) muda({ [el.dataset.mu]: el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value, ...(el.dataset.mu === 'modo' ? { pausada: false } : {}) });
     else if (el.dataset.melodia) { const f = new Set(musicaLer().fora); if (el.checked) f.delete(el.dataset.melodia); else f.add(el.dataset.melodia); muda({ fora: [...f] }); }
-    if (el.dataset.mu === 'modo' && ouvindo) poeOuvir(false);
+    if (el.dataset.mu === 'modo' && (ouvindo || falhou)) poeOuvir(false);
   });
   ouvir.addEventListener('click', () => poeOuvir(!ouvindo));
   document.getElementById('t-musicaEscolher').addEventListener('click', () => entrada.click());
@@ -6944,15 +6962,17 @@ async function fillMusica() {
     if (!f) return;
     if (f.size > 60 * 1024 * 1024) { estado.textContent = 'Esse arquivo passa de 60 MB: escolha um menor.'; return; }
     const m = await carregarMusica();
-    try { await m.guardar(f); muda({ arquivoNome: f.name.slice(0, 120), arquivoEm: Date.now(), pausada: false }); estado.textContent = ''; } catch { estado.textContent = 'Este navegador não deixou guardar o arquivo.'; }
+    try { await m.guardar(f); muda({ arquivoNome: f.name.slice(0, 120), arquivoEm: Date.now(), pausada: false }); limpa(); } catch { estado.textContent = 'Este navegador não deixou guardar o arquivo.'; }
   });
-  document.getElementById('t-musicaTirar').addEventListener('click', async () => { const m = await carregarMusica(); await m.tirar().catch(() => {}); if (ouvindo) poeOuvir(false); muda({ arquivoNome: '', arquivoEm: 0 }); });
+  document.getElementById('t-musicaTirar').addEventListener('click', async () => { const m = await carregarMusica(); await m.tirar().catch(() => {}); if (ouvindo || falhou) poeOuvir(false); muda({ arquivoNome: '', arquivoEm: 0 }); });
   window.addEventListener('storage', (e) => { if (e.key === MUSICA_LOCAL) fillMusica(); });
 }
 
 // ---------- 🎃🎄 v0.193: os personagens e o 👮 Guarda da Live (cartão #cardPersonagens) ----------
 // data-pe = ajuste deste navegador (render.js: personagensLer/Gravar); data-pl = ajuste da live (settings.personagens)
 const personagensLive = () => ({ ...PERSONAGENS_LIVE_PADRAO, ...((settings || {}).personagens || {}) });
+// digitando na caixinha, espera a pessoa terminar: o «12» não pode passar pelo «1»
+const digitandoNumero = () => !!document.activeElement && document.activeElement.classList.contains('range-num');
 let persLivePendente = null, persLiveGesto = 0, persLiveTempo = null;
 function mandarPersonagensLive(mud, { ja = false } = {}) {
   const agora = Date.now();
@@ -6960,19 +6980,45 @@ function mandarPersonagensLive(mud, { ja = false } = {}) {
   persLiveGesto = agora;
   persLivePendente = { ...persLivePendente, ...mud };
   clearTimeout(persLiveTempo);
-  const vai = () => {
-    if (!persLivePendente) return;
-    const m = persLivePendente; persLivePendente = null;
-    settings.personagens = { ...personagensLive(), ...m };
-    hub.send({ type: 'settings', settings: { personagens: m } });
-    fillPersonagens();
-  };
-  if (ja) vai(); else persLiveTempo = setTimeout(vai, 200);
+  if (ja) enviarPersonagensLive(); else persLiveTempo = setTimeout(enviarPersonagensLive, digitandoNumero() ? 600 : 200);
 }
+function enviarPersonagensLive() {
+  clearTimeout(persLiveTempo);
+  if (!persLivePendente) return;
+  const m = persLivePendente; persLivePendente = null;
+  settings.personagens = { ...personagensLive(), ...m };
+  hub.send({ type: 'settings', settings: { personagens: m } });
+  fillPersonagens();
+}
+let persPendente = null, persTempo = null;
 function mudarPersonagens(mud) {
-  personagensGravar(mud);
+  persPendente = { ...persPendente, ...mud };
+  clearTimeout(persTempo);
+  if (digitandoNumero()) persTempo = setTimeout(gravarPersonagens, 600); else gravarPersonagens();
+}
+function gravarPersonagens() {
+  clearTimeout(persTempo);
+  if (!persPendente) return;
+  const m = persPendente; persPendente = null;
+  personagensGravar(m);
   applyPanel();
   fillPersonagens();
+}
+// 🎚️ v0.193.1: as barras vão de 0 a tudo o que existe. Em «Quantos», tudo é o elenco da vez (menos quem está sem ✓) mais o Guarda; no fim
+// da barra fica gravado «todos», que acompanha o elenco se ele mudar. null = o elenco ainda não foi carregado
+const PERSONAGENS_TODOS = 999;
+function totalDoElenco(c, elenco) {
+  const p = window.OBS_PERSONAGENS;
+  if (!p) return null;
+  const t = ['bruxas', 'natal'].includes(elenco) ? [elenco] : ['bruxas', 'natal'];
+  return Math.max(...t.map((x) => p.nomes(x).filter((i) => !c.fora.includes(i)).length)) + (c.guarda ? 1 : 0);
+}
+function rotuloDaBarra(el) {
+  const k = el.dataset.pe || el.dataset.pl, v = Number(el.value), fim = v > 0 && v >= Number(el.max), r = el.closest('label').querySelector('[data-val]');
+  r.textContent = k === 'quantos' ? (!v ? '0 (ninguém)' : fim ? (window.OBS_PERSONAGENS ? v : '…') + ' (todos)' : String(v))
+    : k === 'tamanho' ? (!v ? '0% (invisíveis)' : fim ? v + '% (a tela inteira)' : v + '%')
+      : k === 'brincar' ? (!v ? '0% (nunca)' : fim ? '100% (o tempo todo)' : v + '% do tempo')
+        : !v ? '0 min (sem parar)' : v + ' min';
 }
 function recadoPersonagens(texto) {
   const e = document.getElementById('pe-recado');
@@ -6982,7 +7028,8 @@ function recadoPersonagens(texto) {
 function fillPersonagens() {
   const cartao = document.getElementById('cardPersonagens');
   if (!cartao || !settings) return;
-  const pe = personagensLer(), pl = { ...personagensLive(), ...persLivePendente };
+  const pe = { ...personagensLer(), ...persPendente }, pl = { ...personagensLive(), ...persLivePendente };
+  const doTema = elencoDoTema(temaAtual()), dov = (overlaysComAFesta(settings).temaOverlays || {}).desenho;
   // o microfone: os que o OBS conhece agora, mais o escolhido
   const mic = cartao.querySelector('[data-pe="fonteMic"]'), fontes = [...new Set([...((cfgObs && cfgObs.fontesAudio) || []).map((f) => f.nome), pe.fonteMic].filter(Boolean))];
   const marca = JSON.stringify(fontes);
@@ -6990,12 +7037,13 @@ function fillPersonagens() {
     mic.dataset.marca = marca;
     mic.replaceChildren(new Option('Automático (os microfones do OBS)', ''), ...fontes.map((n) => { const o = new Option(n, n); o.dataset.noI18n = ''; return o; }));
   }
+  const total = { pe: totalDoElenco(pe, pe.elenco === 'tema' ? doTema : pe.elenco), pl: totalDoElenco(pl, pl.elenco === 'tema' ? dov : pl.elenco) };
   for (const [conf, chave] of [[pe, 'pe'], [pl, 'pl']]) for (const el of cartao.querySelectorAll('[data-' + chave + ']')) {
     const v = conf[el.dataset[chave]];
+    if (el.dataset[chave] === 'quantos') for (const x of [el, el.parentElement.querySelector('.range-num')]) if (x) x.max = total[chave] === null ? 99 : total[chave];
     if (el.type === 'checkbox') el.checked = v === true;
     else if (document.activeElement !== el || el.tagName === 'SELECT') el.value = String(v);
-    const r = el.type === 'range' && el.closest('label').querySelector('[data-val]');
-    if (r) r.textContent = el.value + r.dataset.val;
+    if (el.type === 'range') rotuloDaBarra(el);
   }
   const frases = document.getElementById('pl-frases');
   if (document.activeElement !== frases) frases.value = pl.frases.join('\n');
@@ -7006,16 +7054,19 @@ function fillPersonagens() {
   pode('[data-pe="destaqueMin"]', pe.guarda && pe.destaque); pode('[data-pe="fonteMic"]', pe.guarda && pe.microfone);
   document.getElementById('pl-opcoes').hidden = !pl.ligado;
   document.getElementById('pl-pedidos').hidden = !pl.engajar;
-  pode('[data-pl="engajar"]', pl.falas); pode('[data-pl="destaque"]', pl.trazer || pl.brincar !== 'nao'); pode('[data-pl="widgets"]', pl.trazer || pl.brincar !== 'nao');
+  pode('[data-pl="engajar"]', pl.falas); pode('[data-pl="destaque"]', pl.trazer || pl.brincar > 0); pode('[data-pl="widgets"]', pl.trazer || pl.brincar > 0);
   pode('[data-pl="guardaAvisos"]', pl.guarda);
   // por que não há ninguém em cena?
   const diz = (id, texto) => { const e = document.getElementById(id); e.hidden = !texto; e.textContent = texto ? OBS_I18N.t(texto) : ''; };
   const parado = (settings.acessibilidade || {}).reduzirAnimacoes === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const semNinguem = (c, n) => n !== null && n <= (c.guarda ? 1 : 0) && 'Todo o elenco está sem ✓. Marque quem pode aparecer, na lista aqui embaixo.';
   diz('pe-porque', !pe.ligado ? '' : parado ? '♿ Você pediu menos animação (aqui ou no sistema), então eles não aparecem.'
-    : pe.elenco === 'tema' && !elencoDoTema(temaAtual()) ? 'O tema de agora não tem personagens. Carregue o do Dia das Bruxas ou o do Natal, ou escolha um elenco fixo aqui embaixo.' : '');
-  const dov = (overlaysComAFesta(settings).temaOverlays || {}).desenho;
-  diz('pl-porque', pl.ligado && pl.elenco === 'tema' && !['bruxas', 'natal'].includes(dov)
-    ? 'Os overlays não estão com o desenho do Dia das Bruxas nem com o do Natal, então ninguém aparece. Escolha um deles em 🖥️ Desenho dos overlays da live, no cartão Temas, ou um elenco fixo aqui embaixo.' : '');
+    : pe.elenco === 'tema' && !doTema ? 'O tema de agora não tem personagens. Carregue o do Dia das Bruxas ou o do Natal, ou escolha um elenco fixo aqui embaixo.'
+      : !pe.quantos ? 'Com «Quantos» em 0, ninguém aparece, e os avisos do 👮 Guarda vêm escritos.'
+        : !pe.tamanho ? 'Com o tamanho em 0%, ninguém aparece, e os avisos do 👮 Guarda vêm escritos.' : semNinguem(pe, total.pe) || '');
+  diz('pl-porque', !pl.ligado ? '' : pl.elenco === 'tema' && !['bruxas', 'natal'].includes(dov)
+    ? 'Os overlays não estão com o desenho do Dia das Bruxas nem com o do Natal, então ninguém aparece. Escolha um deles em 🖥️ Desenho dos overlays da live, no cartão Temas, ou um elenco fixo aqui embaixo.'
+    : !pl.quantos ? 'Com «Quantos» em 0, ninguém aparece.' : !pl.tamanho ? 'Com o tamanho em 0%, ninguém aparece.' : semNinguem(pl, total.pl) || '');
   encherElenco();
 }
 // a grade do elenco: só carrega os desenhos quando o cartão está aberto
@@ -7038,7 +7089,7 @@ async function encherElenco() {
     aoChamar: (id) => {
       if (live) { chamarNaLive({ id }); return; }
       if (p.ligado() && p.chamar(id)) recadoPersonagens('Já vem!');
-      else recadoPersonagens(p.ligado() ? 'Este é do outro elenco: só vem quando o tema dele estiver no ar.' : 'Eles não estão em cena agora. Veja o aviso no alto deste cartão.');
+      else recadoPersonagens(p.ligado() && document.getElementById('pe-porque').hidden ? 'Este é do outro elenco: só vem quando o tema dele estiver no ar.' : 'Eles não estão em cena agora. Veja o aviso no alto deste cartão.');
     },
   });
 }
@@ -7051,13 +7102,23 @@ function chamarNaLive(o) {
 }
 {
   const cartao = document.getElementById('cardPersonagens');
-  const valor = (el) => (el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value);
+  const valor = (el) => {
+    if (el.type === 'checkbox') return el.checked;
+    if (el.type !== 'range') return el.value;
+    const v = Number(el.value);
+    return (el.dataset.pe || el.dataset.pl) === 'quantos' && v > 0 && v >= Number(el.max) && el.digitado !== v ? PERSONAGENS_TODOS : v; // (digitou 5 de 5? É 5)
+  };
   cartao.addEventListener('input', (e) => {
-    const el = e.target, r = el.type === 'range' && el.closest('label').querySelector('[data-val]');
-    if (r) r.textContent = el.value + r.dataset.val;
+    const el = e.target;
+    if (!el.dataset.pe && !el.dataset.pl) return;
+    if (el.type === 'range') rotuloDaBarra(el);
     if (el.dataset.pe) mudarPersonagens({ [el.dataset.pe]: valor(el) });
-    else if (el.dataset.pl) mandarPersonagensLive({ [el.dataset.pl]: valor(el) }, { ja: el.type !== 'range' });
+    else mandarPersonagensLive({ [el.dataset.pl]: valor(el) }, { ja: el.type !== 'range' });
   });
+  // soltou a barra, saiu da caixinha ou fechou a página: o que faltava gravar vai agora
+  const gravaJa = () => { gravarPersonagens(); enviarPersonagensLive(); };
+  cartao.addEventListener('change', gravaJa);
+  window.addEventListener('pagehide', gravaJa);
   let tFrases = null;
   document.getElementById('pl-frases').addEventListener('input', (e) => {
     clearTimeout(tFrases);
@@ -7083,7 +7144,11 @@ function chamarNaLive(o) {
   document.getElementById('pe-nenhum').addEventListener('click', () => marcarTodos(false));
   // abre com o elenco da vez; a grade aparece quando o cartão se abre
   { const m = new Date().getMonth() + 1; document.getElementById('pe-tema').value = m === 9 || m === 10 ? 'bruxas' : 'natal'; }
-  if (window.IntersectionObserver) new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) encherElenco(); }).observe(document.getElementById('pe-grade').parentElement);
+  if (window.IntersectionObserver) {
+    // o cartão apareceu: carrega o elenco, e as barras de «Quantos» ficam sabendo até onde vão
+    const olho = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) carregarPersonagens().then((p) => { if (p) fillPersonagens(); else encherElenco(); }); });
+    for (const e of [document.getElementById('pe-grade').parentElement, ...cartao.querySelectorAll('[data-pe="quantos"],[data-pl="quantos"]')]) olho.observe(e);
+  }
   if (window.OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(() => fillPersonagens());
   window.addEventListener('storage', (e) => { if (e.key === PERSONAGENS_LOCAL) { applyPanel(); fillPersonagens(); } });
 }
@@ -13185,6 +13250,14 @@ window.addEventListener('keydown', (e) => {
 
 // ---------- Valores exatos: caixa numérica nos sliders e HEX nas cores ----------
 const exactSyncs = [];
+// a caixinha mostra sempre o que a barra (ou a cor) tem, mude quem mudar: a pessoa, o ◀ ou o programa
+function acompanha(controle, caixinha) {
+  const igual = () => { if (document.activeElement !== caixinha) caixinha.value = controle.value; };
+  const v = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(controle, 'value', { configurable: true, get() { return v.get.call(this); }, set(x) { v.set.call(this, x); igual(); } });
+  controle.addEventListener('input', igual);
+  exactSyncs.push(igual);
+}
 
 function setupExactInputs() {
   for (const range of document.querySelectorAll('.cfg-content input[type=range]')) {
@@ -13203,16 +13276,28 @@ function setupExactInputs() {
     num.title = 'Digite o valor exato';
     wrap.appendChild(num);
 
+    let mexeu = false, antes = range.value; // já digitou algo que vale, nesta passagem pelo campo? E o que valia quando entrou nele
+    num.addEventListener('focus', () => { mexeu = false; antes = range.value; });
     num.addEventListener('input', () => {
       if (num.value === '' || !Number.isFinite(num.valueAsNumber)) return;
+      mexeu = true;
       range.value = num.value;
-      range.dispatchEvent(new Event('input'));
+      range.digitado = num.valueAsNumber;
+      range.dispatchEvent(new Event('input', { bubbles: true })); // (sobe: há cartões que escutam por todos os controles deles)
+      delete range.digitado;
     });
-    num.addEventListener('change', () => { num.value = range.value; }); // aplica o limite ao sair do campo
-    range.addEventListener('input', () => {
-      if (document.activeElement !== num) num.value = range.value;
-    });
-    exactSyncs.push(() => { if (document.activeElement !== num) num.value = range.value; });
+    // ao sair do campo: aplica o limite e avisa quem só grava no fim do ajuste. Quem apagou e desistiu não muda nada: do «100» apagado
+    // letra por letra sobra um «1» pelo caminho, que ninguém escolheu
+    const sai = () => {
+      const desistiu = num.value === '';
+      if (desistiu && mexeu) { range.value = antes; range.dispatchEvent(new Event('input', { bubbles: true })); }
+      num.value = range.value;
+      if (mexeu && !desistiu) range.dispatchEvent(new Event('change', { bubbles: true }));
+      mexeu = false; antes = range.value;
+    };
+    num.addEventListener('change', sai);
+    num.addEventListener('blur', () => { if (num.value === '') sai(); });
+    acompanha(range, num);
   }
 
   for (const color of document.querySelectorAll('.cfg-content input[type=color]')) {
@@ -13231,17 +13316,26 @@ function setupExactInputs() {
     hex.title = 'Digite a cor em HEX (ex.: #7c3aed)';
     wrap.appendChild(hex);
 
+    let mexeu = false, antes = color.value;
+    const cor = () => hex.value.trim().match(/^#?([0-9a-f]{6})$/i);
+    hex.addEventListener('focus', () => { mexeu = false; antes = color.value; });
     hex.addEventListener('input', () => {
-      const match = hex.value.trim().match(/^#?([0-9a-f]{6})$/i);
+      const match = cor();
       if (!match) return;
+      mexeu = true;
       color.value = '#' + match[1].toLowerCase();
-      color.dispatchEvent(new Event('input'));
+      color.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    hex.addEventListener('change', () => { hex.value = color.value; }); // volta ao válido ao sair do campo
-    color.addEventListener('input', () => {
-      if (document.activeElement !== hex) hex.value = color.value;
+    // ao sair do campo: volta ao válido e avisa quem só grava no fim do ajuste. Um HEX apagado ou pela metade não grava nada: a cor
+    // que o quadradinho mostra pode ser só a do tema, e a pessoa não a escolheu
+    hex.addEventListener('change', () => {
+      const desistiu = !cor();
+      if (desistiu && mexeu) { color.value = antes; color.dispatchEvent(new Event('input', { bubbles: true })); }
+      hex.value = color.value;
+      if (mexeu && !desistiu) color.dispatchEvent(new Event('change', { bubbles: true }));
+      mexeu = false; antes = color.value;
     });
-    exactSyncs.push(() => { if (document.activeElement !== hex) hex.value = color.value; });
+    acompanha(color, hex);
   }
 }
 

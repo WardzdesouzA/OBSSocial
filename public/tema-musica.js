@@ -1,8 +1,14 @@
 // 🎵 v0.193: a música dos temas de festa (Natal e Dia das Bruxas), no painel. De onde vem o som:
+//  • a música do tema: Snowy no Natal e Demon Hill no Dia das Bruxas, do jogo SuperTuxKart (autores e licença em musicas/LICENCA.txt);
 //  • a caixinha de música: melodias de domínio público (e uma feita aqui), tocadas nota por nota — nenhum arquivo de som;
 //  • um arquivo da própria pessoa, guardado só neste navegador. Nada é enviado a lugar nenhum.
 // Nasce desligada, toca numa aba de cada vez e só começa depois do primeiro clique na página (regra dos navegadores).
 window.OBS_MUSICA = (() => {
+  // ganho: o jogo toca a segunda um pouco mais baixo
+  const MUSICAS = {
+    natal: { id: 'snowy', nome: 'Snowy', autor: 'Chris Leutwyler', arquivo: '/musicas/snowy.ogg', ganho: 1 },
+    bruxas: { id: 'demonhill', nome: 'Demon Hill', autor: '0zone0ne', arquivo: '/musicas/demonhill.ogg', ganho: 0.75 },
+  };
   // nota:tempos — «-» é silêncio; os acordes são um por compasso
   const MELODIAS = {
     noite: { nome: 'Noite Feliz', autor: 'Franz Gruber, 1818', elenco: 'natal', compasso: 3, bpm: 92,
@@ -114,17 +120,34 @@ window.OBS_MUSICA = (() => {
   const noBanco = async (modo, fn) => { const b = await banco(); try { return await new Promise((ok, erro) => { const t = b.transaction('musica', modo), r = fn(t.objectStore('musica')); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => erro(t.error); }); } finally { b.close(); } };
   const guardar = (f) => noBanco('readwrite', (s) => s.put({ nome: f.name, blob: f }, 'arquivo'));
   const tirar = () => noBanco('readwrite', (s) => s.delete('arquivo'));
-  let som = null, somDe = null;
-  async function porArquivo(marca) {
-    if (som && somDe === marca) return som;
-    const a = await noBanco('readonly', (s) => s.get('arquivo')).catch(() => null);
-    if (!a || !a.blob) return null;
-    if (som) { som.pause(); URL.revokeObjectURL(som.src); }
-    som = new Audio(URL.createObjectURL(a.blob));
-    som.loop = true; somDe = marca;
-    som.addEventListener('error', () => mudou('erro'));
-    return som;
+  let som = null, somDe = null, ganho = 1;
+  function trocaSom(endereco, marca, g) {
+    if (som) { som.pause(); URL.revokeObjectURL(som.src); } // (só solta a memória dos arquivos da pessoa; num endereço comum não faz nada)
+    const a = (som = new Audio(endereco));
+    a.loop = true; somDe = marca; ganho = g;
+    // solta a vez: o próximo clique tenta de novo (se já tinham mandado parar, ninguém precisa saber)
+    a.addEventListener('error', () => { if (som !== a) return; const valia = tocando; calar(); if (valia) mudou('erro'); });
+    return a;
   }
+  const serve = (marca) => som && somDe === marca && !som.error; // um que falhou não serve mais: começa outro
+  async function porArquivo(marca, passou) {
+    if (serve(marca)) return som;
+    const a = await noBanco('readonly', (s) => s.get('arquivo')).catch(() => null);
+    return a && a.blob && !passou() ? trocaSom(URL.createObjectURL(a.blob), marca, 1) : null;
+  }
+
+  // ---- a música do tema: cada festa com a sua; em outro tema («em qualquer tema»), as duas se revezam
+  let rodizio = 0;
+  function porDoTema() {
+    const l = Object.values(MUSICAS), m = MUSICAS[elenco] || l[rodizio % l.length], marca = 'tema:' + m.id;
+    const a = serve(marca) ? som : trocaSom(m.arquivo, marca, m.ganho);
+    a.loop = !!MUSICAS[elenco];
+    a.onended = () => { if (som === a && tocando) { rodizio++; trocar(); } };
+    return a;
+  }
+  // o formato delas (OGG) não toca em todo navegador: num Safari antigo, por exemplo, entra a caixinha no lugar
+  const tocaOgg = (() => { try { return !!new Audio().canPlayType('audio/ogg; codecs="vorbis"'); } catch { return false; } })();
+  const modo = () => (conf.modo === 'tema' && !tocaOgg ? 'caixinha' : conf.modo);
 
   // ---- quando toca
   let conf = null, elenco = '', estado = 'parada', desde = 0, gesto = false, soltar = null, pedido = 0, aoMudar = null, forcada = false;
@@ -137,7 +160,7 @@ window.OBS_MUSICA = (() => {
   }
   // as melodias do tema de agora (num tema sem festa, com «sempre», qualquer uma), menos as que a pessoa tirou
   const escolhidas = (e) => Object.keys(MELODIAS).filter((k) => (!e || MELODIAS[k].elenco === e) && !(conf.fora || []).includes(k));
-  const temMusica = () => !!conf && conf.modo !== 'nao' && (conf.quando === 'sempre' || !!elenco) && (conf.modo === 'arquivo' || escolhidas(elenco).length > 0);
+  const temMusica = () => !!conf && conf.modo !== 'nao' && (conf.quando === 'sempre' || !!elenco) && (conf.modo !== 'caixinha' || escolhidas(elenco).length > 0);
   const quer = () => temMusica() && !conf.pausada && !(conf.soVisivel && document.hidden) && !emSilencio(conf);
   function abrirContexto() {
     if (!ctx) { ctx = new AudioContext(); ctx.onstatechange = () => { if (ctx.state === 'running' && estado === 'clique') conferir(); }; }
@@ -154,7 +177,7 @@ window.OBS_MUSICA = (() => {
     const vai = async () => {
       if (eu !== pedido && !quer() && !forcada) return;
       const fim = new Promise((ok) => { soltar = ok; });
-      if (!(await comecar())) { const s = soltar; soltar = null; s(); return; }
+      if (!(await comecar())) soltarVez();
       await fim;
     };
     // uma aba de cada vez: quem chega depois espera a vez (sem a trava, em endereço de rede, cada um cuida de si)
@@ -162,33 +185,44 @@ window.OBS_MUSICA = (() => {
       if (conferir.naFila) return;
       conferir.naFila = true;
       if (!forcada) navigator.locks.query().then((q) => { if (!soltar && (q.held || []).some((x) => x.name === 'obsSocialMusica')) mudou('outra'); }).catch(() => {});
-      navigator.locks.request('obsSocialMusica', { steal: forcada }, async () => { conferir.naFila = false; if (forcada || quer()) await vai(); }).catch(() => { conferir.naFila = false; calar(); mudou('outra'); setTimeout(conferir, 1500); }); // (▶ Ouvir noutra aba tomou a vez: volta para a fila)
+      navigator.locks.request('obsSocialMusica', { steal: forcada }, async () => { conferir.naFila = false; if (forcada || quer()) await vai(); }).catch(() => { conferir.naFila = false; forcada = false; calar(); mudou('outra'); setTimeout(conferir, 1500); }); // (▶ Ouvir noutra aba tomou a vez: volta para a fila, sem tomar de volta)
     } else vai();
   }
   const forca = () => ((conf && conf.volume) ?? 35) / 100;
   function volume() {
-    if (som) som.volume = forca();
+    if (som) som.volume = forca() * ganho;
     if (inst) inst.geral.gain.setTargetAtTime(forca() * 1.5, ctx.currentTime, 0.08);
   }
   let tocando = '';
-  const oQue = () => (conf.modo === 'arquivo' ? 'arquivo:' + (conf.arquivoEm || 0) : 'caixinha:' + elenco + ':' + (conf.fora || []));
-  function trocarSePreciso() { if (tocando && tocando !== oQue()) { calarSom(); comecar(); } }
+  const oQue = () => ({ arquivo: 'arquivo:' + (conf.arquivoEm || 0), tema: 'tema:' + elenco }[modo()] || 'caixinha:' + elenco + ':' + (conf.fora || []));
+  let vezDe = 0; // cada começo vale até o próximo, ou até alguém mandar calar: o que ainda estava carregando desiste
+  const soltarVez = () => { if (soltar) { const s = soltar; soltar = null; s(); } };
+  const trocar = () => comecar().then((deu) => { if (!deu) soltarVez(); });
+  function trocarSePreciso() { if (tocando && tocando !== oQue()) { calarSom(); trocar(); } }
+  // true = está tocando (ou já é outro que cuida disso); false = não deu
   async function comecar() {
+    const eu = ++vezDe, passou = () => eu !== vezDe;
     tocando = oQue();
-    if (conf.modo === 'arquivo') {
-      const a = await porArquivo(conf.arquivoEm || 0);
+    if (modo() !== 'caixinha') {
+      const a = modo() === 'tema' ? porDoTema() : await porArquivo(conf.arquivoEm || 0, passou);
+      if (passou()) return true;
       if (!a) { mudou('sem-arquivo'); return false; }
       volume();
       try { await a.play(); } catch (e) { // «não permitido» = o navegador espera um clique; «interrompido» = pararam no meio; o resto é o arquivo que não toca
+        if (passou()) return true;
         if (e.name === 'NotAllowedError') { mudou('clique'); gesto = false; } else if (e.name !== 'AbortError') mudou('erro');
         return false;
       }
+      if (passou()) return true;
     } else {
-      await abrirContexto().resume().catch(() => {});
+      // sem um gesto que valha, o navegador deixa este pedido esperando para sempre, e a vez ficaria presa: 400 ms e espera o próximo
+      await Promise.race([abrirContexto().resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 400))]);
+      if (passou()) return true;
       if (ctx.state !== 'running') { mudou('clique'); gesto = false; return false; }
       inst = inst || instrumento(ctx);
       lista = escolhidas(elenco);
-      if (!lista.length) lista = Object.keys(MELODIAS); // (só acontece no ▶ Ouvir com tudo desmarcado)
+      // tudo desmarcado: só no ▶ Ouvir, ou quando a caixinha entra no lugar da música do tema
+      if (!lista.length) lista = Object.keys(MELODIAS).filter((k) => !elenco || MELODIAS[k].elenco === elenco);
       vez = Math.floor(Math.random() * lista.length); atual = null; t0 = 0;
       volume();
       clearInterval(relogio);
@@ -199,6 +233,7 @@ window.OBS_MUSICA = (() => {
     return true;
   }
   function calarSom() {
+    vezDe++;
     if (som) som.pause();
     clearInterval(relogio);
     if (inst) { // o que já estava agendado some junto: um instrumento novo na próxima vez
@@ -210,19 +245,20 @@ window.OBS_MUSICA = (() => {
   }
   function calar() {
     calarSom();
-    if (soltar) { const s = soltar; soltar = null; s(); }
+    soltarVez();
   }
-  const pegouGesto = () => { if (gesto) return; gesto = true; if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); if (estado === 'clique') conferir(); };
-  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, pegouGesto, { capture: true, passive: true });
+  // (Ctrl, Shift, Esc e o começo de um toque na tela ainda não contam para o navegador)
+  const pegouGesto = () => { if (gesto || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; gesto = true; if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); if (estado === 'clique') conferir(); };
+  for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(e, pegouGesto, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (conf && conf.soVisivel) conferir(); });
   setInterval(() => { if (conf && conf.silencio) conferir(); }, 30000);
   return {
-    MELODIAS, partitura, instrumento, guardar, tirar,
+    MELODIAS, MUSICAS, tocaOgg, partitura, instrumento, guardar, tirar,
     // conf = musicaLer(); el = de quem são os personagens do tema de agora ('natal', 'bruxas' ou '')
     aplicar(c, el) { conf = { ...c }; elenco = el || ''; if (c.modo === 'nao') forcada = false; conferir(); },
     // ▶ Ouvir aqui (configurações): toca já, mesmo pausada ou no horário de silêncio
     ouvir(sim) { forcada = !!sim; gesto = true; conferir(); },
-    get estado() { return estado; }, get desde() { return performance.now() - desde; }, get melodia() { return atual ? atual.id : ''; }, get contexto() { return ctx; },
+    get estado() { return estado; }, get desde() { return performance.now() - desde; }, get melodia() { return atual ? atual.id : ''; }, get contexto() { return ctx; }, get som() { return som; }, // (para os testes)
     set aoMudar(f) { aoMudar = f; },
   };
 })();

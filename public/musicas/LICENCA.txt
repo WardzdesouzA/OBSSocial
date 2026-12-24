@@ -1,0 +1,63 @@
+Músicas dos temas de festa do OBS Social
+========================================
+
+As duas músicas desta pasta não são do OBS Social. Elas vêm do jogo livre SuperTuxKart (https://supertuxkart.net)
+e têm a licença delas:
+
+  snowy.ogg      «Snowy», de Chris Leutwyler (Krobonil)
+  demonhill.ogg  «Demon Hill», de 0zone0ne
+
+  Licença:  Creative Commons Atribuição-CompartilhaIgual 3.0 (CC BY-SA 3.0)
+  Resumo:   https://creativecommons.org/licenses/by-sa/3.0/deed.pt_BR
+  Completa: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+De onde vieram: https://svn.code.sf.net/p/supertuxkart/code/stk-assets/music/
+Ficha da licença no Debian: https://metadata.ftp-master.debian.org/changelogs//main/s/supertuxkart/stable_copyright
+
+O som está igual ao do jogo; só o nome do primeiro arquivo passou para letras minúsculas. O programa toca «Demon Hill»
+um pouco mais baixo (75%), como o jogo faz.
+
+O que a licença pede
+--------------------
+- Ouvir no seu painel: nada.
+- Pôr uma delas numa live, num vídeo ou em outro lugar público: citar os autores e a licença, com o endereço dela.
+  Música sincronizada com imagem conta como obra adaptada (item 1 da licença, «Adaptation»), então o vídeo também
+  precisa sair com esta licença ou com uma versão mais nova dela (item 4b).
+- Mudar uma delas e distribuir o resultado: usar a mesma licença e dizer que mudou.
+
+Um crédito que serve para as duas, na descrição da live ou do vídeo:
+
+  Músicas: «Snowy», de Chris Leutwyler, e «Demon Hill», de 0zone0ne, do jogo SuperTuxKart (CC BY-SA 3.0,
+  https://creativecommons.org/licenses/by-sa/3.0/)
+
+Isto é um resumo para ajudar; o que vale é o texto da licença.
+
+
+Music of the OBS Social holiday themes (English)
+================================================
+
+These two tracks are not part of OBS Social's own work. They come from the free game SuperTuxKart
+(https://supertuxkart.net) and keep their own license:
+
+  snowy.ogg      "Snowy" by Chris Leutwyler (Krobonil)
+  demonhill.ogg  "Demon Hill" by 0zone0ne
+
+  License: Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0)
+  https://creativecommons.org/licenses/by-sa/3.0/
+
+The audio is unmodified.
+
+What the license asks for
+-------------------------
+- Listening on your own dashboard: nothing.
+- Using them in a stream, a video or anywhere public: credit the authors and the license, with its address. Music
+  synchronized with moving images counts as an adaptation (section 1, "Adaptation"), so the video must also be released
+  under this license or a later version of it (section 4b).
+- Changing one of them and distributing the result: use the same license and say that you changed it.
+
+A credit line that covers both:
+
+  Music: "Snowy" by Chris Leutwyler and "Demon Hill" by 0zone0ne, from the game SuperTuxKart (CC BY-SA 3.0,
+  https://creativecommons.org/licenses/by-sa/3.0/)
+
+This is a summary to help; the license text is what counts.

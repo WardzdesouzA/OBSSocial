@@ -1,4 +1,15 @@
 {
+  "0.193.1": {
+    "titulo": "🎃🎄 As many characters as you want, at any size, and music for the holiday themes",
+    "itens": [
+      "🔢 «How many, at most» now means what it says and goes from 0 to the whole cast, on the dashboard and on stream. The number counts everybody: the 👮 Guard, and whoever brings in or carries off an overlay. At 1, there’s never more than one on screen; at 0, nobody shows up, and the Guard’s notices on the dashboard come in writing. Lower the number and the extra ones leave right away.",
+      "📏 «Size» goes from 0% to the whole screen and changes right away for those already on stage. Their speech bubbles grow and shrink with them.",
+      "🤸 «Play with what’s on screen» is now a slider, from 0% (never) to 100% (all the time). If you had picked A little, Normal or A lot, you now have 10%, 20% or 50%. And «Ask once every» accepts 0: one request right after another. Both changes take effect right away.",
+      "⌨️ The number you type in the box next to a slider is now saved in 🎃🎄 Characters, in the 🎵 Theme music volume and in the 📱 Mini Mesa intensity. Before, it showed in the box, but only dragging the slider counted.",
+      "👋 The one already on screen is the one who takes the overlay away: goes over to it, carries it off and comes back. Someone comes in just for that only if the screen is empty. And nobody strolls off the edge of the screen anymore; where there’s room, nobody lingers hidden behind an overlay either.",
+      "🎵 Two tracks for the holiday themes: Snowy, by Chris Leutwyler, at Christmas, and Demon Hill, by 0zone0ne, at Halloween, both from the free game SuperTuxKart (CC BY-SA 3.0 license). To hear them, choose «The theme’s own music» in 🎨 Themes → 🎵 Theme music → «What plays». On your dashboard only, there’s nothing you need to do; if they go out on the stream, the license asks you to credit the authors and to release the video under the same license. The music box and your own file are still there."
+    ]
+  },
   "0.193.0": {
     "titulo": "🎄 Themes with scenery, overlays in the same style and characters from folklore",
     "itens": [

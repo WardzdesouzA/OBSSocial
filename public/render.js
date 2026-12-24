@@ -3593,22 +3593,23 @@ function aoMudarFestaDosOverlays(ajustes, fn) {
 //  • no painel e nas configurações: ligados de fábrica, pessoais deste navegador, como o tema (o ajuste está aqui embaixo);
 //  • na tela de quem assiste: desligados de fábrica, um ajuste da live (settings.personagens, no servidor).
 const PERSONAGENS_LOCAL = 'obsSocialPersonagens';
+// 🎚️ v0.193.1: «quantos» vai de 0 (ninguém) ao elenco inteiro (999 = todos); o tamanho, de 0 (invisíveis) a 800% (a tela inteira);
+// «brincar» é a parte do tempo, em %, que passam mexendo no que está na tela
 const PERSONAGENS_PADRAO = {
   ligado: true, elenco: 'tema', quantos: 4, tamanho: 100, falas: true, reunioes: true, mexer: false, chao: true, frente: false, nasConfig: true, fora: [],
   guarda: true, guardaSempre: false, protege: true, ordem: true, conexao: true, microfone: true, som: true, destaque: true, internet: true,
   destaqueMin: 10, fonteMic: '', viagem: true,
 };
 const PERSONAGENS_LIVE_PADRAO = {
-  ligado: false, elenco: 'tema', quantos: 3, tamanho: 100, falas: true, passear: true, trazer: true, destaque: true, widgets: true, brincar: 'normal',
+  ligado: false, elenco: 'tema', quantos: 3, tamanho: 100, falas: true, passear: true, trazer: true, destaque: true, widgets: true, brincar: 20,
   engajar: true, engajarMin: 10, like: true, sino: true, inscrever: true, seguir: true, geral: true, frases: [], fora: [], guarda: true, guardaAvisos: false,
 };
 function personagensLimpo(o) {
   const t = o && typeof o === 'object' && !Array.isArray(o) ? o : {}, r = {};
   for (const [k, v] of Object.entries(PERSONAGENS_PADRAO)) r[k] = typeof t[k] === typeof v ? t[k] : v;
   r.elenco = ['tema', 'bruxas', 'natal'].includes(t.elenco) ? t.elenco : 'tema';
-  r.quantos = Math.max(1, Math.min(45, Math.round(Number(t.quantos)) || PERSONAGENS_PADRAO.quantos));
-  r.tamanho = Math.max(50, Math.min(200, Math.round(Number(t.tamanho)) || 100));
-  r.destaqueMin = Math.max(1, Math.min(120, Math.round(Number(t.destaqueMin)) || PERSONAGENS_PADRAO.destaqueMin));
+  const num = (k, min, max) => { r[k] = Number.isFinite(r[k]) ? Math.max(min, Math.min(max, Math.round(r[k]))) : PERSONAGENS_PADRAO[k]; };
+  num('quantos', 0, 999); num('tamanho', 0, 800); num('destaqueMin', 1, 120);
   r.fora = Array.isArray(t.fora) ? [...new Set(t.fora.filter((x) => /^[a-z]{2,20}$/.test(x)))].slice(0, 90) : [];
   return r;
 }
@@ -3644,7 +3645,7 @@ function musicaLer() {
   try { c = JSON.parse(localStorage.getItem(MUSICA_LOCAL)) || {}; } catch { /* sem localStorage */ }
   const r = { ...MUSICA_PADRAO };
   for (const k of Object.keys(r)) if (typeof c[k] === typeof r[k] && Array.isArray(c[k]) === Array.isArray(r[k])) r[k] = c[k];
-  if (!['nao', 'caixinha', 'arquivo'].includes(r.modo)) r.modo = 'nao';
+  if (!['nao', 'tema', 'caixinha', 'arquivo'].includes(r.modo)) r.modo = 'nao';
   r.volume = Math.max(0, Math.min(100, Number(r.volume) || 0));
   return r;
 }

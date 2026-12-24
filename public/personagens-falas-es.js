@@ -2275,4 +2275,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "La criatura de alas y rizos dorados que trae los regalos en Nochebuena; nadie la ve, solo se oye la campanita.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "Duende de las profundidades que sierra el árbol que sostiene el mundo; sube del 25/12 al 6/1 a hacer travesuras y, mientras tanto, el árbol se cura.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "El monje risueño de la fortuna, con la barriga al aire y un saco sin fondo; dicen que tiene ojos en la nuca para vigilar a los niños.",
+  "Pronto, já levei!": "¡Listo, ya me lo llevé!",
+  "Voltei!": "¡Ya volví!",
+  "Serviço feito!": "¡Trabajo hecho!",
 };

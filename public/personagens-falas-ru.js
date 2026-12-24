@@ -2350,4 +2350,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "Дитя с крыльями и золотыми кудрями приносит подарки в сочельник; его никто не видит, слышен лишь колокольчик.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "Гоблин из глубин пилит дерево, что держит мир; с 25.12 по 6.01 поднимается шалить, а дерево тем временем срастается.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "Смеющийся монах удачи с голым животом и бездонным мешком; говорят, на затылке у него глаза, чтобы следить за детьми.",
+  "Pronto, já levei!": "Готово, унесено!",
+  "Voltei!": "А вот и я снова!",
+  "Serviço feito!": "Дело сделано!",
 };

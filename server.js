@@ -815,11 +815,14 @@ const DEFAULT_SETTINGS = {
   personagens: {
     ligado: false,
     elenco: 'tema',        // tema = os do desenho dos overlays (Dia das Bruxas ou Natal) | bruxas | natal = sempre estes
-    quantos: 3, tamanho: 100, falas: true,
+    quantos: 3,            // de 0 (ninguém) ao elenco inteiro (999 = todos)
+    tamanho: 100,          // em %, de 0 (invisíveis) a 800 (a tela inteira)
+    falas: true,
     passear: true,         // andam pela tela entre um serviço e outro
     trazer: true, destaque: true, widgets: true, // põem e tiram os overlays: o comentário em destaque, os widgets
-    brincar: 'normal',     // com os que ficam na tela: nao | pouco | normal | muito
-    engajar: true, engajarMin: 10, like: true, sino: true, inscrever: true, seguir: true, geral: true,
+    brincar: 20,           // com os que ficam na tela: a parte do tempo, em % (0 = nunca, 100 = o tempo todo)
+    engajar: true, engajarMin: 10, // um pedido a cada tantos minutos (0 = sem parar)
+    like: true, sino: true, inscrever: true, seguir: true, geral: true,
     frases: [],            // as da própria pessoa
     fora: [],              // quem não aparece
     guarda: true, guardaAvisos: false, // o 👮 Guarda da Live; os avisos técnicos dele, para o público, só se ela quiser
@@ -1037,16 +1040,20 @@ function sanitizeTemaOverlays(bruto) {
   };
 }
 // 🎃🎄 v0.193: os personagens na live — chaves conhecidas, números na faixa, frases curtas
+const PERSONAGENS_BRINCAR = new Map([['nao', 0], ['pouco', 10], ['normal', 20], ['muito', 50]]); // até a v0.193.0 era uma palavra
 const PERSONAGENS_LIGA = ['ligado', 'falas', 'passear', 'trazer', 'destaque', 'widgets', 'engajar', 'like', 'sino', 'inscrever', 'seguir', 'geral', 'guarda', 'guardaAvisos'];
 function sanitizePersonagens(bruto) {
   const o = bruto && typeof bruto === 'object' && !Array.isArray(bruto) ? bruto : {}, d = DEFAULT_SETTINGS.personagens;
-  const num = (k, min, max) => (Number.isFinite(Number(o[k])) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, Math.round(Number(o[k])))) : d[k]);
+  const num = (k, min, max) => { // só número, ou texto que seja um número: o que não faz sentido fica no padrão (e 0 é 0)
+    const v = o[k], n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN;
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : d[k];
+  };
   const textos = (v, fn, max) => [...new Set((Array.isArray(v) ? v : []).slice(0, max * 2).map((x) => (typeof x === 'string' ? fn(x) : '')).filter(Boolean))].slice(0, max);
   return {
     ...Object.fromEntries(PERSONAGENS_LIGA.map((k) => [k, typeof o[k] === 'boolean' ? o[k] : d[k]])),
     elenco: ['tema', 'bruxas', 'natal'].includes(o.elenco) ? o.elenco : d.elenco,
-    brincar: ['nao', 'pouco', 'normal', 'muito'].includes(o.brincar) ? o.brincar : d.brincar,
-    quantos: num('quantos', 1, 12), tamanho: num('tamanho', 50, 200), engajarMin: num('engajarMin', 1, 120),
+    brincar: PERSONAGENS_BRINCAR.has(o.brincar) ? PERSONAGENS_BRINCAR.get(o.brincar) : num('brincar', 0, 100),
+    quantos: num('quantos', 0, 999), tamanho: num('tamanho', 0, 800), engajarMin: num('engajarMin', 0, 240),
     frases: textos(o.frases, (x) => x.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 160), 30),
     fora: textos(o.fora, (x) => (/^[a-z]{2,20}$/.test(x) ? x : ''), 90),
   };

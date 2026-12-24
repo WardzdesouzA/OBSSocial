@@ -2349,4 +2349,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "이브에 선물을 가져오는 날개와 금발 곱슬머리의 아이. 아무도 못 보고 종소리만 들린다.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "세상을 떠받치는 나무를 톱질하는 땅속 도깨비. 12월 25일부터 1월 6일까지 올라와 장난치고, 그동안 나무는 낫는다.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "배를 드러내고 밑 빠진 자루를 멘 웃는 복의 스님. 아이들을 지켜보려고 뒤통수에 눈이 있다고 한다.",
+  "Pronto, já levei!": "자, 다 치웠어!",
+  "Voltei!": "나 돌아왔어!",
+  "Serviço feito!": "임무 완료!",
 };

@@ -2352,4 +2352,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "イブに贈り物を運ぶ、翼と金の巻き毛の子。姿は見えず、鈴の音だけが聞こえる。",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "世界を支える木を切る地の底の小鬼。12月25日〜1月6日は地上でいたずら、その間に木は治る。",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "おなかを出し、底なし袋をかつぐ笑う福の神。子どもを見守る目が頭の後ろにあるという。",
+  "Pronto, já levei!": "はい、片づけたよ！",
+  "Voltei!": "ただいま！",
+  "Serviço feito!": "お仕事完了！",
 };

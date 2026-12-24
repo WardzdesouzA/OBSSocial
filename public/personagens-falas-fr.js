@@ -2300,4 +2300,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "L'enfant ailé aux boucles d'or qui apporte les cadeaux le soir de Noël ; on ne le voit pas, on n'entend que la clochette.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "Gobelin des profondeurs qui scie l'arbre qui porte le monde ; il monte du 25/12 au 6/1 faire des bêtises et, pendant ce temps, l'arbre guérit.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "Le moine rieur de la fortune, ventre à l'air et sac sans fond ; on dit qu'il a des yeux derrière la tête pour surveiller les enfants.",
+  "Pronto, já levei!": "Et voilà, emporté !",
+  "Voltei!": "Me revoilà !",
+  "Serviço feito!": "Et hop, c’est fait !",
 };

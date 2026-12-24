@@ -2285,4 +2285,7 @@
   "A criança de asas e cachos dourados que traz os presentes na véspera; ninguém a vê, só se ouve o sininho.": "The child with wings and golden curls who brings the gifts on Christmas Eve; nobody sees it, you only hear the little bell.",
   "Duende das profundezas que serra a árvore que segura o mundo; sobe de 25/12 a 6/1 para fazer travessura e, enquanto isso, a árvore se cura.": "A goblin from the depths who saws the tree that holds up the world; he comes up from 12/25 to 1/6 to make mischief and, meanwhile, the tree heals.",
   "O monge risonho da fortuna, de barriga de fora e saco sem fundo; dizem que tem olhos atrás da cabeça para vigiar as crianças.": "The laughing monk of fortune, with a bare belly and a bottomless sack; they say he has eyes on the back of his head to watch the children.",
+  "Pronto, já levei!": "All done, it's gone!",
+  "Voltei!": "I'm back!",
+  "Serviço feito!": "Job done!",
 };
