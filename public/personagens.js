@@ -5570,7 +5570,7 @@ function brincarJa(antes) {
   proxBrinca = 0;
   for (const a of naCena()) {
     a.conta = null;
-    if (a.saindo || a.preso || a.ocup || a.id === 'guarda' || !larga(a)) continue;
+    if (a.saindo || a.preso || (a.ocup && !a.brinca) || a.id === 'guarda' || !larga(a)) continue; // (ocupado e brincando: ia arrumar o que está torto)
     a.s.pol = null;
     interromper(a, naTelaDeNovo);
   }
