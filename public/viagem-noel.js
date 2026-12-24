@@ -1,4 +1,5 @@
-// 🎅 v0.193: a viagem do Papai Noel, para o topo do painel (tema de Natal, de 1 a 26 de dezembro) e para as falas dele.
+// 🎅 v0.193: a viagem do Papai Noel, para o topo do painel (tema de Natal, de 1 a 26 de dezembro), para as falas dele
+// e, desde a v0.193.2, para a tela de quem assiste.
 // A rota é uma estimativa feita aqui mesmo: ele passa em cada cidade perto da meia-noite de lá, do leste para o oeste.
 // Nada sai do computador. O contorno do mapa é do Natural Earth (domínio público), simplificado.
 window.OBS_VIAGEM = (() => {
@@ -119,7 +120,7 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   }
 
   // ---- a hora de agora (ou a do dia que a pessoa quis ver) e o idioma
-  let desloca = 0;
+  let desloca = 0, fuso, fusoPedido; // (o fuso só a live escolhe; sem escolha, é o do computador)
   const agoraMs = () => Date.now() + desloca;
   const ano = (t) => { const d = new Date(t); return d.getMonth() > 5 ? d.getFullYear() : d.getFullYear() - 1; };
   const lingua = () => { const l = String((window.OBS_I18N && OBS_I18N.atual) || 'pt').slice(0, 2); return LINGUAS.includes(l) ? l : 'en'; };
@@ -135,9 +136,10 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
     return paises[k];
   }
   const lugar = (c) => (!pais(c) ? cidade(c) : ['ja', 'ko', 'zh'].includes(lingua()) ? pais(c) + ' ' + cidade(c) : cidade(c) + ', ' + pais(c));
-  const horas = (t) => new Date(t).toLocaleTimeString(lingua() === 'pt' ? 'pt-BR' : lingua(), { hour: '2-digit', minute: '2-digit' });
-  const diaHora = (t) => new Date(t).toLocaleString(lingua() === 'pt' ? 'pt-BR' : lingua(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const numero = (n) => Math.round(n).toLocaleString(lingua() === 'pt' ? 'pt-BR' : lingua());
+  const regiao = () => (lingua() === 'pt' ? 'pt-BR' : lingua());
+  const horas = (t) => new Date(t).toLocaleTimeString(regiao(), { hour: '2-digit', minute: '2-digit', timeZone: fuso });
+  const diaHora = (t) => new Date(t).toLocaleString(regiao(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: fuso });
+  const numero = (n) => Math.round(n).toLocaleString(regiao());
   // o país de quem está olhando: lá ele capricha
   const casa = (() => { try { return new Intl.Locale(navigator.language).maximize().region || ''; } catch { return ''; } })();
   const falta = (ms) => { const m = Math.max(1, Math.round(ms / MIN)), h = Math.floor(m / 60); return !h ? tr('{m} min', { m }) : m % 60 ? tr('{h} h {m} min', { h, m: m % 60 }) : tr('{h} h', { h }); };
@@ -204,6 +206,18 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
   // ---- o cartão com o mapa (a página dá o botão e a caixa)
   let botao = null, caixa = null, relogio = 0;
   const noMapa = (la, lo) => [(lo + 180) * 2, ((84 - Math.max(-57, Math.min(84, la))) * 300) / 141];
+  const mapa = (atributos) => `<svg ${atributos} viewBox="0 0 720 300" role="img"><path class="terra" d="${TERRA}"/><path class="rastro"/><g class="alvo"><circle r="4"/><circle class="onda" r="4"/></g><g class="eu"><circle r="15"/><text y="7" text-anchor="middle">🎅</text></g></svg>`;
+  function marcar(svg, p) { // onde ele está, para onde vai e o caminho já feito
+    const q = (x) => svg.querySelector(x), vai = (x, a, b) => q(x).setAttribute('transform', `translate(${a.toFixed(1)} ${b.toFixed(1)})`);
+    for (const x of ['.rastro', '.alvo', '.eu']) q(x).style.display = p ? '' : 'none';
+    if (!p) return;
+    const [x, y] = noMapa(p.la, p.lo);
+    vai('.eu', x, y); vai('.alvo', ...noMapa(p.b.c.la, p.b.c.lo));
+    // onde o caminho cruza a borda do mapa, a linha recomeça do outro lado
+    let d = '', antes = null;
+    for (const [cx, cy] of [...p.r.p.slice(0, p.i).map((k) => noMapa(k.c.la, k.c.lo)), [x, y]]) { d += (antes === null || Math.abs(cx - antes) > 360 ? 'M' : 'L') + cx.toFixed(1) + ' ' + cy.toFixed(1); antes = cx; }
+    q('.rastro').setAttribute('d', d);
+  }
   function montar(b, c) {
     botao = b; caixa = c;
     if (!caixa.querySelector('svg')) {
@@ -221,7 +235,7 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
 #noelDados dt { color: var(--muted); } #noelDados dd { margin: 0; overflow-wrap: anywhere; }
 #noelDias { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--muted); }
 #noelDias select { width: auto; max-width: 100%; font-size: 12px; padding: 4px 8px; }
-</style><svg id="noelMapa" viewBox="0 0 720 300" role="img" aria-label="Mapa da viagem"><path class="terra" d="${TERRA}"/><path class="rastro"/><g class="alvo"><circle r="4"/><circle class="onda" r="4"/></g><g class="eu"><circle r="15"/><text y="7" text-anchor="middle">🎅</text></g></svg>
+</style>${mapa('id="noelMapa" aria-label="Mapa da viagem"')}
 <dl id="noelDados"></dl><label id="noelDias"><span>Ver outro dia</span> <select>${DIAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
 <div class="hint" style="margin:6px 0 0">Rota estimada: ele passa em cada cidade perto da meia-noite de lá. Os horários são os do seu relógio. «Ver outro dia» vale só nesta aba, até recarregar.</div>`;
       caixa.querySelector('select').addEventListener('change', (e) => ensaiar(e.target.value));
@@ -235,24 +249,17 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
     relogio = 0;
     if (desloca) { const s = caixa && caixa.querySelector('select'); if (s) s.value = ''; ensaiar(''); }
   }
+  const diz = (f) => (Array.isArray(f) ? tr(f[0], f[1]) : tr(f));
   let ultimo = '';
   function pintar() {
     if (!botao || !caixa) return;
     const n = agora(), t = agoraMs();
-    const diz = (f) => (Array.isArray(f) ? tr(f[0], f[1]) : tr(f));
     const chip = '🎅 ' + (n.fase === 'voando' ? '→ ' + cidade(n.vai) + ' · ' + horas(n.chega) : n.fase === 'preparando' ? tr('Preparando o trenó') : n.fase === 'antes' ? (n.dias || n.hoje ? diz(n.contagem) : tr('Viagem no dia 24')) : n.fase === 'ferias' ? tr('De férias') : tr('Missão cumprida'));
     if (botao.textContent !== chip) botao.textContent = chip;
     if (!caixa.offsetParent) return; // fechado: só o botão anda
     const q = (s) => caixa.querySelector(s), l = [], p = onde(t);
-    for (const s of ['.rastro', '.alvo', '.eu']) q(s).style.display = p ? '' : 'none';
+    marcar(q('svg'), p);
     if (p) {
-      const [x, y] = noMapa(p.la, p.lo), [ax, ay] = noMapa(p.b.c.la, p.b.c.lo);
-      q('.eu').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-      q('.alvo').setAttribute('transform', `translate(${ax.toFixed(1)} ${ay.toFixed(1)})`);
-      // o caminho já feito; onde ele cruza a borda do mapa, a linha recomeça do outro lado
-      let d = '', antes = null;
-      for (const [cx, cy] of [...p.r.p.slice(0, p.i).map((k) => noMapa(k.c.la, k.c.lo)), [x, y]]) { d += (antes === null || Math.abs(cx - antes) > 360 ? 'M' : 'L') + cx.toFixed(1) + ' ' + cy.toFixed(1); antes = cx; }
-      q('.rastro').setAttribute('d', d);
       l.push(['Última parada', lugar(n.saiu)], ['Próxima parada', tr('{lugar}, às {hora}', { lugar: lugar(n.vai), hora: horas(n.chega) })]);
       const mais = p.r.p.slice(p.i + 1, p.i + 4).map((k) => cidade(k.c) + ' ' + horas(k.t));
       if (mais.length) l.push(['Depois', mais.join(' · ')]);
@@ -270,5 +277,68 @@ US|-10|21.3|-157.9|Honolulu||||||Гонолулу|ホノルル|호놀룰루|檀�
     ultimo = h;
     q('dl').replaceChildren(...l.flatMap(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = tr(a); dd.textContent = b; dd.dataset.noI18n = ''; return [dt, dd]; }));
   }
-  return { agora, onde, rota, montar, parar, ensaiar, pintar, lugar, dias: DIAS, get ensaio() { return desloca !== 0; } };
+
+  // ---- 📺 v0.193.2: a mesma tela para o público, num overlay da live
+  // o país de quem transmite sai do fuso (o navegador do OBS pode estar em outro idioma); se não der, do idioma
+  const PAISES = [...new Set(CIDADES.map((c) => c.pais).filter(Boolean))], daqui = {};
+  function paisDaqui() {
+    if (daqui[fuso] === undefined) {
+      daqui[fuso] = casa;
+      try {
+        const tz = fuso || Intl.DateTimeFormat().resolvedOptions().timeZone;
+        daqui[fuso] = PAISES.find((p) => { const l = new Intl.Locale('und-' + p); return ((l.getTimeZones ? l.getTimeZones() : l.timeZones) || []).includes(tz); }) || casa;
+      } catch { /* navegador antigo: vale o idioma */ }
+    }
+    return daqui[fuso];
+  }
+  function nomeDoFuso(t) { // «Horário de Brasília»: quem assiste pode estar em outro
+    for (const timeZoneName of ['longGeneric', 'short']) {
+      try { const p = new Intl.DateTimeFormat(regiao(), { timeZone: fuso, timeZoneName }).formatToParts(t).find((x) => x.type === 'timeZoneName'); if (p) return p.value; } catch { /* navegador antigo */ }
+    }
+    return '';
+  }
+  const inteiro = (x) => x.replace(/ /g, '\u00a0'); // (não quebra no fim da linha: a cidade com a hora dela, o «em 39 min»)
+  function linhasDaLive(o) {
+    const t = agoraMs(), n = agora(), p = onde(t), l = [], junta = (a) => a.map((k) => inteiro(cidade(k.c) + ' ' + horas(k.t))).join('\u00a0· '), qual = o.pais === 'auto' ? paisDaqui() : o.pais;
+    const la = qual ? rota(ano(t)).p.filter((k) => k.c.pais === qual && k.t > t).slice(0, o.cidades) : [];
+    const doPais = () => { if (la.length) l.push([pais(la[0].c), junta(la)]); };
+    if (p) {
+      if (o.ultima) l.push([tr('Última parada'), lugar(n.saiu)]);
+      if (o.proxima) l.push([tr('Próxima parada'), tr('{lugar}, às {hora} (em {falta})', { lugar: lugar(n.vai), hora: horas(n.chega), falta: falta(n.chega - t) }).replace(/\([^()]*\)$/, inteiro)]);
+      const mais = p.r.p.slice(p.i + 1, p.i + 4);
+      if (o.depois && mais.length) l.push([tr('Depois'), junta(mais)]);
+      doPais();
+      if (o.presentes) l.push([tr('Presentes entregues'), numero(n.presentes)]);
+      if (o.fim) l.push([tr('Termina às'), horas(n.fim)]);
+    } else if (n.fase === 'antes' || n.fase === 'preparando') {
+      l.push([tr('Agora'), diz(n.contagem)]);
+      if (o.proxima) l.push([tr('Decolagem'), diaHora(n.inicio)]);
+      doPais();
+      if (o.fim) l.push([tr('Volta para casa'), diaHora(n.fim)]);
+    } else {
+      l.push([tr('Situação'), tr(n.fase === 'confere' ? 'Conferindo a lista' : n.fase === 'descanso' ? 'Descansando na poltrona' : 'De férias na praia')]);
+      if (o.presentes) l.push([tr('Presentes entregues'), n.total]);
+    }
+    return l;
+  }
+  // «o»: o que mostrar (título, mapa, última, próxima, depois, presentes, fim, rodapé), o país ('auto', '' = nenhum), quantas cidades dele e o fuso
+  function naLive(caixa, o) {
+    if (o.fuso !== fusoPedido) { // (um fuso que este navegador não conhece vale como o do computador)
+      fusoPedido = o.fuso; fuso = o.fuso || undefined;
+      try { horas(0); } catch { fuso = undefined; }
+    }
+    if (!caixa.querySelector('.vn-mapa')) caixa.insertAdjacentHTML('beforeend', `<div class="vn-titulo"></div>${mapa('class="vn-mapa"')}<div class="vn-dados"><dl></dl><div class="vn-rodape"></div></div>`);
+    const q = (x) => caixa.querySelector(x), t = agoraMs(), p = onde(t), poe = (e, x) => { if (e.textContent !== x) e.textContent = x; };
+    for (const [x, ve] of [['.vn-titulo', o.titulo], ['.vn-mapa', o.mapa], ['.vn-rodape', o.rodape]]) q(x).style.display = ve ? '' : 'none';
+    poe(q('.vn-titulo'), tr('🎅 Onde está o Papai Noel'));
+    marcar(q('.vn-mapa'), p);
+    if (!p) { const eu = q('.eu'); eu.style.display = ''; eu.setAttribute('transform', 'translate(360 26)'); } // em casa, no alto do mapa
+    const l = linhasDaLive(o), dl = q('dl');
+    while (dl.children.length > l.length * 2) dl.lastChild.remove();
+    while (dl.children.length < l.length * 2) dl.append(document.createElement('dt'), document.createElement('dd'));
+    l.forEach(([a, b], i) => { poe(dl.children[i * 2], a); poe(dl.children[i * 2 + 1], b); });
+    poe(q('.vn-rodape'), [tr('Rota estimada'), nomeDoFuso(t)].filter(Boolean).join(' · '));
+  }
+  const paisesDaRota = () => PAISES.map((p) => [p, pais({ pais: p })]).sort((a, b) => a[1].localeCompare(b[1], regiao()));
+  return { agora, onde, rota, montar, parar, ensaiar, pintar, lugar, naLive, paisesDaRota, dias: DIAS, get ensaio() { return desloca !== 0; } };
 })();

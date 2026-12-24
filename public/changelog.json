@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.193.2",
+    "titulo": "🎅 «Onde está o Papai Noel» também na tela de quem assiste",
+    "itens": [
+      "🎅 A viagem do Papai Noel agora pode ir para a live: o mapa, a última e a próxima parada, as cidades que vêm depois, as próximas do seu país, os presentes entregues e a hora em que ela termina. Com o tema de Natal, clique no 🎅 no topo do painel e em «Mostrar na tela»; o mesmo botão tira.",
+      "🧩 É um widget como os outros: em 🎨 Temas → 🧩 Personalizar widgets da tela, escolha «🎅 Onde está o Papai Noel» para mudar o tamanho, o lugar, as cores, as animações e o tempo de tela, e para ligar ou desligar cada informação. Ele também está no 🖱️ Organizar a tela, na tela vertical e no 🕹️ Controle Externo.",
+      "🌍 Você escolhe o país das próximas cidades (de fábrica, o deste computador) e quantas aparecem. As horas são as do fuso escolhido em 🕐 Relógio, e o cartão diz qual é. A rota é estimada: ele passa em cada cidade perto da meia-noite de lá.",
+      "🧹 No 🧩 Personalizar widgets da tela, o 🕐 Relógio não mostra mais dois campos que não valiam para ele."
+    ]
+  },
+  {
     "version": "0.193.1",
     "titulo": "🎃🎄 Personagens na quantidade e no tamanho que você quiser, e música para os temas de festa",
     "itens": [

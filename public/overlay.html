@@ -438,6 +438,30 @@
   .widget[data-widget="clima"] .cl-miolo.cl-entra { animation: climaEntra 0.55s ease-out; }
   @keyframes climaEntra { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
   body.a11y-sem-animacao .widget[data-widget="clima"] .cl-miolo.cl-entra { animation: none; }
+  /* 🎅 v0.193.2: «Onde está o Papai Noel», o mapa da viagem dele para o público */
+  .widget[data-widget="viagem"] {
+    flex-direction: column; align-items: stretch; gap: 10px; width: 560px;
+    padding: calc(14px * var(--w-pad, 1)) calc(16px * var(--w-pad, 1));
+    font-family: var(--vn-font, inherit); font-size: var(--vn-size, 18px); line-height: 1.32;
+  }
+  .vn-titulo { font-size: 1.35em; line-height: 1.15; }
+  .vn-negrito .vn-titulo { font-weight: 800; }
+  .vn-mapa { display: block; width: 100%; height: auto; border-radius: 10px; background: rgba(0,0,0,0.22); }
+  .ov-claro .vn-mapa { background: rgba(0,0,0,0.06); }
+  .vn-mapa .terra { fill: var(--w-text, #fff); fill-opacity: 0.2; stroke: var(--w-text, #fff); stroke-opacity: 0.55; stroke-width: 0.6; }
+  .vn-mapa .rastro { fill: none; stroke: var(--w-accent, #e5383b); stroke-width: 3; stroke-dasharray: 1 6; stroke-linecap: round; }
+  .vn-mapa .alvo { fill: none; stroke: var(--w-accent, #e5383b); stroke-width: 1.8; }
+  .vn-mapa .alvo .onda { animation: vnOnda 1.8s ease-out infinite; }
+  .vn-mapa .eu circle { fill: var(--w-accent, #e5383b); opacity: 0.35; }
+  .vn-mapa .eu text { font-size: 22px; }
+  .vn-mapa .eu > * { transform: scale(1.6); } /* (quem assiste vê de longe) */
+  @keyframes vnOnda { from { r: 3px; opacity: 1; } to { r: 15px; opacity: 0; } }
+  body.a11y-sem-animacao .vn-mapa .onda, body.ov-freado .vn-mapa .onda { animation: none; }
+  .vn-dados dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 0; }
+  .vn-dados dt { opacity: 0.75; }
+  .vn-dados dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .vn-negrito .vn-dados dd { font-weight: 700; }
+  .vn-rodape { margin-top: 6px; font-size: 0.74em; opacity: 0.7; }
   /* 🗂️ v0.169: o cartão completo do Clima — temporário, no meio da tela (como
      o pódio do sorteio), fora do editor; veste as cores do widget 🌤️ Clima */
   #climaCompleto {
@@ -861,6 +885,7 @@
 <div id="avisoWidget" class="widget" data-widget="aviso"></div>
 <div id="relogioWidget" class="widget" data-widget="relogio"></div>
 <div id="climaWidget" class="widget" data-widget="clima"></div>
+<div id="viagemWidget" class="widget" data-widget="viagem" data-no-i18n></div>
 <div id="climaCompleto" style="display:none" data-no-i18n></div>
 <div id="somBloqueadoOv" title="Toque uma vez para o navegador liberar o som">🔇 Toque aqui para liberar o som dos alertas</div>
 
@@ -1197,7 +1222,7 @@ function confFor(el) {
 // 🪟 Camadas: a ordem de empilhamento é escolhida no 🖱️ Organizar a tela
 // (aba Camadas). O padrão reproduz o comportamento de sempre: a moldura do
 // usuário embaixo, o destaque em cima dela e os widgets por cima de tudo.
-const CAMADAS_PADRAO = ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima'];
+const CAMADAS_PADRAO = ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem'];
 function ordemDasCamadas() {
   const bruta = Array.isArray(settings?.layers?.ordem) ? settings.layers.ordem : [];
   const ordem = bruta.filter((c) => CAMADAS_PADRAO.includes(c));
@@ -1226,6 +1251,7 @@ const PECAS_WIDGETS_SEL = {
   relogio: { hora: '.rl-hora', legenda: '.rl-data, .rl-rotulo' },
   raffle: { titulo: '.raffle-title', podio: '.podium, .raffle-spinner' },
   clima: { icone: '.cl-icone', temp: '.cl-temp, .cl-descricao', cidade: '.cl-cidade', detalhes: '.cl-detalhes, .cl-fonte' }, // 🌤️ v0.167
+  viagem: { titulo: '.vn-titulo', mapa: '.vn-mapa', dados: '.vn-dados' }, // 🎅 v0.193.2
 };
 // 🎯 v0.104: como cada peça de widget centraliza o conteúdo quando ganha uma
 // caixa — 'flex' = vira uma caixa centrada (textos, ícone, números);
@@ -1238,6 +1264,7 @@ const PECAS_WIDGETS_CENTRO = {
   'winstreak.numeros': 'flex', 'relogio.hora': 'flex', 'relogio.legenda': 'flex', 'raffle.titulo': 'flex',
   'audience.total': 'flex', 'audience.redes': 'coluna', 'raffle.podio': 'linha',
   'clima.icone': 'flex', 'clima.temp': 'flex', 'clima.cidade': 'flex', 'clima.detalhes': 'flex', // 🌤️ v0.167
+  'viagem.titulo': 'flex', // 🎅 v0.193.2
 };
 const pecasWidgetsCss = document.createElement('style');
 document.head.appendChild(pecasWidgetsCss);
@@ -3478,6 +3505,34 @@ function showClimaCompleto() {
   }
 }
 
+// ---------- 🎅 v0.193.2: «Onde está o Papai Noel» para o público ----------
+// O mapa e a rota moram em viagem-noel.js, pedido só quando ele vai para a tela; anda a cada segundo enquanto está nela
+const viagemEl = document.getElementById('viagemWidget');
+let viagemAtual = null, viagemAnda = 0;
+const viagemNaTela = () => !!(viagemAtual && viagemAtual.visible) || (PREVIA && ehTempoDoNoel()); // (na prévia do editor, aparece durante toda a época dela)
+function showViagem(v) {
+  if (v) viagemAtual = v;
+  if (!viagemNaTela()) { clearInterval(viagemAnda); viagemAnda = 0; hideWidgetEl(viagemEl, 'viagem'); return; }
+  carregarViagem().then((m) => {
+    if (!viagemNaTela() || !settings) return; // saiu enquanto o arquivo chegava
+    if (!m) { setTimeout(() => showViagem(null), 3000); return; } // não veio: tenta de novo
+    if (PREVIA && m.agora().fase !== 'voando' && !m.ensaio) m.ensaiar('v50'); // no editor, sempre no meio do voo
+    pintarViagem();
+    if (!viagemAnda) viagemAnda = setInterval(pintarViagem, 1000);
+    showWidgetEl(viagemEl, 'viagem');
+  });
+}
+function pintarViagem() {
+  const w = settings?.widgets?.viagem || {}, ve = (k) => w[k] !== false;
+  viagemEl.style.setProperty('--vn-size', (Number(w.fontSize) || 18) + 'px');
+  viagemEl.style.setProperty('--vn-font', w.fontFamily ? `'${String(w.fontFamily).replace(/['"\\]/g, '')}', 'Segoe UI', sans-serif` : 'inherit');
+  viagemEl.classList.toggle('vn-negrito', w.bold !== false);
+  OBS_VIAGEM.naLive(viagemEl, {
+    titulo: ve('vnTitulo'), mapa: ve('vnMapa'), ultima: ve('vnUltima'), proxima: ve('vnProxima'), depois: ve('vnDepois'), presentes: ve('vnPresentes'), fim: ve('vnFim'), rodape: ve('vnRodape'),
+    pais: typeof w.vnPais === 'string' ? w.vnPais : 'auto', cidades: Math.max(0, Math.round(Number(w.vnCidades ?? 4)) || 0), fuso: fusoOverlay(),
+  });
+}
+
 // ⏳ Reta final: os últimos segundos antes de o timer acabar.
 // Quantos segundos e se vale para o número ou para o Aviso saem das
 // configurações — cada um tem o seu tempo.
@@ -3919,6 +3974,7 @@ const VISORES_OV = {
   aviso: () => elOvVisivel('avisoWidget'),
   relogio: () => elOvVisivel('relogioWidget'),
   clima: () => elOvVisivel('climaWidget'), // 🌤️ v0.167
+  viagem: () => elOvVisivel('viagemWidget'), // 🎅 v0.193.2
 };
 const presencaOvAtual = new Map();
 setInterval(() => {
@@ -3984,6 +4040,7 @@ const hubOv = connectHub((event) => {
       showAvisos(event.avisos || [event.aviso]); // 📢 v0.128: lista (ou o formato antigo)
       showRelogio(event.relogio);
       showClima(event.clima || null); // 🌤️ v0.167
+      showViagem(event.viagem || null); // 🎅 v0.193.2
       prepararSomNaLive();
       trilhasOv = Array.isArray(event.trilhas) ? event.trilhas : [];
       // Quem abre no meio de uma trilha entra tocando junto (sincronizado)
@@ -4005,6 +4062,7 @@ const hubOv = connectHub((event) => {
       showAvisos(null);    // idem para os avisos (fonte, cores, tamanho)
       showRelogio(null);
       showClima(null);     // 🌤️ v0.167: estilo, unidade e o que mostrar
+      showViagem(null);    // 🎅 v0.193.2: idem
       showQrs(null);       // 📱 v0.139: o código é repintado com o estilo novo
       prepararSomNaLive();
       // 🎵 Desligar o Labs das trilhas cala a live na hora
@@ -4118,6 +4176,9 @@ const hubOv = connectHub((event) => {
     case 'relogio':
       showRelogio(event.relogio);
       if (event.fim) tocarSomNaLive();
+      break;
+    case 'viagem': // 🎅 v0.193.2
+      showViagem(event.viagem);
       break;
     case 'clima': // 🌤️ v0.167
       showClima(event.clima);
