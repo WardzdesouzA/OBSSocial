@@ -1,4 +1,13 @@
 {
+  "0.193.2": {
+    "titulo": "🎅 „Wo ist der Weihnachtsmann?“ jetzt auch für das Publikum",
+    "itens": [
+      "🎅 Die Reise des Weihnachtsmanns kann jetzt in den Stream: die Karte, der letzte und der nächste Halt, die Städte danach, die nächsten in deinem Land, die verteilten Geschenke und die Uhrzeit, zu der sie endet. Klicke mit dem Weihnachts-Theme oben im Dashboard auf 🎅 und dann auf „Auf dem Bildschirm anzeigen“; derselbe Knopf nimmt sie wieder weg.",
+      "🧩 Es ist ein Widget wie die anderen: Unter 🎨 Themes → 🧩 Bildschirm-Widgets anpassen wählst du „🎅 Wo ist der Weihnachtsmann?“ und änderst Größe, Platz, Farben, Animationen und Anzeigezeit; jede Angabe lässt sich ein- und ausschalten. Du findest es auch unter 🖱️ Bildschirm anordnen, auf dem vertikalen Bildschirm und in der 🕹️ Externen Steuerung.",
+      "🌍 Du wählst das Land der nächsten Städte (ab Werk das deiner Zeitzone) und wie viele erscheinen. Die Uhrzeiten gelten für die Zeitzone, die unter 🕐 Uhr gewählt ist; welche das ist, steht unter der Karte. Die Route ist geschätzt: Er kommt in jede Stadt gegen Mitternacht der dortigen Zeit.",
+      "🧹 Unter 🧩 Bildschirm-Widgets anpassen zeigt die 🕐 Uhr zwei Felder nicht mehr, die für sie nichts bewirkten. Und der Knopf für 🌤️ Wetter im Panel wechselt die Sprache zusammen mit dem Rest. Und die kleinsten Figuren bleiben nicht mehr hinter einem Overlay stehen."
+    ]
+  },
   "0.193.1": {
     "titulo": "🎃🎄 So viele Figuren, wie du willst, in jeder Größe, und Musik für die Fest-Themes",
     "itens": [

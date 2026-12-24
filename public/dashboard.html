@@ -1145,7 +1145,13 @@
   <div class="tool-wrap" id="noelWrap" style="display:none">
     <button id="noelBtn" class="icon-btn pop-toggle" data-pop="noelPop" style="width:auto;padding:0 10px;font-size:13px" title="A viagem do Papai Noel: clique para abrir o mapa">🎅</button>
     <div class="popover" id="noelPop">
-      <div class="pop-title">🎅 Onde está o Papai Noel</div>
+      <div class="pop-title">🎅 Onde está o Papai Noel <span class="pop-extra" id="viagemTag"></span></div>
+      <!-- 📺 v0.193.2: a mesma tela para o público, num overlay da live -->
+      <div class="row" style="align-items:center;gap:8px;margin:0 0 8px">
+        <button id="viagemBtn" class="icon-btn" title="Mostrar/tirar da tela">👁️</button>
+        <span id="viagemBtnLabel">Mostrar na tela</span>
+        <a href="/config#sec-aparencia/cardWidgets/viagem" target="_blank" rel="noopener" class="tool-info" style="margin-left:auto;font-size:12px" title="Tamanho, lugar, cores e o que aparece: em Configurações, no cartão 🧩 Personalizar widgets da tela">⚙️ Ajustar</a>
+      </div>
       <div id="noelCorpo"></div>
     </div>
   </div>
@@ -2498,6 +2504,7 @@ const hub = connectHub((event) => {
       renderMdCookies(); // 🍪 v0.187
       updateRelogio(event.relogio);
       updateClima(event.clima || null); // 🌤️ v0.167
+      updateViagem(event.viagem); // 🎅 v0.193.2
       updateParticipants(event.participantCount || 0, event.fichasTotais || 0);
       updateClipboard(event.clipboard, event.clipboardFechado === true);
       prepararSomDoTimer();
@@ -2882,6 +2889,9 @@ const hub = connectHub((event) => {
       break;
     case 'climaCidades': // 🗂️ v0.169: a busca de cidade da janela do cartão completo
       mostrarResultadosClc(event.resultados || [], event.erro);
+      break;
+    case 'viagem': // 🎅 v0.193.2
+      updateViagem(event.viagem);
       break;
     case 'clima': // 🌤️ v0.167
       updateClima(event.clima);
@@ -7572,9 +7582,9 @@ function pintarClimaPainel(soSeTrocou) {
   const olho = document.getElementById('climaBtn');
   if (olho) { olho.innerHTML = visivel ? EYE_OPEN : EYE_CLOSED; olho.classList.toggle('active', visivel); }
   const rot = document.getElementById('climaBtnLabel');
-  if (rot) rot.textContent = visivel ? OBS_I18N.t('Tirar da tela') : OBS_I18N.t('Mostrar na tela');
+  if (rot) rot.textContent = visivel ? 'Tirar da tela' : 'Mostrar na tela'; // (o motor de idiomas traduz, e troca junto com a página)
   const tag = document.getElementById('climaPageTag');
-  if (tag) tag.textContent = visivel ? OBS_I18N.t('na tela') : '';
+  if (tag) tag.textContent = visivel ? 'na tela' : '';
   const lab = document.getElementById('climaPageLabel');
   if (lab) lab.textContent = total ? (i + 1) + '/' + total : '0/0';
   const sem = document.getElementById('climaSemCidade');
@@ -8257,9 +8267,22 @@ document.getElementById('musicaBtn').onclick = () => {
   musicaGravar({ pausada: m.estado === 'tocando' });
   musicaDoPainel(temaValendo(temaLocalLer() || settings?.tema));
 };
+// 🎅 v0.193.2: a viagem também na tela de quem assiste. O 👁️ mostra o que está na live de verdade
+let viagemNaTela = false;
+function updateViagem(v) {
+  const muda = viagemNaTela !== !!(v && v.visible), b = document.getElementById('viagemBtn');
+  viagemNaTela = !!(v && v.visible);
+  b.innerHTML = viagemNaTela ? EYE_OPEN : EYE_CLOSED;
+  b.classList.toggle('active', viagemNaTela);
+  document.getElementById('noelBtn').classList.toggle('active', viagemNaTela);
+  document.getElementById('viagemBtnLabel').textContent = viagemNaTela ? 'Tirar da tela' : 'Mostrar na tela'; // (o motor de idiomas traduz, e troca junto com a página)
+  document.getElementById('viagemTag').textContent = viagemNaTela ? 'na tela' : '';
+  if (muda && settings) viagemDoPainel(temaValendo(temaLocalLer() || settings.tema));
+}
+document.getElementById('viagemBtn').onclick = () => hub.send({ type: 'viagemToggle', visible: !viagemNaTela });
 // 🎅 o botão da viagem do Papai Noel, no topo
 async function viagemDoPainel(tema) {
-  const quer = viagemDoPainel.quer = ehTempoDoNoel() && elencoDoTema(tema) === 'natal' && personagensLer().viagem;
+  const quer = viagemDoPainel.quer = viagemNaTela || (ehTempoDoNoel() && elencoDoTema(tema) === 'natal' && personagensLer().viagem); // (com ela na live, o botão fica: é por ele que ela sai)
   const caixa = document.getElementById('noelWrap');
   if (!quer) { caixa.style.display = 'none'; if (window.OBS_VIAGEM) OBS_VIAGEM.parar(); return; }
   const v = await carregarViagem();

@@ -1956,7 +1956,7 @@
     <div class="card">
       <h3>🧩 Personalizar widgets da tela <span class="hist-btns" data-section="widget"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
       <div class="hint aviso-festa" data-festa-em="widgets" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
-      <div class="hint">Cada widget (QR, sorteio, likômetro, winstreak, audiência, avisos, relógio e clima) pode ser personalizado por completo: posição, tamanho, cores, animações de entrada e de saída, ⏱️ tempo de tela, mídia própria de fundo e CSS. Escolha o widget na lista e mexa à vontade — tudo salva sozinho e muda na tela na hora.</div>
+      <div class="hint">Cada widget (QR, sorteio, likômetro, winstreak, audiência, avisos, relógio, clima e a viagem do Papai Noel) pode ser personalizado por completo: posição, tamanho, cores, animações de entrada e de saída, ⏱️ tempo de tela, mídia própria de fundo e CSS. Escolha o widget na lista e mexa à vontade — tudo salva sozinho e muda na tela na hora.</div>
       <div class="field">
         <label>Qual widget personalizar</label>
         <select id="w-select">
@@ -2119,7 +2119,7 @@
           <label class="check lab-toggle" style="margin-top:18px"><input type="checkbox" id="w-painelBtn" class="sw" data-painel-mostrar=""> <span>🧰 Mostrar o botão desta ferramenta na barra do painel</span></label>
         </div>
         <div id="w-avisoFmt-wrap">
-          <label>Fonte do aviso</label>
+          <label>Fonte</label>
           <select id="w-fontFamily">
             <option value="">Padrão (Segoe UI)</option>
             <option value="Arial">Arial</option>
@@ -2154,6 +2154,22 @@
           <label class="check lab-toggle"><input type="checkbox" id="w-formato24h" class="sw"> <span>🕐 Formato 24 horas (desligado = AM/PM)</span></label>
           <label class="check lab-toggle"><input type="checkbox" id="w-mostrarRotulo" class="sw"> <span>🏷️ Mostrar "Timer"/"Cronômetro" embaixo</span></label>
           <label class="check lab-toggle"><input type="checkbox" id="w-mostrarDecimos" class="sw"> <span>🔟 Mostrar os décimos de segundo no cronômetro (00:05.4)</span></label>
+        </div>
+        <!-- 🎅 v0.193.2 -->
+        <div id="w-viagemFmt-wrap">
+          <label style="margin-top:18px">O que aparece no cartão</label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnTitulo" class="sw"> <span>Título</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnMapa" class="sw"> <span>Mapa da viagem</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnUltima" class="sw"> <span>Última parada</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnProxima" class="sw"> <span>Próxima parada</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnDepois" class="sw"> <span>Depois</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnPresentes" class="sw"> <span>Presentes entregues</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnFim" class="sw"> <span>Termina às</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-vnRodape" class="sw"> <span>Rota estimada e fuso horário</span></label>
+          <label style="margin-top:10px">As próximas cidades de um país</label>
+          <select id="w-vnPais"><option value="auto">O país do fuso horário</option><option value="">Nenhum país</option></select>
+          <label style="margin-top:10px">Quantas cidades dele: <b id="w-vnCidades-val">4</b></label>
+          <input type="range" id="w-vnCidades" min="0" max="11" step="1">
         </div>
         <div id="w-numbersSide-wrap">
           <label>Lado dos números (em relação às logos)</label>
@@ -2317,6 +2333,7 @@
           <option value="aviso">📢 Avisos na tela</option>
           <option value="relogio">🕐 Relógio / cronômetro / timer</option>
           <option value="clima">🌤️ Clima</option>
+          <option value="viagem">🎅 Onde está o Papai Noel</option>
         </select>
       </div>
       <div id="aov-linhas"></div>
@@ -2959,6 +2976,7 @@
           <label class="check"><input type="checkbox" data-pe="mexer" class="sw"><span>😈 Os travessos podem mexer nos botões e nos títulos</span></label>
           <label class="check"><input type="checkbox" data-pe="viagem" class="sw"><span>🎅 A viagem do Papai Noel no topo do painel (tema de Natal, de 1 a 26 de dezembro)</span></label>
         </div>
+        <div class="hint" style="margin:6px 0 0">🎅 Para o público ver a viagem também, clique no 🎅 no topo do painel e em «Mostrar na tela». O tamanho, o lugar e o que aparece ficam em 🧩 Personalizar widgets da tela.</div>
         <div class="hint" style="margin:6px 0 0">Quando um travesso mexe num botão, é só no desenho: ele continua funcionando e volta para o lugar sozinho. Com muitos em cena, o computador trabalha mais.</div>
         <div class="row" style="flex-wrap:wrap;margin-top:8px">
           <button type="button" id="pe-reunir" class="btn-link">📣 Chamar uma reunião agora</button>
@@ -3981,6 +3999,7 @@
       <details class="faq-item"><summary>Os overlays da live podem seguir o tema?</summary><div class="faq-resposta">Podem. Ao carregar um tema pronto, os overlays ganham o desenho dele: cores, moldura e enfeites. Em 🎨 Temas, a opção «🖥️ Os overlays da live, ao carregar um tema» permite levar só as cores ou não mexer neles, e em 🖥️ Desenho dos overlays da live você escolhe onde o desenho entra. Nenhum overlay sai do lugar, e quem usa arte própria continua com ela.</div></details>
       <details class="faq-item"><summary>O tema pode mudar sozinho nas datas de festa?</summary><div class="faq-resposta">Pode. Ligue 📅 Temas por temporada, em 🎨 Temas: na data, o tema da festa entra por cima do seu e sai sozinho quando ela acaba. Você escolhe quais festas valem, a hora da troca e se os overlays da live entram junto. Dá para pausar quando quiser.</div></details>
       <details class="faq-item"><summary>Quem são os 🎃🎄 personagens que andam pela tela?</summary><div class="faq-resposta">São figuras do folclore do mundo todo, que vêm com os temas de Dia das Bruxas e de Natal. No painel, já chegam ligados; na tela de quem assiste, só aparecem se você ligar. Tudo se ajusta em 🎨 Temas → 🎃🎄 Personagens: quem aparece, quantos (de ninguém ao elenco inteiro, com o Guarda na conta), o tamanho, se falam, se trazem e levam os overlays, quanto brincam com eles e se pedem like, sininho e inscrição. Quem já está na tela é que tira o overlay. Pare o mouse em cima de alguém do elenco para ler a lenda.</div></details>
+      <details class="faq-item"><summary>Dá para mostrar «Onde está o Papai Noel» na live?</summary><div class="faq-resposta">Dá. Com o tema de Natal, de 1 a 26 de dezembro, clique no 🎅 no topo do painel e em «Mostrar na tela»: o mapa da viagem aparece para quem assiste, e o mesmo botão tira. Em 🎨 Temas → 🧩 Personalizar widgets da tela, escolha «🎅 Onde está o Papai Noel» para mudar o tamanho, o lugar, as cores e o que aparece, como as próximas cidades do seu país. As horas são as do fuso escolhido em 🕐 Relógio, e o cartão diz qual é. A rota é estimada: ele passa em cada cidade perto da meia-noite de lá.</div></details>
       <details class="faq-item"><summary>O que o 👮 Guarda da Live faz?</summary><div class="faq-resposta">Ele cuida da transmissão enquanto você conversa com o público. No painel, segura as animações se o OBS perder quadros, espanta os personagens travessos e avisa quando uma conexão cai, quando o microfone fica mudo com a live no ar, quando a internet derruba quadros e quando um comentário fica esquecido na tela. Cada função se desliga em 🎨 Temas → 🎃🎄 Personagens. Para saber dos quadros e do microfone, ele precisa do 🎬 OBS Studio Remoto conectado. Nos temas sem personagens, ele segura as animações sem aparecer e só avisa se você ligar «👮 Em serviço também nos temas sem personagens». Com «Reduzir animações», em ♿ Acessibilidade, ninguém passeia pela tela: os avisos vêm escritos no canto.</div></details>
       <details class="faq-item"><summary>A 🎵 música do tema pode dar problema de direitos autorais?</summary><div class="faq-resposta">Depende da que você escolher. «A música do tema» (Snowy, de Chris Leutwyler, no Natal, e Demon Hill, de 0zone0ne, no Dia das Bruxas) vem do jogo SuperTuxKart, com a licença livre CC BY-SA 3.0: só no seu painel, não precisa fazer nada; se ela for para a live, a licença pede que você cite os autores e libere o vídeo com a mesma licença. As melodias da caixinha são de domínio público (e uma foi feita para o OBS Social), e o próprio programa toca cada nota: não há gravação de ninguém. Mesmo assim, os robôs das plataformas às vezes se enganam; se acontecer, conteste ou desligue a música. Um arquivo seu segue os direitos da música que você escolher. O som sai do navegador do painel: ele só chega ao público se o OBS gravar o áudio do computador.</div></details>
       <details class="faq-item"><summary>Como funciona o 🌤️ Clima na tela?</summary><div class="faq-resposta">É um widget com o tempo agora e um ícone animado (sol, lua, nuvens, chuva, trovoada, neve…). Em 🎨 Temas → 🌤️ Clima você procura a sua cidade (ou adiciona as capitais do Brasil de uma vez), liga o rodízio para a tela passar por várias cidades a cada tantos segundos, escolhe se o nome da cidade aparece e de quanto em quanto tempo as informações são atualizadas (10 a 60 minutos). O rodízio também pode percorrer, sem cadastrar nada, todos os municípios do Brasil ou os de um estado (a lista do IBGE, em ordem alfabética) — o tempo de cada cidade é buscado pouco antes de ela entrar. As cidades cadastradas valem para o cartão da tela, para o mostrador do painel (ao lado do relógio, que mostra a sua cidade — ou o que está na tela, se você marcar) e para o 🗂️ cartão completo: o tempo agora com tudo, as próximas horas e os próximos dias, no meio da tela, temporário — o ✖ tira dos dois lugares sem mexer no cartão pequeno. Bairros não existem nas fontes de clima: a previsão vem numa grade de uns 10 km. As informações vêm das fontes marcadas em 🔌 Conexões → 🌤️ Fontes de clima: Open-Meteo e MET Norway funcionam sem cadastro; OpenWeatherMap, WeatherAPI, AccuWeather, Climatempo e Weather Underground pedem uma chave gratuita, que fica só no seu computador. O botão 🌤️ do painel põe e tira da tela; posição, tamanho e cores no 🖱️ Organizar a tela.</div></details>
@@ -4226,6 +4245,7 @@ const hub = connectHub((event) => {
       rebuildWidgetSelect();
       // 🌤️ v0.167: o Clima (retrato) e as fontes (só «tem chave»)
       climaEstadoCfg = event.clima || null;
+      viagemNaTela = !!(event.viagem && event.viagem.visible); // 🎅 v0.193.2
       cfgClimaChaves = event.climaChaves || null;
       fillClimaConf();
       // Memória das conexões: preenche os campos com o que foi usado da última vez
@@ -4428,6 +4448,10 @@ const hub = connectHub((event) => {
           + (event.faltando && event.faltando.length ? ` ${OBS_I18N.t('Ainda faltam:')} ${event.faltando.slice(0, 5).join(', ')}${event.faltando.length > 5 ? '…' : ''}` : '')
           + (!event.casadas && !event.religadas && !(event.faltando || []).length ? ' ' + OBS_I18N.t('Nenhuma tecla precisava de som.') : '')
         : 'Não deu: ' + (event.erro || 'pasta não encontrada'), 'Procurar os sons', '🔎', { sozinha: true });
+      break;
+    case 'viagem': // 🎅 v0.193.2
+      viagemNaTela = !!(event.viagem && event.viagem.visible);
+      renderLayout();
       break;
     // 🌤️ v0.167: Clima
     case 'clima':
@@ -5290,7 +5314,7 @@ function audioUsage(url) {
   const usos = [];
   if ((cfgTrilhas || []).some((t) => norm(t.url) === alvo)) usos.push('🎵 Mesa de trilhas');
   // 🔊 v0.155: os sons dos overlays (todos os momentos) moram em audiosOverlay
-  const nomes = { featured: '💬 destaque', midia: '📎 mídia do inscrito', qr: '📱 QR Code', raffle: '🎁 sorteio', likemeter: '📊 likômetro', audience: '👥 audiência', winstreak: '🏆 winstreak', aviso: '📢 avisos', relogio: '🕐 relógio/timer' };
+  const nomes = { featured: '💬 destaque', midia: '📎 mídia do inscrito', qr: '📱 QR Code', raffle: '🎁 sorteio', likemeter: '📊 likômetro', audience: '👥 audiência', winstreak: '🏆 winstreak', aviso: '📢 avisos', relogio: '🕐 relógio/timer', clima: '🌤️ clima', viagem: '🎅 Onde está o Papai Noel' };
   for (const [chave, conf] of Object.entries(settings?.audiosOverlay || {})) {
     for (const [momento, s] of Object.entries(conf || {})) {
       if (s && norm(s.url) === alvo) usos.push(`🔊 ${nomes[chave] || chave} (${momento})`);
@@ -6677,6 +6701,7 @@ function temporadaParaOverlays({ ligar, festa, entra, ...mud }) {
 function fillTemaOverlays() {
   const sel = document.getElementById('t-ovDesenho');
   if (!sel || !settings) return;
+  viagemNoEditor(); // 🎅 v0.193.2 (toda troca de tema, daqui ou dos overlays, passa por aqui)
   const o = { ...TEMA_OVERLAYS_PADRAO, ...settings.temaOverlays };
   if (!sel.options.length) for (const d of TEMA_DESENHOS) sel.add(new Option(d.id ? d.nome : 'Nenhum', d.id));
   if (document.activeElement !== sel) sel.value = o.desenho;
@@ -12462,6 +12487,9 @@ const WIDGET_FIELDS = {
   fontFamily: 'value', fontSize: 'value', maxWidth: 'value', lineHeight: 'value', align: 'value',
   bold: 'checked', italic: 'checked', underline: 'checked', uppercase: 'checked', textShadow: 'checked',
   mostrarData: 'checked', mostrarSegundos: 'checked', formato24h: 'checked', mostrarRotulo: 'checked', mostrarDecimos: 'checked',
+  // 🎅 v0.193.2
+  vnTitulo: 'checked', vnMapa: 'checked', vnUltima: 'checked', vnProxima: 'checked', vnDepois: 'checked', vnPresentes: 'checked', vnFim: 'checked', vnRodape: 'checked',
+  vnPais: 'value', vnCidades: 'valueAsNumber',
 };
 const wSelect = document.getElementById('w-select');
 let fillingWidget = false;
@@ -12505,6 +12533,7 @@ const WIDGET_BASE_OPTIONS = [
   ['aviso', '📢 Avisos (principal)'], // 📢 v0.128: os adicionais entram como aviso@id
   ['relogio', '🕐 Relógio / cronômetro / timer'],
   ['clima', '🌤️ Clima'], // 🌤️ v0.167
+  ['viagem', '🎅 Onde está o Papai Noel'], // 🎅 v0.193.2
 ];
 
 function rebuildWidgetSelect() {
@@ -12584,28 +12613,20 @@ function fillWidgetForm() {
     if (wrap) wrap.style.display = chave ? '' : 'none';
     if (chk) { chk.dataset.painelMostrar = chave; chk.checked = !chave || !(((settings || {}).panel || {}).ocultos || {})[chave]; }
   }
-  document.getElementById('w-pecas-wrap').style.display = ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima'].includes(kindForWraps) ? '' : 'none';
+  document.getElementById('w-pecas-wrap').style.display = ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima', 'viagem'].includes(kindForWraps) ? '' : 'none';
   document.getElementById('w-qr-wrap').style.display = kindForWraps === 'qr' ? '' : 'none'; // 📱 v0.139
   document.getElementById('w-avisoFmt-wrap').style.display = kindForWraps === 'aviso' ? '' : 'none';
   document.getElementById('w-relogioFmt-wrap').style.display = kindForWraps === 'relogio' ? '' : 'none';
-  // o relógio também usa fonte e tamanho da letra (campos compartilhados)
-  if (kindForWraps === 'relogio') {
-    document.getElementById('w-avisoFmt-wrap').style.display = '';
-    for (const id of ['w-maxWidth', 'w-lineHeight', 'w-align', 'w-italic', 'w-underline', 'w-uppercase', 'w-textShadow']) {
-      const el = document.getElementById(id);
-      const caixa = el && (el.closest('label') || el.previousElementSibling);
-      if (el) el.style.display = 'none';
-      if (caixa && caixa.tagName === 'LABEL') caixa.style.display = 'none';
-    }
-  } else if (kindForWraps === 'aviso') {
-    for (const id of ['w-maxWidth', 'w-lineHeight', 'w-align', 'w-italic', 'w-underline', 'w-uppercase', 'w-textShadow']) {
-      const el = document.getElementById(id);
-      const caixa = el && (el.closest('label') || el.previousElementSibling);
-      if (el) el.style.display = '';
-      if (caixa && caixa.tagName === 'LABEL') caixa.style.display = '';
-    }
+  document.getElementById('w-viagemFmt-wrap').style.display = kindForWraps === 'viagem' ? '' : 'none'; // 🎅 v0.193.2
+  if (kindForWraps === 'viagem') preencherPaises();
+  // o relógio e a viagem também usam a fonte, o tamanho da letra e o negrito do aviso; o resto da formatação é só do aviso
+  const soFonte = kindForWraps === 'relogio' || kindForWraps === 'viagem';
+  if (soFonte) document.getElementById('w-avisoFmt-wrap').style.display = '';
+  for (const id of ['w-maxWidth', 'w-lineHeight', 'w-align', 'w-italic', 'w-underline', 'w-uppercase', 'w-textShadow']) {
+    const el = document.getElementById(id), campo = el.closest('.range-wrap') || el; // (a barra mora com a caixinha do valor exato)
+    for (const x of [el, campo, el.closest('label') || campo.previousElementSibling]) x.style.display = soFonte ? 'none' : '';
   }
-  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'fontSize', 'maxWidth', 'lineHeight', 'pecasLargura', 'pecasAltura',
+  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'fontSize', 'maxWidth', 'lineHeight', 'pecasLargura', 'pecasAltura', 'vnCidades',
     'qrFundoOpacidade', 'qrMargem', 'qrRespiro']) {
     const label = document.getElementById(`w-${key}-val`);
     const el = document.getElementById('w-' + key);
@@ -12616,6 +12637,22 @@ function fillWidgetForm() {
   fillingWidget = false;
   syncExactInputs();
 }
+
+// 🎅 v0.193.2: os países por onde o Papai Noel passa, com o nome no idioma da tela. O escolhido vale já, antes de a lista chegar
+function preencherPaises() {
+  const sel = document.getElementById('w-vnPais'), quer = String(settings.widgets.viagem?.vnPais ?? 'auto');
+  const opcao = ([v, nome]) => { const o = new Option(nome, v); o.dataset.noI18n = ''; return o; };
+  if (![...sel.options].some((o) => o.value === quer)) sel.append(opcao([quer, quer]));
+  sel.value = quer;
+  carregarViagem().then((m) => {
+    if (!m || sel.dataset.lingua === OBS_I18N.atual) return;
+    const era = sel.value;
+    sel.dataset.lingua = OBS_I18N.atual;
+    sel.replaceChildren(sel.options[0], sel.options[1], ...m.paisesDaRota().map(opcao));
+    sel.value = era;
+  });
+}
+OBS_I18N.aoMudar(() => { if (document.getElementById('w-vnPais').dataset.lingua) preencherPaises(); });
 
 function rebuildWidgetMediaOptions() {
   const select = document.getElementById('w-mediaUrl');
@@ -12718,7 +12755,7 @@ for (const botao of document.querySelectorAll('.qr-preset')) {
 let widgetTimer = null;
 function pushWidgetSettings() {
   if (fillingWidget) return;
-  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'qrFundoOpacidade', 'qrMargem', 'qrRespiro']) {
+  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'qrFundoOpacidade', 'qrMargem', 'qrRespiro', 'vnCidades']) {
     const label = document.getElementById(`w-${key}-val`);
     const el = document.getElementById('w-' + key);
     if (label && el) label.textContent = el.value;
@@ -12750,7 +12787,7 @@ function pushWidgetSettings() {
   }, 250);
 }
 
-wSelect.addEventListener('change', () => { fillWidgetForm(); updateHistoryButtons(); });
+wSelect.addEventListener('change', () => { fillWidgetForm(); updateHistoryButtons(); viagemNoEditor(); });
 for (const key of Object.keys(WIDGET_FIELDS)) {
   const el = document.getElementById('w-' + key);
   if (el) el.addEventListener('input', pushWidgetSettings);
@@ -13701,6 +13738,7 @@ const LAYOUT_ITEMS = [
   { key: 'aviso', label: '📢 Aviso', w: 34, h: 10, color: '#f9a825' },
   { key: 'relogio', label: '🕐 Relógio', w: 14, h: 9, color: '#00838f' },
   { key: 'clima', label: '🌤️ Clima', w: 19, h: 11, color: '#ef6c00' }, // 🌤️ v0.167
+  { key: 'viagem', label: '🎅 Onde está o Papai Noel', w: 29.2, h: 53, color: '#b3202a' }, // 🎅 v0.193.2
   // 📺 O chat fixo é a página /chat (outra fonte no OBS), mas a posição e o
   // tamanho da coluna são nossos — então ele entra no mapa como os demais
   { key: 'chat', label: '📺 Chat fixo', w: 20, h: 96, color: '#3949ab' },
@@ -13710,6 +13748,17 @@ const LAYOUT_ITEMS = [
 // da peça 🖼️ Sua arte — são coisas diferentes: ESTA é a moldura que cobre a
 // tela inteira (o seletor 🖼️ Moldura de tela inteira, em Suas artes), e a
 // outra é o fundo do cartão do comentário em destaque.
+// 🎅 v0.193.2: a viagem do Papai Noel só ocupa lugar no editor enquanto está na tela, escolhida em «Personalizar widgets»
+// ou, na época dela, com o tema de Natal (deste navegador ou dos overlays)
+let viagemNaTela = false, viagemNoMapa = null;
+const semViagem = () => !viagemNaTela && wSelect.value !== 'viagem' && !(ehTempoDoNoel()
+  && (elencoDoTema(temaAtual()) === 'natal' || (overlaysComAFesta(settings || {}).temaOverlays || {}).desenho === 'natal'));
+function viagemNoEditor() { // mudou o tema ou o widget escolhido: o mapa acompanha
+  if (!settings) return;
+  const ve = !semViagem(), mudou = viagemNoMapa !== null && viagemNoMapa !== ve;
+  viagemNoMapa = ve;
+  if (mudou) renderLayout();
+}
 const MEDIA_ITEM = { key: 'media', label: '🖼️ Moldura de tela inteira', w: 100, h: 100, color: '#607d8b' };
 let layoutDragging = false;
 let layoutSelected = null;
@@ -13810,7 +13859,7 @@ function currentLayoutItems() {
   const items = [];
   // A moldura só existe no mapa com a arte própria ligada no 🧪 Labs
   if (settings?.mediaFullscreen) items.push(MEDIA_ITEM);
-  const all = items.concat(LAYOUT_ITEMS);
+  const all = items.concat(LAYOUT_ITEMS.filter((i) => i.key !== 'viagem' || !semViagem()));
   // Widgets adicionais (QR/Winstreak extras) tambem sao arrastaveis
   qrsState.forEach((q, i) => {
     if (i > 0) all.push({ key: 'qrx:' + q.id, label: `📱 QR ${i + 1}`, w: 11, h: 22, color: '#455a64', extra: 'qr', id: q.id, idx: i });
@@ -13883,6 +13932,7 @@ const CAMADAS_NOMES = {
   media: '🖼️ Moldura de tela inteira', featured: '💬 Destaque', qr: '📱 QR Code',
   raffle: '🎁 Sorteio', likemeter: '📊 Likômetro', winstreak: '🏆 Winstreak',
   audience: '👥 Audiência', aviso: '📢 Aviso', relogio: '🕐 Relógio', clima: '🌤️ Clima',
+  viagem: '🎅 Onde está o Papai Noel', // 🎅 v0.193.2
 };
 const CAMADAS_TODAS = Object.keys(CAMADAS_NOMES);
 function ordemCamadas() {
@@ -13920,7 +13970,7 @@ function gravarOrdemCamadas(ordem) {
   renderLayout();
 }
 function renderCamadas() {
-  const ordem = ordemCamadas();
+  const ordem = ordemCamadas().filter((c) => c !== 'viagem' || !semViagem()); // (escondida do editor, ela não conta nem no número nem nas setas)
   camadasLista.innerHTML = '';
   // 🎯 v0.97: o foco também vale AQUI. Só o overlay em foco abre as fichas das
   // peças dele; os outros ficam como uma ficha só, apagada — assim os elementos
@@ -13953,10 +14003,9 @@ function renderCamadas() {
     const baixo = document.createElement('span'); baixo.textContent = '▼';
     baixo.title = 'Uma camada para baixo';
     const mover = (delta) => {
-      const nova = ordemCamadas().slice();
-      const i = nova.indexOf(camada);
-      const j = i + delta;
-      if (i < 0 || j < 0 || j >= nova.length) return;
+      const outra = ordem[ordem.indexOf(camada) + delta];
+      if (!outra) return;
+      const nova = ordemCamadas(), i = nova.indexOf(camada), j = nova.indexOf(outra);
       [nova[i], nova[j]] = [nova[j], nova[i]];
       gravarOrdemCamadas(nova);
     };
@@ -14295,13 +14344,15 @@ function focarPrevia(quadro) {
     let doc;
     try { doc = quadro.contentDocument; } catch { return; }
     if (!doc || !doc.head) return;
+    const daViagem = quadro.contentWindow.previaViagem;
+    if (daViagem) daViagem(!semViagem()); // 🎅 v0.193.2
     const regras = [];
     // 🧩 O widget com peças soltas aparece AQUI mesmo sem ter dado nenhum,
     // para dar onde arrastar as peças dele. Isso é só do editor: na live ele
     // continua entrando pela regra de sempre (ver v0.96 no overlay.html).
     for (const kind of Object.keys(PECAS_WIDGETS_NOMES)) {
       const c = (settings && settings.widgets && settings.widgets[kind]) || {};
-      if (c.pecasLivre !== true) continue;
+      if (c.pecasLivre !== true || (kind === 'viagem' && semViagem())) continue;
       regras.push(`.widget[data-widget="${kind}"] { display: block !important;`
         + ` box-sizing: border-box; width: ${Number(c.pecasLargura) || 300}px;`
         + ` height: ${Number(c.pecasAltura) || 200}px; }`);
@@ -15282,6 +15333,7 @@ const PECAS_WIDGETS_NOMES = {
   relogio: { hora: '🕐 Hora', legenda: '📅 Legenda' },
   raffle: { titulo: '✍️ Título', podio: '🏅 Pódio' },
   clima: { icone: '🌤️ Ícone', temp: '🌡️ Temperatura', cidade: '📍 Cidade', detalhes: '📋 Detalhes' }, // 🌤️ v0.167
+  viagem: { titulo: '✍️ Título', mapa: '🗺️ Mapa', dados: '📋 Detalhes' }, // 🎅 v0.193.2
 };
 let pecaAlvo = null;        // 'featured' ou o tipo do widget
 let pecaSelecionada = null; // a chave da peça dentro do alvo
@@ -15454,7 +15506,7 @@ function pintarLinhaTexto(nomeComTexto, nomeSemTexto) {
 }
 
 // ✍️ v0.109: quais peças têm texto para formatar (as outras são imagem/caixa)
-const PECAS_SEM_TEXTO ={ featured: ['arte', 'avatar', 'icone', 'selos'], qr: ['codigo'], likemeter: ['barra'], winstreak: ['icone'] };
+const PECAS_SEM_TEXTO ={ featured: ['arte', 'avatar', 'icone', 'selos'], qr: ['codigo'], likemeter: ['barra'], winstreak: ['icone'], viagem: ['mapa'] };
 function pecaTemTexto(alvo, chave) {
   return !((PECAS_SEM_TEXTO[alvo] || []).includes(chave));
 }
@@ -15601,6 +15653,7 @@ const PECAS_SEL_PREVIA = {
   relogio: { hora: '.rl-hora', legenda: '.rl-data, .rl-rotulo' },
   raffle: { titulo: '.raffle-title', podio: '.podium, .raffle-spinner' },
   clima: { icone: '.cl-icone', temp: '.cl-temp, .cl-descricao', cidade: '.cl-cidade', detalhes: '.cl-detalhes, .cl-fonte' }, // 🌤️ v0.167
+  viagem: { titulo: '.vn-titulo', mapa: '.vn-mapa', dados: '.vn-dados' }, // 🎅 v0.193.2
 };
 function medidaDaPecaNaPrevia(alvo, chave) {
   try {
@@ -17483,8 +17536,12 @@ function cfgRolarAte(id) {
   setTimeout(rolar, 500);
 }
 function cfgRolarPendente() { if (cfgCartaoPendente) cfgRolarAte(cfgCartaoPendente); }
+// 🎅 v0.193.2: «#sec-aparencia/cardWidgets/viagem» abre o cartão dos widgets já com aquele escolhido.
+// (o cartão só ganha o id aqui: o que a pessoa deixou aberto ou recolhido fica guardado pelo título dele)
+wSelect.closest('.card').id = 'cardWidgets';
 function irPeloHash() {
-  const [pagina, cartao] = location.hash.replace('#sec-', '').split('/');
+  const [pagina, cartao, widget] = location.hash.replace('#sec-', '').split('/');
+  if (WIDGET_BASE_OPTIONS.some(([v]) => v === widget)) { rebuildWidgetSelect(); wSelect.value = widget; fillWidgetForm(); }
   showCfgPage(pagina);
   cfgRolarAte(cartao);
 }

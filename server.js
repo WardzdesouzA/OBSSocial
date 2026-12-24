@@ -720,7 +720,7 @@ const DEFAULT_SETTINGS = {
   // overlay, de baixo para cima. O padrão reproduz o comportamento de sempre:
   // a moldura do usuário embaixo, o destaque sobre ela, os widgets por cima.
   layers: {
-    ordem: ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima'],
+    ordem: ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem'],
   },
   // 🧩 Modo peças soltas do destaque: cada parte do cartão em posição própria
   // (arrastadas no 🖱️ Organizar a tela). x/y em % do cartão; escala em %.
@@ -911,6 +911,18 @@ const DEFAULT_SETTINGS = {
       loopAnimation: 'none', loopSeconds: 3, loopDurationSeconds: 0, screenSeconds: 0, mediaUrl: '', customCSS: '',
       fontFamily: '', fontSize: 40, bold: true,
     },
+    // 🎅 v0.193.2: «Onde está o Papai Noel» para o público (o mapa e a rota vêm de viagem-noel.js; as cores de fábrica são as do tema 🎄 Natal)
+    viagem: {
+      pecasLivre: false, pecasLargura: 560, pecasAltura: 630, // (cabe a viagem inteira, nos dez idiomas)
+      pecas: { titulo: PECA(3, 3), mapa: PECA(3, 10, { larg: 94 }), dados: PECA(3, 47, { larg: 94 }) },
+      position: 'bottom-right', scale: 100, bgColor: '#0f2d1d', bgOpacity: 0.92,
+      textColor: '#fff8ef', accentColor: '#e5383b', borderRadius: 16,
+      x: 4, y: 8, animation: 'fade', animationOut: 'fade', animationSeconds: 0, animationOutSeconds: 0,
+      loopAnimation: 'none', loopSeconds: 3, loopDurationSeconds: 0, screenSeconds: 0, mediaUrl: '', customCSS: '',
+      fontFamily: '', fontSize: 18, bold: true,
+      vnTitulo: true, vnMapa: true, vnUltima: true, vnProxima: true, vnDepois: true, vnPresentes: true, vnFim: true, vnRodape: true,
+      vnPais: 'auto', vnCidades: 4, // as próximas cidades do país: 'auto' = o deste computador, pelo fuso | '' = nenhum | BR, PT…
+    },
   },
   // Chat ao vivo fixo (/chat)
   chat: {
@@ -980,7 +992,7 @@ let settingsSemCopia = false;
 // settings.json (mergeSettings) — declarados mais abaixo, davam ReferenceError
 // (zona morta do const) em qualquer instalação com um som configurado, e
 // loadSettings engolia o erro e voltava TUDO ao padrão de fábrica (v0.155).
-const AUDIO_OV_CHAVES = new Set(['featured', 'midia', 'qr', 'raffle', 'likemeter', 'audience', 'winstreak', 'aviso', 'relogio', 'clima']);
+const AUDIO_OV_CHAVES = new Set(['featured', 'midia', 'qr', 'raffle', 'likemeter', 'audience', 'winstreak', 'aviso', 'relogio', 'clima', 'viagem']);
 const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
 
 // 📱 v0.163: o bloco do mini Mesa só aceita o que conhece — nomes de tema e
@@ -1353,6 +1365,7 @@ const state = {
   // 🗂️ v0.169: e o cartão completo (temporário, no meio da tela): a cidade
   // dele e desde quando está lá
   clima: { visible: false, indice: 0, desde: Date.now(), completo: { visible: false, cidade: null, desde: 0 } }, // «desde» nunca é 0: as telas contam o rodízio a partir dele
+  viagem: { visible: false }, // 🎅 v0.193.2: a viagem do Papai Noel na tela de quem assiste
   clipboard: loadClipboard(), // 📋 v0.90: HISTÓRICO da área de transferência (lista de entradas)
   connections: loadConnections(), // memoria das conexoes: plataforma -> { channel, active }
   livepix: null, // 💜 v0.174: conta, controles, carteira, assinaturas e recompensas da LivePix
@@ -3323,6 +3336,7 @@ function climaPublico() {
   };
 }
 function broadcastClima() { broadcast({ type: 'clima', clima: climaPublico() }); }
+function mostrarViagem(visible) { state.viagem = { visible }; broadcast({ type: 'viagem', viagem: state.viagem }); } // 🎅 v0.193.2
 let climaUltimaForcada = 0; // o último «atualizar agora» (🔄, controle externo)
 let climaCompletoTrocouEm = 0; // 🗂️ v0.169: a última troca de cidade do cartão completo
 // O resumo das fontes para o card de 🔌 Conexões: só o computador local vê
@@ -5851,6 +5865,7 @@ const OP_CATEGORY = {
   winstreakRecord: 'tools', winstreakSet: 'tools',
   avisoSet: 'tools', avisoToggle: 'tools', relogioSet: 'tools', relogioToggle: 'tools',
   climaToggle: 'tools', climaProxima: 'tools', climaAtualizar: 'tools', // 🌤️ v0.167
+  viagemToggle: 'tools', // 🎅 v0.193.2
   // 🗂️ v0.169: o cartão completo; a busca de cidade (geocodificação pública,
   // não grava nada) passa a 'tools' — a janela do cartão no painel usa ela
   climaCompleto: 'tools', climaProcurar: 'tools',
@@ -13392,6 +13407,7 @@ wss.on('connection', (ws, req) => {
     aviso: state.avisos[0],    // (clientes antigos)
     relogio: relogioPublico(),
     clima: climaPublico(),                       // 🌤️ v0.167 (o público vê só cidades e retratos)
+    viagem: state.viagem,                        // 🎅 v0.193.2
     climaChaves: ws.role === 'viewer' ? null : climaChavesResumo(ws),          // (só «tem chave», nunca a chave)
     audience: state.audience,
     exemplo: exemploAntes ? exemploAntes.alvo : null, // 🧪 v0.99
@@ -15644,6 +15660,13 @@ function tratarMensagem(ws, raw) {
       broadcastClima();
       break;
     }
+    // ---------- 🎅 v0.193.2: «Onde está o Papai Noel» para o público ----------
+    case 'viagemToggle': {
+      const antes = state.viagem.visible;
+      mostrarViagem(typeof msg.visible === 'boolean' ? msg.visible : !antes);
+      if (state.viagem.visible && !antes) scheduleWidgetHide('viagem', '', () => mostrarViagem(false));
+      break;
+    }
     case 'climaProxima': {
       // pula para a próxima cidade (ou volta: passo -1); o rodízio recomeça a contar daqui
       const n = climaServico.listaEfetiva().length; // 🗺️ v0.169: cidades soltas, o Brasil ou um estado
@@ -15937,6 +15960,7 @@ function tratarMensagem(ws, raw) {
       state.relogio.timer.visible = false;
       // 🌤️ v0.167 (e o 🗂️ cartão completo, v0.169)
       if (state.clima.visible || state.clima.completo.visible) { state.clima.visible = false; state.clima.completo.visible = false; climaServico.acompanharCompleto(null); sincronizarClima(); broadcastClima(); }
+      if (state.viagem.visible) mostrarViagem(false); // 🎅 v0.193.2
       if (state.trilhaTela) setTrilhaTela(null); // 🖼️🎞️ v0.86
       // 🎞️ v0.129: a mídia direta sai da tela (o item fica carregado no painel)
       if (state.midiaDireta.visible) { state.midiaDireta.visible = false; state.midiaDireta.player = midiaDiretaPlayerInicial(state.midiaDireta.player); broadcastMidiaDireta(); }
@@ -16193,6 +16217,10 @@ const CONTROLE_ACOES = [
   { id: 'relogio/esconder', grupo: 'relogio', nome: 'Relógio: esconder', desc: 'Tira o relógio da tela', msg: () => ({ type: 'relogioToggle', alvo: 'relogio', visible: false }) },
   { id: 'relogio/alternar', grupo: 'relogio', nome: 'Relógio: mostrar/esconder', desc: 'Alterna o relógio na tela', msg: () => ({ type: 'relogioToggle', alvo: 'relogio' }) },
   // 🌤️ v0.167: Clima
+  // 🎅 v0.193.2: a viagem do Papai Noel, para o público
+  { id: 'viagem/mostrar', grupo: 'widgets', nome: 'Onde está o Papai Noel: mostrar', desc: 'Põe a viagem do Papai Noel na tela', msg: () => ({ type: 'viagemToggle', visible: true }) },
+  { id: 'viagem/esconder', grupo: 'widgets', nome: 'Onde está o Papai Noel: esconder', desc: 'Tira a viagem do Papai Noel da tela', msg: () => ({ type: 'viagemToggle', visible: false }) },
+  { id: 'viagem/alternar', grupo: 'widgets', nome: 'Onde está o Papai Noel: mostrar/esconder', desc: 'Alterna a viagem do Papai Noel na tela', msg: () => ({ type: 'viagemToggle' }) },
   { id: 'clima/mostrar', grupo: 'clima', nome: 'Clima: mostrar', desc: 'Põe o clima na tela', msg: () => ({ type: 'climaToggle', visible: true }) },
   { id: 'clima/esconder', grupo: 'clima', nome: 'Clima: esconder', desc: 'Tira o clima da tela', msg: () => ({ type: 'climaToggle', visible: false }) },
   { id: 'clima/alternar', grupo: 'clima', nome: 'Clima: mostrar/esconder', desc: 'Alterna o clima na tela', msg: () => ({ type: 'climaToggle' }) },
@@ -16394,6 +16422,7 @@ function controleEstado() {
       // 🗺️ v0.169: a lista (cidades soltas / Brasil / estado), a cidade do mostrador e o cartão completo
       return { visivel: c.visible, lista: c.lista, cidades: c.cidades.map(resumo), painel: resumo(c.painel), completo: { visivel: c.completo.visible, cidade: c.completo.cidade ? { nome: c.completo.cidade.nome, uf: c.completo.cidade.uf } : null } };
     })(), // 🌤️ v0.167
+    viagem: !!state.viagem.visible, // 🎅 v0.193.2
     winstreaks: state.winstreaks.map((w) => ({ id: w.id, nome: w.label, vitorias: w.wins, recorde: w.record, visivel: !!w.visible })),
     qrs: state.qrs.map((q) => ({ id: q.id, nome: q.name, visivel: !!q.visible })),
     fila: feedQueue.length + feedReleasing.length,

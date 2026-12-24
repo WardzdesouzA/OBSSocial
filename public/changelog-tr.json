@@ -1,4 +1,13 @@
 {
+  "0.193.2": {
+    "titulo": "🎅 «Noel Baba nerede» artık izleyicinin ekranında da",
+    "itens": [
+      "🎅 Noel Baba’nın yolculuğu artık yayına çıkabiliyor: harita, son ve sıradaki durak, ondan sonraki şehirler, ülkenizin sıradaki şehirleri, dağıtılan hediyeler ve yolculuğun biteceği saat. Noel temasında panelin üstündeki 🎅 simgesine, sonra «Ekranda göster» düğmesine tıklayın; aynı düğme kaldırır.",
+      "🧩 Diğerleri gibi bir widget: 🎨 Temalar → 🧩 Ekran widget’larını özelleştir bölümünde «🎅 Noel Baba nerede» seçeneğini seçip boyutu, yeri, renkleri, animasyonları ve ekran süresini değiştirin, her bilgiyi açıp kapatın. 🖱️ Ekranı düzenle bölümünde, dikey ekranda ve 🕹️ Harici Kontrol’de de var.",
+      "🌍 Sıradaki şehirlerin ülkesini (başlangıçta saat diliminizinki) ve kaç tanesinin görüneceğini siz seçersiniz. Saatler 🕐 Saat bölümünde seçilen saat dilimine göredir; hangisi olduğu kartta yazar. Rota tahminidir: her şehre oranın gece yarısına yakın uğrar.",
+      "🧹 🧩 Ekran widget’larını özelleştir bölümünde 🕐 Saat, kendisinde işe yaramayan iki alanı artık göstermiyor. Paneldeki 🌤️ Hava durumu düğmesi de dili geri kalanla birlikte değiştiriyor. En kısa boylu karakterler de artık bir overlayin arkasında durup kalmıyor."
+    ]
+  },
   "0.193.1": {
     "titulo": "🎃🎄 İstediğiniz sayıda ve boyda karakter, bir de bayram temalarına müzik",
     "itens": [

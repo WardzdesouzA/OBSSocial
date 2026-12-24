@@ -473,12 +473,14 @@ const alturaDe = (d) => Math.min(cheia, tam * (d.alt || 1));
 // a passada: por menor (ou maior) que alguém fique, atravessa a tela num tempo razoável
 const ritmo = () => Math.max(W() / 28, Math.min(tam, Math.max(160, W() / 6)));
 const T = (s, x, y) => `translate3d(${(x - s.w / 2).toFixed(1)}px,${(y - s.h).toFixed(1)}px,0)`;
-const chaoY = () => H() - 3 - rnd() * Math.min(26, H() * 0.03);
+const fundoY = () => Math.min(26, H() * 0.03); // o chão tem fundo: cada um pisa numa altura
+const chaoY = () => H() - 3 - rnd() * fundoY();
+const noAr = (s) => s.y < H() - Math.max(34, tam * 0.6);
 // Na live eles ficam atrás dos overlays: parado ali, ninguém veria quem é desta altura. Os trechos do chão em que a cabeça dele fica tampada
 function tampados(h, folga) {
   const y = H() - 3, r = [];
   if (!naLive()) return r;
-  const l = overlays().filter(({ q }) => q.top < y - h * 0.72 && q.bottom > y - h * 0.9).map(({ q }) => [q.left - folga, q.right + folga]).filter((t) => t[1] > t[0]);
+  const l = overlays().filter(({ q }) => q.top < y - h * 0.72 && q.bottom > y - fundoY() - h * 0.9).map(({ q }) => [q.left - folga, q.right + folga]).filter((t) => t[1] > t[0]);
   for (const t of l.sort((a, b) => a[0] - b[0])) {
     const u = r[r.length - 1];
     if (u && t[0] <= u[1]) u[1] = Math.max(u[1], t[1]);
@@ -502,7 +504,7 @@ function aVista(x, h = tam, meia = 0) {
 }
 // quem está no chão, atrás de um overlay: para onde ir para aparecer (null = está à vista, ou não há onde aparecer)
 function paraAVista(c) {
-  const s = c.s, x = s.pol || s.y < H() - tam * 0.6 ? s.x : aVista(s.x, s.h);
+  const s = c.s, x = s.pol || noAr(s) ? s.x : aVista(s.x, s.h);
   return Math.abs(x - s.x) < 5 ? null : x;
 }
 // as beiradas onde cabe alguém em pé (alto) ou só espiando (fresta)
@@ -667,7 +669,7 @@ class Ator {
     if (this.passeando && !s.pol) x = aVista(x, s.h); // (nem para atrás de um overlay)
     x = Math.max(b, Math.min(W() - b, x));
     // por trás de um overlay ninguém o vê: passa correndo (menos quando é lá mesmo que ele vai ficar)
-    const l = s.y < H() - tam * 0.6 ? [] : tampados(s.h, -tam * 0.2), vai = Math.sign(x - s.x);
+    const l = noAr(s) ? [] : tampados(s.h, -tam * 0.2), vai = Math.sign(x - s.x);
     for (const t of vai < 0 ? l.reverse() : l) {
       const de = vai > 0 ? t[0] : t[1], ate = vai > 0 ? Math.min(x, t[1]) : Math.max(x, t[0]);
       if ((ate - s.x) * vai <= 0 || (x - de) * vai <= 0 || (x > t[0] && x < t[1])) continue; // já passou dele, nem chega lá, ou para nele

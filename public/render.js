@@ -1245,6 +1245,7 @@ const OBS_TAMANHOS_ITEM = {
   aviso: { w: 34, h: 10 },
   relogio: { w: 14, h: 9 },
   clima: { w: 19, h: 11 }, // 🌤️ v0.167
+  viagem: { w: 29.2, h: 53 }, // 🎅 v0.193.2
 };
 
 // ===========================================================================
@@ -3516,7 +3517,7 @@ function pacoteOverlaysDoTema(tema, d) {
     chat: { bgColor: painel || dc.bgColor, textColor: texto || dc.textColor, borderRadius: cantos ?? dc.borderRadius, fontFamily: fonte || dc.fontFamily },
     widgets: {},
   };
-  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima']) {
+  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima', 'viagem']) {
     const dk = dw[kind] || {};
     pacote.widgets[kind] = { bgColor: painel || dk.bgColor, textColor: texto || dk.textColor, accentColor: destaque || dk.accentColor, borderRadius: cantos ?? dk.borderRadius };
   }
@@ -3661,7 +3662,8 @@ function carregarMusica() {
     document.head.appendChild(s);
   }));
 }
-// 🎅 a viagem do Papai Noel (rota, falas e o cartão com o mapa): o arquivo só é pedido de 1 a 26 de dezembro, com o Natal no ar
+// 🎅 a viagem do Papai Noel (rota, falas e o cartão com o mapa): o arquivo só é pedido de 1 a 26 de dezembro, com o Natal no ar,
+// ou com ela na tela de quem assiste (v0.193.2)
 const ehTempoDoNoel = () => { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 26; };
 let viagemVindo = null;
 function carregarViagem() {
