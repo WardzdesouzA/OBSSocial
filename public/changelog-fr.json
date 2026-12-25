@@ -1,4 +1,14 @@
 {
+  "0.194.0": {
+    "titulo": "📜 Registre des tirages : qui a participé et qui a gagné, manche par manche",
+    "itens": [
+      "📜 Chaque manche du 🎁 Tirage est maintenant enregistrée avec le jour du live : qui a participé, les jetons de chacun, les numéros tirés, les règles en vigueur et le podium. Cliquez sur le 🎁 puis sur « Voir les tirages d’aujourd’hui » ou, pour un autre jour, ouvrez le 📅 et l’onglet 🎁 Tirages.",
+      "🔎 Vous pouvez vérifier n’importe quelle manche : cherchez un nom, téléchargez la liste en tableur ou en texte et refaites le calcul. Le programme prévient si quelqu’un a touché au registre. Et chaque manche a un code : montré en live tout de suite, il prouve que rien n’a changé ensuite.",
+      "🗄️ Le registre est séparé des commentaires, ne se supprime jamais tout seul et a une copie automatique dans le dossier des sauvegardes. Dans 🗄️ Journaux et données, vous pouvez sauvegarder, restaurer ou supprimer seulement les tirages. Le numéro de téléphone de ceux qui écrivent par WhatsApp n’y entre jamais. Pour ne garder que le podium, dans le journal des commentaires, désactivez « 📜 Garder le registre de chaque manche » dans le 🎁.",
+      "🔧 « Réinitialiser les participants » vaut maintenant aussi après un redémarrage du programme, tout comme une liste restaurée depuis une sauvegarde. Avant, ceux qui avaient déjà commenté ce jour-là revenaient dans la liste.",
+      "☎️ Ceux qui écrivent leur propre numéro de téléphone dans leur nom WhatsApp ou Telegram n’apparaissent plus avec lui en live : seul le numéro disparaît, le nom reste. C’est pareil pour le CPF (numéro fiscal) que certaines banques envoient avec le nom dans le Pix, pour ceux qui sont mentionnés dans le commentaire de quelqu’un d’autre, pour la réponse du gagnant et pour ceux qui regardent seulement par le réseau. Dans votre panneau, le nom de la personne qui commente reste entier."
+    ]
+  },
   "0.193.2": {
     "titulo": "🎅 « Où est le Père Noël ? » aussi sur l’écran du public",
     "itens": [

@@ -10,6 +10,8 @@
 // sempre. O que viaja é só a marca de estilo.
 'use strict';
 
+const { semNumero } = require('../public/nome-publico');
+
 // Os marcadores do WhatsApp e o estilo de cada um. A ordem importa: o
 // ``` de três crases é procurado antes da crase solta.
 const MARCADORES = [
@@ -161,4 +163,11 @@ function temFormatacao(texto) {
   return runsDoTexto(texto).some((r) => r.b || r.i || r.s || r.u || r.mono);
 }
 
-module.exports = { runsDoTexto, runsDeEntidades, paraHtmlTelegram, temFormatacao };
+// ☎️ v0.194: o nome de um contato compartilhado, para os três conectores. Quem não salvou o
+// contato manda o próprio telefone no lugar do nome: daqui ele não passa
+function nomeDeContato(nome) {
+  const limpo = semNumero(String(nome || '').trim());
+  return limpo === '📱' ? '' : limpo;
+}
+
+module.exports = { nomeDeContato, runsDoTexto, runsDeEntidades, paraHtmlTelegram, temFormatacao };

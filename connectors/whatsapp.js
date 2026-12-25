@@ -252,8 +252,8 @@ class WhatsAppConnector {
       return `📊 Enquete: ${pergunta}${opcoes.length ? ` — ${opcoes.join(' · ')}` : ''}`;
     }
     if (tipo === 'contact' || tipo === 'contact_list' || tipo === 'contacts') {
-      const nomes = lista(corpo.contacts || corpo.list);
-      const nome = String(corpo.name || corpo.display_name || '').trim();
+      const nomes = lista(corpo.contacts || corpo.list).map((n) => formato.nomeDeContato(n) || 'sem nome');
+      const nome = formato.nomeDeContato(corpo.name || corpo.display_name);
       if (nomes.length) return `👤 Contatos: ${nomes.slice(0, 5).join(', ')}${nomes.length > 5 ? ` e mais ${nomes.length - 5}` : ''}`;
       return `👤 Contato: ${nome || 'sem nome'}`;
     }

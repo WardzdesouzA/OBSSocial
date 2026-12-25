@@ -221,6 +221,7 @@
 <div id="box"></div>
 
 <script src="/i18n.js"></script>
+<script src="/nome-publico.js"></script>
 <script src="/render.js"></script>
 <script>
 'use strict';
@@ -348,7 +349,8 @@ function addMessage(message, animate, restanteMs) {
   // ☎️ v0.177: no WhatsApp o identificador É o telefone — ele não vai para a
   // tela pública nem escondido num atributo (a moderação casa pelo comentário
   // guardado em memória, item.__msg, e pelo id)
-  const semRastro = message.platform === 'whatsapp' || (typeof pareceTelefone === 'function' && (pareceTelefone(message.author) || pareceTelefone(message.authorLogin)));
+  // (nem o nome que tem um telefone no meio, v0.194)
+  const semRastro = message.platform === 'whatsapp' || pareceTelefone(message.authorLogin) || autorParaTela(message) !== message.author;
   item.dataset.autor = semRastro ? '' : String(message.authorLogin || message.author || '').toLowerCase();
   item.dataset.autorNome = semRastro ? '' : String(message.author || '').toLowerCase();
   item.dataset.id = String(message.id || '');
