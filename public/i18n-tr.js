@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.tr = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "Burada eksik olan turlar seçilen yedekten geri gelir. Bir günün kaydı farklıysa yedekteki geçerli olur, şimdiki ise veri klasöründe saklanır:",
     "Cópia automática (todas as rodadas)": "Otomatik kopya (tüm turlar)",
     "A cópia automática falhou:": "Otomatik kopya başarısız oldu:",
+    "a pasta dos backups não respondeu.": "yedek klasörü yanıt vermedi.",
     "cópia automática na pasta": "klasörde otomatik kopya",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "Her turun podyumu, kimlerin katıldığı, indirilecek dosyalar ve kaydın kontrolü",
     "📜 Ver o registro desta rodada": "📜 Bu turun kaydını gör",

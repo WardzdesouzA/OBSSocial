@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.ko = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "여기에 없는 회차는 선택한 백업에서 돌아옵니다. 어떤 날의 기록이 다르면 백업의 것이 쓰이고, 지금 기록은 데이터 폴더에 보관됩니다:",
     "Cópia automática (todas as rodadas)": "자동 사본(모든 회차)",
     "A cópia automática falhou:": "자동 사본을 만들지 못했습니다:",
+    "a pasta dos backups não respondeu.": "백업 폴더가 응답하지 않았습니다.",
     "cópia automática na pasta": "폴더에 자동 사본",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "회차별 시상대, 참가자, 내려받을 파일, 기록 확인",
     "📜 Ver o registro desta rodada": "📜 이 회차의 기록 보기",

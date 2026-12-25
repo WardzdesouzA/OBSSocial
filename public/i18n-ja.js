@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.ja = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "ここにない回は選んだバックアップから戻ります。ある日の記録が違う場合はバックアップのほうが使われ、今の記録はデータフォルダーに残ります：",
     "Cópia automática (todas as rodadas)": "自動コピー（すべての回）",
     "A cópia automática falhou:": "自動コピーに失敗しました：",
+    "a pasta dos backups não respondeu.": "バックアップ先フォルダーが応答しませんでした。",
     "cópia automática na pasta": "フォルダーに自動コピー",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "各回の表彰台、参加した人、ダウンロードできるファイル、記録の確認",
     "📜 Ver o registro desta rodada": "📜 この回の記録を見る",

@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.zh = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "这里缺少的轮次会从所选备份恢复。如果某一天的记录不同，就用备份里的，现在的会保存在数据文件夹里：",
     "Cópia automática (todas as rodadas)": "自动副本（所有轮次）",
     "A cópia automática falhou:": "自动副本失败：",
+    "a pasta dos backups não respondeu.": "备份文件夹没有响应。",
     "cópia automática na pasta": "文件夹里有自动副本",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "每一轮的领奖台、参与者、可下载的文件以及记录核对",
     "📜 Ver o registro desta rodada": "📜 查看本轮记录",

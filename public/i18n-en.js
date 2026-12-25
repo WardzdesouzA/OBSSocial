@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.en = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "The rounds missing here come back from the chosen backup. If a day’s record is different, the backup’s takes its place and the current one is kept in the data folder:",
     "Cópia automática (todas as rodadas)": "Automatic copy (every round)",
     "A cópia automática falhou:": "The automatic copy failed:",
+    "a pasta dos backups não respondeu.": "the backup folder didn’t respond.",
     "cópia automática na pasta": "automatic copy in the folder",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "The podium of each round, who took part, the files to download and the check of the records",
     "📜 Ver o registro desta rodada": "📜 See this round’s record",

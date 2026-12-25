@@ -13607,7 +13607,7 @@ function fillBackup(resumo) {
     const info = document.getElementById('bk-info-' + item);
     if (info) {
       if (est.erro) { info.textContent = '⚠️ ' + est.erro; info.classList.add('erro'); }
-      else if (est.copiaErro) { info.textContent = '⚠️ ' + OBS_I18N.t('A cópia automática falhou:') + ' ' + est.copiaErro; info.classList.add('erro'); } // 📜 v0.194
+      else if (est.copiaErro) { info.textContent = '⚠️ ' + OBS_I18N.t('A cópia automática falhou:') + ' ' + (est.copiaErro === 'nao-respondeu' ? OBS_I18N.t('a pasta dos backups não respondeu.') : est.copiaErro); info.classList.add('erro'); } // 📜 v0.194
       else if (est.marca) { info.textContent = 'último: ' + bkMarcaLegivel(est.marca); info.classList.remove('erro'); }
       else { info.textContent = (est.marcas || []).length ? (est.marcas.length + ' na pasta') : est.copia ? 'cópia automática na pasta' : 'nenhum ainda'; info.classList.remove('erro'); }
     }

@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.fr = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "Les manches qui manquent ici reviennent de la sauvegarde choisie. Si le registre d’un jour est différent, celui de la sauvegarde prend sa place, et l’actuel reste gardé dans le dossier de données :",
     "Cópia automática (todas as rodadas)": "Copie automatique (toutes les manches)",
     "A cópia automática falhou:": "La copie automatique a échoué :",
+    "a pasta dos backups não respondeu.": "le dossier des sauvegardes n’a pas répondu.",
     "cópia automática na pasta": "copie automatique dans le dossier",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "Le podium de chaque manche, qui a participé, les fichiers à télécharger et la vérification du registre",
     "📜 Ver o registro desta rodada": "📜 Voir le registre de cette manche",

@@ -16,6 +16,7 @@ const http = require('http');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
 // texto na entrada, e os marcadores do painel virando HTML na saída
 const formato = require('./formato.js');
+const { semNumero } = require('../public/nome-publico');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // o teto de download da própria Bot API
 const LIMITE_TEXTO_MSG = 4000;           // sendMessage aceita 4096; folga para a assinatura
@@ -56,9 +57,23 @@ function requisicao(urlTexto, { method = 'GET', body = null, timeoutMs = 35000, 
 // formatados (negrito, itálico, sublinhado, tachado, código). Sem ela, tudo
 // chegava sem formatação nenhuma ao painel.
 function runsDaMensagem(m) {
-  const texto = String(m.text || m.caption || '');
-  const entidades = m.entities || m.caption_entities;
+  const { texto, entidades } = semNumeroNasMencoes(String(m.text || m.caption || ''), m.entities || m.caption_entities);
   return formato.runsDeEntidades(texto, entidades);
+}
+// ☎️ v0.194: a menção a quem não tem @usuário leva o nome da pessoa dentro do texto. O número
+// escrito no meio dele sai daqui, como sai do nome dela
+function semNumeroNasMencoes(texto, entidades) {
+  if (!Array.isArray(entidades)) return { texto, entidades };
+  const fimDe = (e) => Number(e.offset) + Number(e.length);
+  const mencoes = entidades.filter((e) => e && e.type === 'text_mention' && Number(e.offset) >= 0 && Number(e.length) > 0 && fimDe(e) <= texto.length);
+  // (da última para a primeira: o que muda de tamanho não desloca as que faltam)
+  for (const { de, ate } of mencoes.map((e) => ({ de: Number(e.offset), ate: fimDe(e) })).sort((a, b) => b.de - a.de)) {
+    const nome = texto.slice(de, ate), fica = semNumero(nome), muda = fica.length - nome.length;
+    if (fica === nome) continue;
+    texto = texto.slice(0, de) + fica + texto.slice(ate);
+    entidades = entidades.map((e) => (!e || fimDe(e) <= de ? e : Number(e.offset) >= ate ? { ...e, offset: Number(e.offset) + muda } : { ...e, length: Number(e.length) + muda }));
+  }
+  return { texto, entidades };
 }
 
 function runsDoTexto(texto) {

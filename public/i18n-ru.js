@@ -2124,6 +2124,7 @@ window.OBS_I18N_DICTS.ru = {
     "As rodadas que faltam aqui voltam do backup escolhido. Se o registro de um dia for diferente, vale o do backup, e o de agora fica guardado na pasta de dados:": "Раунды, которых здесь нет, вернутся из выбранного бэкапа. Если запись какого-то дня отличается, останется та, что в бэкапе, а нынешняя сохранится в папке данных:",
     "Cópia automática (todas as rodadas)": "Автоматическая копия (все раунды)",
     "A cópia automática falhou:": "Автоматическая копия не удалась:",
+    "a pasta dos backups não respondeu.": "папка бэкапов не ответила.",
     "cópia automática na pasta": "автоматическая копия в папке",
     "O pódio de cada rodada, quem participou, os arquivos para baixar e a conferência do registro": "Пьедестал каждого раунда, кто участвовал, файлы для скачивания и проверка записей",
     "📜 Ver o registro desta rodada": "📜 Посмотреть запись этого раунда",

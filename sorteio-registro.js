@@ -108,8 +108,9 @@ async function criarPasta(destino) {
 
 // ---------- o registro ----------
 // pasta: data/sorteios · backup(): a pasta dos backups deste item (ou uma promessa dela)
+// qualPasta(): a pasta que a pessoa escolheu, sem ir ao disco (para saber que ela trocou)
 // avisar(oque, erro): 'gravar' ou 'copia', uma vez de cada; erro null = voltou a dar certo
-function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.now, tentarDeNovoMs = 60000, esperaMs = 3000 }) {
+function criarRegistroSorteios({ pasta, backup, qualPasta = () => '', avisar = () => {}, agora = Date.now, tentarDeNovoMs = 60000, esperaMs = 3000, prazoMs = 30000 }) {
   const pontas = new Map(); // dia → { hash, n, codigos, bytes, cortada }: onde a próxima linha se prende
   const falhou = new Set();
   const arquivo = (dia) => path.join(pasta, nomeDoArquivo(dia));
@@ -157,59 +158,119 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
   }
 
   // ---------- a cópia automática ----------
-  // Anda atrás do registro. Tudo o que mexe na pasta dos backups passa por esta fila, uma coisa
-  // de cada vez e fora da linha principal: um disco lento não segura a live, e um que parou de
-  // responder prende uma leitura, não o programa.
-  let fila = Promise.resolve();
-  const naFila = (faz) => { const feito = fila.then(faz); fila = feito.catch(() => {}); return feito; };
+  // Anda atrás do registro. Tudo o que mexe na pasta dos backups passa por uma fila, uma coisa de
+  // cada vez e fora da linha principal: um disco lento não segura a live. Se a pasta para de
+  // responder, sai o aviso; e quando a pessoa escolhe outra, começa outra fila. A de antes fica
+  // para trás, uma só: cada leitura presa ocupa um dos quatro lugares do Node para falar com o disco.
+  const novaFila = () => ({ fim: Promise.resolve(), parou: null, completa: null, presa: false });
+  let fila = novaFila(), deixada = false;
+  let relogio = null; // a próxima vez que os dias que faltam vão para a cópia
+  function filaDeAgora() {
+    if (fila.parou !== null && fila.parou !== qualPasta() && !deixada) {
+      deixada = true;
+      fila.fim.then(() => { deixada = false; });
+      fila = novaFila();
+    }
+    return fila;
+  }
+  // andou(): mais um arquivo foi, e o prazo recomeça
+  function naFila(faz, esta = filaDeAgora()) {
+    const feito = esta.fim.then(async () => {
+      if (esta !== fila) throw new Error('a pasta dos backups é outra');
+      const qual = qualPasta();
+      let prazo = null;
+      const andou = () => { clearTimeout(prazo); prazo = setTimeout(naoRespondeu, prazoMs, esta, qual); if (prazo.unref) prazo.unref(); };
+      andou();
+      try { return await faz(andou, esta); } finally { clearTimeout(prazo); esta.parou = null; }
+    });
+    esta.fim = feito.then(() => {}, () => {});
+    return { esta, feito };
+  }
+  function naoRespondeu(esta, qual) {
+    if (esta !== fila) return;
+    esta.parou = qual;
+    deuErrado('copia', Object.assign(new Error('a pasta dos backups não respondeu'), { code: 'nao-respondeu' }));
+    if (!relogio) completarDaqui(tentarDeNovoMs);
+  }
   const pastaDaCopia = async () => path.join(await backup(), PASTA_DA_COPIA);
   const lerSeHouver = async (p) => { try { return await fs.promises.readFile(p); } catch (err) { if (err.code === 'ENOENT') return null; throw err; } };
   const comecaCom = (inteiro, comeco) => comeco.length <= inteiro.length && inteiro.subarray(0, comeco.length).equals(comeco);
-  let completa = null; // a pasta que já tem todos os dias
-  let relogio = null;  // a próxima vez que os dias que faltam vão para a cópia
+  // a hora da última linha inteira (0 = nenhuma dá para ler)
+  function ultimaHora(bytes) {
+    const linhas = bytes.toString('utf8').split('\n');
+    for (let i = linhas.length - 1; i >= 0; i--) {
+      const l = linhas[i] ? abrirLinha(linhas[i]) : null;
+      if (l && l.inteira) return Number(l.dados.em) || 0;
+    }
+    return 0;
+  }
+  // O mesmo tamanho e o mesmo fim: a última linha leva o resumo de todas as de cima
+  async function fimDe(p) {
+    const f = await fs.promises.open(p, 'r');
+    try {
+      const { size } = await f.stat(), fim = Buffer.alloc(Math.min(size, 256));
+      if (size) await f.read(fim, 0, fim.length, size - fim.length);
+      return { size, fim };
+    } finally { await f.close(); }
+  }
+  async function terminamIgual(a, b) {
+    try { const x = await fimDe(a), y = await fimDe(b); return x.size === y.size && x.fim.equals(y.fim); } catch { return false; }
+  }
 
-  // Se a cópia conta outra história (o registro foi apagado, trocado ou mexido), ela não é
-  // jogada fora: muda de nome e começa outra. Sem «trocar», fica como está, e a conferência mostra.
-  async function copiar(dia, dir, trocar) {
+  // A cópia conta outra história? Se o registro seguiu em frente (foi apagado e recomeçou, por
+  // exemplo), ela muda de nome, sem se perder, e começa outra. Se não há rodada mais nova do que
+  // as dela, alguém pode ter mexido no registro: fica como está, e a conferência mostra.
+  async function copiar(dia, dir, temRodadaNova) {
     const novo = await lerSeHouver(arquivo(dia)), alvo = path.join(dir, nomeDoArquivo(dia));
     if (!novo) return; // (o registro foi apagado enquanto esperava a vez)
     let velho = await lerSeHouver(alvo);
     if (velho && !comecaCom(novo, velho)) {
-      if (!trocar) return;
+      if (!temRodadaNova && ultimaHora(novo) <= ultimaHora(velho)) return;
       await fs.promises.rename(alvo, path.join(dir, nomeLivre(await fs.promises.readdir(dir), `sorteio-${dia}.outra-${marcaDe(agora())}`)));
       velho = null;
     }
     if (!velho) await fs.promises.writeFile(alvo, novo, { mode: 0o600 });
     else if (velho.length < novo.length) await fs.promises.appendFile(alvo, novo.subarray(velho.length));
   }
-  async function copiarOsQueFaltam(dir) {
+  async function copiarOsQueFaltam(dir, andou, esta) {
     let erro = null;
     for (const dia of dias()) {
+      andou();
       try {
-        const st = await fs.promises.stat(path.join(dir, nomeDoArquivo(dia))).catch(() => null);
-        if (!st || st.size !== tamanho(arquivo(dia))) await copiar(dia, dir, false);
+        if (!await terminamIgual(arquivo(dia), path.join(dir, nomeDoArquivo(dia)))) await copiar(dia, dir, false);
       } catch (err) { erro = erro || err; }
     }
     if (erro) throw erro;
-    completa = dir;
+    esta.completa = dir;
   }
   // (o aviso de falha só sai quando não falta mais nenhum dia)
-  const copiou = (feito) => feito.then(() => deuCerto('copia'), (err) => { completa = null; deuErrado('copia', err); if (!relogio) completarDaqui(tentarDeNovoMs); });
-  const copiarDia = (dia) => copiou(naFila(async () => {
+  const copiou = ({ esta, feito }) => feito.then(() => { if (esta === fila) deuCerto('copia'); }, (err) => {
+    if (esta !== fila) return; // (ficou para trás: quem cuida é a fila nova)
+    esta.completa = null;
+    deuErrado('copia', err);
+    if (!relogio) completarDaqui(tentarDeNovoMs);
+  });
+  const copiarDia = (dia) => copiou(naFila(async (andou, esta) => {
     const dir = await pastaDaCopia();
     await criarPasta(dir);
     await copiar(dia, dir, true);
-    if (completa !== dir) await copiarOsQueFaltam(dir); // (a primeira cópia nesta pasta leva os outros dias junto)
+    // A primeira cópia nesta pasta, ou a pasta foi esvaziada: os outros dias vão junto
+    const la = new Set(await fs.promises.readdir(dir));
+    if (esta.completa !== dir || dias().some((d) => !la.has(nomeDoArquivo(d)))) await copiarOsQueFaltam(dir, andou, esta);
   }));
-  const completar = () => copiou(naFila(async () => {
+  const completar = () => copiou(naFila(async (andou, esta) => {
     if (!dias().length) return;
     const dir = await pastaDaCopia();
     await criarPasta(dir);
-    await copiarOsQueFaltam(dir);
+    await copiarOsQueFaltam(dir, andou, esta);
   }));
   function completarDaqui(ms) {
     clearTimeout(relogio);
-    relogio = setTimeout(() => { relogio = null; completar(); }, ms);
+    relogio = setTimeout(() => {
+      relogio = null;
+      if (filaDeAgora().parou === null) completar();
+      else completarDaqui(tentarDeNovoMs); // (a mesma pasta, ainda presa: o que espera por ela vai quando ela voltar)
+    }, ms);
     if (relogio.unref) relogio.unref();
   }
 
@@ -224,17 +285,16 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
     };
   }
   // Entra na fila atrás das cópias que estão a caminho, mas não espera para sempre: 'nao-leu'
-  let presa = false; // (uma conferência que não voltou: não põe outra atrás dela)
   async function conferirCopia(dia) {
-    const NAO_LEU = { copia: 'nao-leu', naCopia: 0 };
-    if (presa) return NAO_LEU;
+    const NAO_LEU = { copia: 'nao-leu', naCopia: 0 }, esta = filaDeAgora();
+    if (esta.presa) return NAO_LEU; // (uma conferência que não voltou: não põe outra atrás dela)
     let prazo;
-    const feita = naFila(() => comparar(dia)).catch(() => NAO_LEU);
+    const feita = naFila(() => comparar(dia), esta).feito.catch(() => NAO_LEU);
     const r = await Promise.race([feita, new Promise((ok) => { prazo = setTimeout(ok, esperaMs, null); })]);
     clearTimeout(prazo);
     if (r) return r;
-    presa = true;
-    feita.then(() => { presa = false; });
+    esta.presa = true;
+    feita.then(() => { esta.presa = false; });
     return NAO_LEU;
   }
 
@@ -347,7 +407,7 @@ function criarRegistroSorteios({ pasta, backup, avisar = () => {}, agora = Date.
   // (na pasta dos backups deste item, que quem chama já conferiu)
   const temCopia = (pastaDoBackup) => doDia(path.join(pastaDoBackup, PASTA_DA_COPIA)).length > 0;
 
-  return { rodada, depois, lerDia, lerLista, dias, guardado, assinatura, copiarPara, restaurar, apagar, temCopia, completar, completarDaqui, esperar: () => fila.then(() => {}) };
+  return { rodada, depois, lerDia, lerLista, dias, guardado, assinatura, copiarPara, restaurar, apagar, temCopia, completar, completarDaqui, esperar: () => fila.fim };
 }
 
 module.exports = { criarRegistroSorteios, sortear, contaConfere, PASTA_DA_COPIA };

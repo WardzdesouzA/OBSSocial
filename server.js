@@ -6217,9 +6217,13 @@ const LIMITE_TEXTO_WA = 60000;
 // números («@<número>2024») não pode deixar o número passar
 const MENCAO_WA = /@(\d{5,})/g;
 // Nome que pode entrar no lugar da menção: curto e sem cara de telefone nem de
-// outra menção (as barreiras de quem só assiste e das telas tapariam de novo)
+// outra menção (as barreiras de quem só assiste e das telas tapariam de novo). O número que
+// a pessoa escreveu no meio do nome também não entra: aqui ele vira texto do comentário de
+// outra pessoa, que vai para a live
 function rotuloWa(nome) {
-  const t = String(nome || '').trim().slice(0, ROTULO_WA_MAX);
+  const cru = String(nome || '').trim();
+  const limpo = pareceTelefoneSrv(cru) ? '' : NOME_PUBLICO.semNumero(cru).trim();
+  const t = limpo === '📱' ? '' : limpo.slice(0, ROTULO_WA_MAX); // (o nome era só o número: fica o apelido)
   return t && !pareceTelefoneSrv(t) && !/^\d{8}/.test(t) ? t : '';
 }
 function lembrarNomeWa(message) {
@@ -6395,8 +6399,9 @@ function semTelefonesParaViewer(v, prof = 0) {
   if (v.readIds && typeof v.readIds === 'object' && !Array.isArray(v.readIds) && Object.keys(v.readIds).some((k) => idPixParaViewer(k) !== k)) {
     v = { ...v, readIds: Object.fromEntries(Object.entries(v.readIds).map(([k, x]) => [idPixParaViewer(k), x])) };
   }
-  // a correção de avatar chega com o «login» da pessoa — no WhatsApp é o número
-  if (v.type === 'avatarFix' && (v.platform === 'whatsapp' || pareceTelefoneSrv(semSufixoJid(v.login)))) return { ...v, login: '' };
+  // a correção de avatar chega com o «login» da pessoa — no WhatsApp é o número, e no Telegram,
+  // para quem não tem @, é o nome (que pode levar um número no meio)
+  if (v.type === 'avatarFix' && (v.platform === 'whatsapp' || pareceTelefoneSrv(semSufixoJid(v.login)) || NOME_PUBLICO.doNome(v.login, v.platform) !== v.login)) return { ...v, login: '' };
   if (v.type === 'apagadas' && v.platform === 'whatsapp' && v.troca && (canalWaSemTelefone(v.troca.de) !== v.troca.de || canalWaSemTelefone(v.troca.para) !== v.troca.para)) v = { ...v, troca: { ...v.troca, de: canalWaSemTelefone(v.troca.de), para: canalWaSemTelefone(v.troca.para) } };
   if (v.type === 'status' && v.platform === 'whatsapp' && v.status && canalWaSemTelefone(v.status.channel) !== v.status.channel) return { ...v, status: { ...v.status, channel: canalWaSemTelefone(v.status.channel) } };
   if (v.type === 'apagadas' && pareceTelefoneSrv(v.autor)) return { ...v, autor: null };
@@ -7630,7 +7635,7 @@ const BACKUP_ITENS = {
   marcas: { files: () => [READ_FILE, SAVED_FILE] },
   // Participantes vivem na memória (nascem do log do dia): o backup grava uma
   // fotografia própria, e a restauração devolve a lista inteira ao sorteio
-  participantes: { gerar: () => ({ 'participantes.json': JSON.stringify([...state.participants.entries()], null, 2) }) },
+  participantes: { gerar: () => ({ 'participantes.json': JSON.stringify(participantesParaGuardar(), null, 2) }) },
   // 🔑 v0.90.1: a CHAVE local viaja junto. Sem ela, restaurar este item
   // numa instalação nova traz os arquivos cifrados e nada mais — a senha do
   // OBS e os tokens voltariam vazios, sem avisar. A chave é o que abre o
@@ -7957,8 +7962,8 @@ function restaurarBackup(item, marcaBruta) {
       broadcastAvisos();
     } else if (item === 'participantes') {
       const em = Date.now();
-      const lista = trazerParticipantes(JSON.parse(fs.readFileSync(path.join(origem, 'participantes.json'), 'utf8')), em);
-      appendLog({ t: 'participantes', at: em, lista }); // 📜 v0.194 (senão, ao reabrir, voltava a lista de antes)
+      trazerParticipantes(JSON.parse(fs.readFileSync(path.join(origem, 'participantes.json'), 'utf8')), em);
+      appendLog({ t: 'participantes', at: em, lista: participantesParaGuardar() }); // 📜 v0.194 (senão, ao reabrir, voltava a lista de antes)
       broadcast({ type: 'participants', count: state.participants.size, porRede: participantesPorRede(), fichas: fichasTotais() });
       broadcast({ type: 'raffle', raffle: { ...state.raffle, participants: state.participants.size } });
     } else if (item === 'configuracoes') {
@@ -8206,6 +8211,7 @@ function restoreFromLog() {
     const PEDACO = 2 * 1024 * 1024;
     const fd = fs.openSync(logPath, 'r');
     const buffer = Buffer.alloc(PEDACO);
+    const decoder = new StringDecoder('utf8'); // (a emenda pode cair no meio de uma letra acentuada)
     let sobra = '';
     let posicao = 0;
     let total = 0;
@@ -8218,7 +8224,8 @@ function restoreFromLog() {
       else if (entry.t === 'zerou') {
         state.participants.clear();
         if (entry.pessoas > 0) listaMexida = { em: Number(entry.at) || 0, pessoas: Number(entry.pessoas), por: String(entry.por || '') };
-      } else if (entry.t === 'participantes') trazerParticipantes(entry.lista, Number(entry.at) || 0);
+      } else if (entry.t === 'participantes') trazerParticipantes(entry.lista, Number(entry.at) || 0, true);
+      else if (entry.t === 'sairam') for (const chave of Array.isArray(entry.chaves) ? entry.chaves : []) state.participants.delete(chave);
       else if (entry.t === 'raffle' && (entry.winners || []).length) listaMexida = null; // (essa rodada já contou)
     };
     const guardar = (message) => {
@@ -8251,7 +8258,7 @@ function restoreFromLog() {
         const lidos = fs.readSync(fd, buffer, 0, PEDACO, posicao);
         if (!lidos) break;
         posicao += lidos;
-        const texto = sobra + buffer.toString('utf8', 0, lidos);
+        const texto = sobra + decoder.write(buffer.subarray(0, lidos));
         const linhas = texto.split('\n');
         sobra = linhas.pop() || ''; // a última pode estar cortada no meio
         for (const linha of linhas) {
@@ -8688,11 +8695,7 @@ function trocarDeConta(platform, contaNova, contaAntiga) {
   }
   if (trocou) {
     // Os participantes do sorteio daquela rede eram da live anterior
-    let saiu = false;
-    for (const [chave, p] of state.participants) {
-      if (p.platform === platform) { state.participants.delete(chave); saiu = true; }
-    }
-    if (saiu) broadcastParticipantes();
+    tirarDoSorteio([...state.participants].filter(([, p]) => p.platform === platform).map(([chave]) => chave));
   }
   const ids = [...foram.keys()];
   if (ids.length) {
@@ -8832,8 +8835,9 @@ function avisarCopiaDosSorteios() {
 const registroSorteios = criarRegistroSorteios({
   pasta: path.join(DATA_DIR, 'sorteios'),
   backup: async () => path.join(await backupBaseSemTravar(), 'sorteios'),
+  qualPasta: pastaDosBackups,
   avisar: (oque, err) => {
-    if (oque === 'copia') { copiaSorteiosErro = err ? String(err.message || err).slice(0, 200) : null; avisarCopiaDosSorteios(); }
+    if (oque === 'copia') { copiaSorteiosErro = err ? (err.code === 'nao-respondeu' ? err.code : String(err.message || err).slice(0, 200)) : null; avisarCopiaDosSorteios(); }
     if (err) console.error(`  ⚠️ 📜 Registro dos sorteios: ${oque === 'copia' ? 'a cópia automática falhou' : 'não consegui gravar a rodada'}:`, err.message);
   },
 });
@@ -8886,11 +8890,21 @@ function zerarParticipantes(por, anotar = true) {
 // (estourava no próximo cálculo de fichas)
 const participantesValidos = (bruto) => (Array.isArray(bruto) ? bruto : []).filter((e) => Array.isArray(e) && typeof e[0] === 'string'
   && e[1] && typeof e[1] === 'object' && typeof e[1].platform === 'string' && typeof e[1].author === 'string');
-function trazerParticipantes(bruto, em) {
-  const lista = participantesValidos(bruto);
+// Quem veio de um 💬 comentário de teste vai marcado: o 🧹 sabe tirar, e o registro sabe dizer
+const participantesParaGuardar = () => [...state.participants].map(([chave, p]) => [chave, participantesDeTeste.has(chave) ? { ...p, teste: true } : p]);
+function trazerParticipantes(bruto, em, aoReabrir = false) {
+  // (ao reabrir o programa, os de teste não voltam, como os comentários deles)
+  const lista = participantesValidos(bruto).filter(([, p]) => !(aoReabrir && p.teste));
   state.participants = new Map(lista);
+  for (const [chave, p] of lista) if (p.teste) participantesDeTeste.add(chave);
   listaMexida = { em, pessoas: state.participants.size, por: 'painel', backup: true };
-  return lista;
+}
+// Quem sai sem «↺ Zerar» (a rede trocou de conta, ou o 🧹 dos testes) também vai para o log:
+// senão voltava ao reabrir, com a lista que veio de um backup
+function tirarDoSorteio(chaves) {
+  const sairam = chaves.filter((chave) => state.participants.delete(chave));
+  if (sairam.length) { appendLog({ t: 'sairam', at: Date.now(), chaves: sairam }); broadcastParticipantes(); }
+  return sairam.length;
 }
 // → { dia, n, codigo } · { falhou: true } se não deu para gravar · null com o registro desligado
 function registrarRodada(r, em, por) {
@@ -15659,7 +15673,6 @@ function tratarMensagem(ws, raw) {
         try { pedidosNucleo.limparTestes(); }
         catch (err) { console.error('  ⚠️ 🙋 Pedidos: não consegui tirar os pedidos de teste:', (err && err.message) || err); }
       }
-      let fichas = 0;
       // as desta sessão + as das amostras (cobre o que sobrou de antes, quando
       // o programa ainda não anotava quem era de mentira)
       const chaves = new Set(participantesDeTeste);
@@ -15674,11 +15687,8 @@ function tratarMensagem(ws, raw) {
       // e a do 🧪 Pix de exemplo, pelo id de autor que só ele tem (o pagador de
       // verdade que chegou sem nome continua no sorteio)
       chaves.add(chaveParticipante({ platform: 'pix', authorId: PIX_TESTE_AUTOR_ID, author: PIX_SEM_NOME }));
-      for (const chave of chaves) {
-        if (state.participants.delete(chave)) fichas++;
-      }
+      const fichas = tirarDoSorteio([...chaves]);
       participantesDeTeste.clear();
-      if (fichas) broadcastParticipantes();
       console.log(`  🧪 Comentários de teste apagados${fichas ? ` (e ${fichas} ficha(s) fora do sorteio)` : ''}.`);
       break;
     }
