@@ -16872,7 +16872,6 @@ currency.init(DATA_DIR);
 loadClimaChaves(); // 🌤️ v0.167
 sincronizarClima(); // 🌤️ v0.168.3: com cidade cadastrada, já busca no boot (o painel mostra o tempo mesmo fora da tela)
 restoreFromLog();
-registroSorteios.completarDaqui(5000); // 📜 v0.194: leva à cópia automática os dias que faltarem nela
 cleanOldLogs();
 const logCleanTimer = setInterval(cleanOldLogs, 6 * 60 * 60 * 1000);
 if (logCleanTimer.unref) logCleanTimer.unref();
@@ -16897,6 +16896,9 @@ server.on('error', (err) => {
 server.requestTimeout = 0;
 server.headersTimeout = 60000;
 server.listen(PORT, () => {
+  // 📜 v0.194: leva à cópia automática os dias que faltarem nela. Só com a porta na mão: aberto
+  // duas vezes, o segundo não mexe na cópia que o primeiro está fazendo
+  registroSorteios.completarDaqui(5000);
   // 💠 Pix ligado no Labs? A consulta ao banco arranca junto com o programa
   arrancarPix();
   // 🙋 v0.192: os Pedidos seguem o Labs desde a abertura (nada roda sozinho:

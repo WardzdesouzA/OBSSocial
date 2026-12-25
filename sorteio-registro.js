@@ -217,27 +217,38 @@ function criarRegistroSorteios({ pasta, backup, qualPasta = () => '', avisar = (
     try { const x = await fimDe(a), y = await fimDe(b); return x.size === y.size && x.fim.equals(y.fim); } catch { return false; }
   }
 
+  // Escreve o que falta no lugar certo, e não «no fim»: uma escrita que ficou presa e só agora saiu
+  // pode ter levado as mesmas linhas, e elas não podem aparecer repetidas
+  async function continuar(alvo, inteiro, desde) {
+    const f = await fs.promises.open(alvo, 'r+');
+    try {
+      let de = Math.min(desde, (await f.stat()).size);
+      while (de < inteiro.length) de += (await f.write(inteiro, de, inteiro.length - de, de)).bytesWritten;
+    } finally { await f.close(); }
+  }
+
   // A cópia conta outra história? Se o registro seguiu em frente (foi apagado e recomeçou, por
   // exemplo), ela muda de nome, sem se perder, e começa outra. Se não há rodada mais nova do que
   // as dela, alguém pode ter mexido no registro: fica como está, e a conferência mostra.
-  async function copiar(dia, dir, temRodadaNova) {
+  async function copiar(dia, dir, temRodadaNova, esta) {
     const novo = await lerSeHouver(arquivo(dia)), alvo = path.join(dir, nomeDoArquivo(dia));
     if (!novo) return; // (o registro foi apagado enquanto esperava a vez)
     let velho = await lerSeHouver(alvo);
+    if (esta !== fila) throw new Error('a pasta dos backups é outra'); // (a leitura demorou, e outra fila já cuida disto)
     if (velho && !comecaCom(novo, velho)) {
       if (!temRodadaNova && ultimaHora(novo) <= ultimaHora(velho)) return;
       await fs.promises.rename(alvo, path.join(dir, nomeLivre(await fs.promises.readdir(dir), `sorteio-${dia}.outra-${marcaDe(agora())}`)));
       velho = null;
     }
     if (!velho) await fs.promises.writeFile(alvo, novo, { mode: 0o600 });
-    else if (velho.length < novo.length) await fs.promises.appendFile(alvo, novo.subarray(velho.length));
+    else if (velho.length < novo.length) await continuar(alvo, novo, velho.length);
   }
   async function copiarOsQueFaltam(dir, andou, esta) {
     let erro = null;
     for (const dia of dias()) {
       andou();
       try {
-        if (!await terminamIgual(arquivo(dia), path.join(dir, nomeDoArquivo(dia)))) await copiar(dia, dir, false);
+        if (!await terminamIgual(arquivo(dia), path.join(dir, nomeDoArquivo(dia)))) await copiar(dia, dir, false, esta);
       } catch (err) { erro = erro || err; }
     }
     if (erro) throw erro;
@@ -253,7 +264,7 @@ function criarRegistroSorteios({ pasta, backup, qualPasta = () => '', avisar = (
   const copiarDia = (dia) => copiou(naFila(async (andou, esta) => {
     const dir = await pastaDaCopia();
     await criarPasta(dir);
-    await copiar(dia, dir, true);
+    await copiar(dia, dir, true, esta);
     // A primeira cópia nesta pasta, ou a pasta foi esvaziada: os outros dias vão junto
     const la = new Set(await fs.promises.readdir(dir));
     if (esta.completa !== dir || dias().some((d) => !la.has(nomeDoArquivo(d)))) await copiarOsQueFaltam(dir, andou, esta);
