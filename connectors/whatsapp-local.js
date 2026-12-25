@@ -94,10 +94,10 @@ function dataDoProtocolo(segundos) {
 // ☎️ Regra da casa desde a v0.64: telefone NUNCA entra. O cartão de contato
 // carrega um vCard com o número dentro — daqui sai só o nome.
 const RESUMO_ESPECIAL = {
-  contactMessage: (v) => `👤 Contato: ${String(v.displayName || '').trim() || 'sem nome'}`,
+  contactMessage: (v) => `👤 Contato: ${formato.nomeDeContato(v.displayName) || 'sem nome'}`,
   contactsArrayMessage: (v) => {
-    const nomes = (v.contacts || []).map((c) => String(c.displayName || '').trim()).filter(Boolean);
-    const titulo = String(v.displayName || '').trim();
+    const nomes = (v.contacts || []).map((c) => String(c.displayName || '').trim()).filter(Boolean).map((n) => formato.nomeDeContato(n) || 'sem nome');
+    const titulo = formato.nomeDeContato(v.displayName);
     if (!nomes.length) return `👤 Contatos${titulo ? `: ${titulo}` : ''}`;
     const mostra = nomes.slice(0, 5).join(', ');
     return `👤 Contatos: ${mostra}${nomes.length > 5 ? ` e mais ${nomes.length - 5}` : ''}`;

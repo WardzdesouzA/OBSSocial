@@ -239,7 +239,7 @@ class TelegramConnector {
       return `📊 Enquete: ${pergunta}${opcoes.length ? ` — ${opcoes.join(' · ')}` : ''}`;
     }
     if (m.contact) {
-      const nome = [m.contact.first_name, m.contact.last_name].filter(Boolean).join(' ').trim();
+      const nome = formato.nomeDeContato([m.contact.first_name, m.contact.last_name].filter(Boolean).join(' '));
       return `👤 Contato: ${nome || 'sem nome'}`;
     }
     if (m.dice) return `🎲 ${String(m.dice.emoji || '🎲')} tirou ${Number(m.dice.value) || '?'}`;
