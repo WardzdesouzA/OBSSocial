@@ -1,4 +1,15 @@
 {
+  "0.196.0": {
+    "titulo": "🗂️ Ayarlar düzenlendi: her şey yerli yerinde",
+    "itens": [
+      "🗂️ Ayarlar artık altı grupta: 🚀 Başlangıç, 📺 Yayında, 🖥️ Panelde, 🧰 Araçlar, ⚙️ Program ve 🛟 Yardım. İzleyicinin gördüğü, yalnızca sizin gördüğünüzden ayrıldı; neredeyse her şeyi karıştıran 🎨 Temalar sayfası da her konu için bir tane olmak üzere daha küçük sayfalara bölündü.",
+      "📂 Biri açılınca diğeri kapanıyor. Bu, kartlar, her kartın bölümleri, 🧪 Labs ve 🛟 Yardım’daki sorular için geçerli. Geri döndüğünüzde sayfa bıraktığınız gibi duruyor.",
+      "🔎 Bir seçeneği bulamadınız mı? Adını menünün üstüne yazın: program doğru sayfayı, tam yerinde açar.",
+      "🔌 Bağlantılar’da her platformun durumu, kartı kapalıyken bile görünür.",
+      "📱 Telefonda menü bir düğmenin arkasında duruyor ve artık hiçbir sayfa ekranın genişliğini aşmıyor.",
+      "✅ Hiçbir şey kaybolmadı: tüm ayarlar, daha önce seçtiklerinizle birlikte yerinde ve eski adresler hâlâ doğru yeri açıyor."
+    ]
+  },
   "0.195.0": {
     "titulo": "💬 Her yorum, her zaman. Sohbette jetonlar ve hediyeler de var",
     "itens": [

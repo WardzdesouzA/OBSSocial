@@ -1,4 +1,15 @@
 {
+  "0.196.0": {
+    "titulo": "🗂️ Configuración ordenada: cada cosa en su lugar",
+    "itens": [
+      "🗂️ La configuración ahora está ordenada en seis grupos: 🚀 Empezar, 📺 En el directo, 🖥️ En el panel, 🧰 Herramientas, ⚙️ Programa y 🛟 Ayuda. Lo que ve el público quedó separado de lo que solo ves tú, y la página 🎨 Temas, que mezclaba casi todo, se convirtió en páginas más pequeñas, una para cada asunto.",
+      "📂 Abres uno y el otro se cierra. Vale para las tarjetas, para las partes de cada tarjeta, para 🧪 Labs y para las preguntas de 🛟 Ayuda. Cuando vuelves, la página está como la dejaste.",
+      "🔎 ¿No encuentras una opción? Escribe su nombre en lo alto del menú: el programa abre la página correcta, justo en el lugar.",
+      "🔌 En Conexiones, el estado de cada red queda a la vista incluso con la tarjeta cerrada.",
+      "📱 En el celular, el menú está detrás de un botón, y ninguna página se sale ya del ancho de la pantalla.",
+      "✅ No se perdió nada: todos los ajustes siguen ahí, con lo que ya habías elegido, y las direcciones antiguas todavía abren el lugar correcto."
+    ]
+  },
   "0.195.0": {
     "titulo": "💬 Todos los comentarios, siempre. Y las monedas y los regalos en el chat",
     "itens": [

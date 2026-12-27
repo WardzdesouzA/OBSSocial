@@ -1,4 +1,15 @@
 {
+  "0.196.0": {
+    "titulo": "🗂️ Einstellungen aufgeräumt: alles an seinem Platz",
+    "itens": [
+      "🗂️ Die Einstellungen sind jetzt in sechs Gruppen geordnet: 🚀 Loslegen, 📺 Im Stream, 🖥️ Im Dashboard, 🧰 Werkzeuge, ⚙️ Programm und 🛟 Hilfe. Was das Publikum sieht, ist jetzt von dem getrennt, was nur du siehst, und die Seite 🎨 Themes, die fast alles vermischte, wurde zu kleineren Seiten, eine für jedes Thema.",
+      "📂 Geht eins auf, geht das andere zu. Das gilt für die Karten, für die Teile jeder Karte, für 🧪 Labs und für die Fragen in der 🛟 Hilfe. Wenn du zurückkommst, ist die Seite so, wie du sie verlassen hast.",
+      "🔎 Du findest eine Option nicht? Schreib ihren Namen oben ins Menü: Das Programm öffnet die richtige Seite, gleich an der richtigen Stelle.",
+      "🔌 Unter Verbindungen bleibt der Status jeder Plattform sichtbar, auch wenn ihre Karte zu ist.",
+      "📱 Auf dem Handy steckt das Menü hinter einem Knopf, und keine Seite ist mehr breiter als der Bildschirm.",
+      "✅ Nichts ging verloren: Alle Einstellungen sind noch da, mit dem, was du schon gewählt hattest, und die alten Adressen öffnen weiterhin die richtige Stelle."
+    ]
+  },
   "0.195.0": {
     "titulo": "💬 Jeder Kommentar, immer. Und Münzen und Geschenke im Chat",
     "itens": [

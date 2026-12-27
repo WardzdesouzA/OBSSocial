@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.196.0",
+    "titulo": "🗂️ Configurações arrumadas: cada coisa no seu lugar",
+    "itens": [
+      "🗂️ As configurações foram arrumadas em seis grupos: 🚀 Começar, 📺 Na live, 🖥️ No painel, 🧰 Ferramentas, ⚙️ Programa e 🛟 Ajuda. O que o público vê ficou separado do que só você vê, e a página 🎨 Temas, que misturava quase tudo, virou páginas menores, uma para cada assunto.",
+      "📂 Abriu um, o outro fecha. Vale para os cartões, para as partes de cada cartão, para o 🧪 Labs e para as perguntas da 🛟 Ajuda. Quando você volta, a página está como você deixou.",
+      "🔎 Não achou uma opção? Escreva o nome dela no alto do menu: o programa abre a página certa, já no lugar.",
+      "🔌 Em Conexões, a situação de cada rede fica à vista mesmo com o cartão fechado.",
+      "📱 No celular, o menu fica atrás de um botão, e nenhuma página passa mais da largura da tela.",
+      "✅ Nada se perdeu: todos os ajustes continuam lá, com o que você já tinha escolhido, e os endereços antigos ainda abrem o lugar certo."
+    ]
+  },
+  {
     "version": "0.195.0",
     "titulo": "💬 Todos os comentários, sempre. E as moedas e os presentes no chat",
     "itens": [
