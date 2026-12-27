@@ -18,7 +18,7 @@ const path = require('path');
 // ✍️ v0.145: os marcadores de formatação do WhatsApp (*negrito*, _itálico_,
 // ~tachado~, `mono`) viram estilo de verdade no painel e nas telas
 const formato = require('./formato.js');
-const { medirRelogio, desvioDoRelogio } = require('./caminhos');
+const { medirPelaMensagem } = require('./caminhos');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -514,7 +514,7 @@ class WhatsAppLocalConnector {
       ...(mencoes.length ? { mencoes } : {}),
       waChatId: jid,
       waMessageId: idMsg,
-      timestamp: (Number(msg.messageTimestamp) || Math.floor(Date.now() / 1000)) * 1000,
+      timestamp: (Number(msg.messageTimestamp) || 0) * 1000,
       ...(historico ? { fromHistory: true } : {}),
     });
   }
@@ -569,6 +569,12 @@ class WhatsAppLocalConnector {
           this.retryMs = 4000; // conectou: a espera volta ao início
           this.aoQr('');
           this.handlers.onStatus?.('connected', '');
+          // 🛟 v0.195: o que o WhatsApp guardou chega nos primeiros segundos
+          setTimeout(() => {
+            if (this.parado || this.sock !== sock) return;
+            this.faltaDesde = Infinity;
+            this.handlers.falta?.(Infinity);
+          }, 60000).unref();
         }
         if (up.connection === 'close') {
           const codigo = Number(up.lastDisconnect?.error?.output?.statusCode) || 0;
@@ -595,15 +601,15 @@ class WhatsAppLocalConnector {
         }
       });
       // 💬 v0.195: «append» é o que o WhatsApp guardou enquanto a conexão estava fora
-      // (a hora vem em segundos). O que chega na hora é «notify»: com mais de 1 min de
-      // diferença, é o relógio deste computador que está errado
-      const desde = this.handlers.desde ? this.handlers.desde() : Infinity;
+      // (a hora vem em segundos). O que chega na hora é «notify»
+      const desde = this.faltaDesde = Math.min(this.faltaDesde ?? Infinity, this.handlers.desde ? this.handlers.desde() : Infinity);
+      this.handlers.falta?.(desde);
       sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (this.parado || this.sock !== sock) return;
         for (const m of messages || []) {
           const hora = Number(m?.messageTimestamp) * 1000;
           if (type === 'notify') {
-            if (Math.abs(Date.now() - desvioDoRelogio() - hora) > 60000) medirRelogio(Date.now(), new Date(hora).toUTCString());
+            medirPelaMensagem(hora);
             this.processar(m).catch(() => {});
           } else if (hora >= Math.floor(desde / 1000) * 1000) this.processar(m, true).catch(() => {});
         }

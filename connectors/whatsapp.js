@@ -22,7 +22,7 @@ const formato = require('./formato.js');
 const https = require('https');
 const http = require('http');
 const { novaEspera } = require('./retomada');
-const { medirRelogio, desvioDoRelogio } = require('./caminhos');
+const { medirRelogio, horaDaRede } = require('./caminhos');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
@@ -329,7 +329,7 @@ class WhatsAppConnector {
       // para responder e moderar direto do painel
       waChatId: m.chat_id,
       waMessageId: m.id,
-      timestamp: (Number(m.timestamp) || Math.floor(Date.now() / 1000)) * 1000,
+      timestamp: (Number(m.timestamp) || 0) * 1000,
     });
   }
 
@@ -355,6 +355,7 @@ class WhatsAppConnector {
         }
         // Avança com sobreposição: repetidas caem no dedupe por id
         this.desde = Math.max(this.desde, maisNova - JANELA_SOBREPOSICAO_S);
+        if (!this.parado) this.handlers.falta?.(Infinity);
         if (this.errou) { this.errou = false; this.handlers.onStatus?.('connected', ''); }
       } catch (err) {
         if (this.parado) return;
@@ -378,7 +379,8 @@ class WhatsAppConnector {
     }
     try {
       await this.api('/health?wakeup=true');
-      this.desde = Math.floor(Math.min(Date.now() - desvioDoRelogio(), this.handlers.desde ? this.handlers.desde() : Infinity) / 1000) - 5;
+      this.desde = Math.floor(Math.min(horaDaRede(), this.handlers.desde ? this.handlers.desde() : Infinity) / 1000) - 5;
+      this.handlers.falta?.(this.desde * 1000); // 🛟 v0.195: até a primeira leitura dar certo
       this.handlers.onStatus?.('connected', '');
     } catch (err) {
       if (this.parado) return;

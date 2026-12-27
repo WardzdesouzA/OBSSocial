@@ -100,17 +100,29 @@ function configurarVigia(fn) { vigiarPrograma = typeof fn === 'function' ? fn : 
 
 // ⏱️ v0.195: a hora dos comentários vem da rede, e o relógio deste computador pode estar
 // errado. A diferença sai do cabeçalho «Date» das respostas. Ele só tem segundos, e o pedido
-// demora um pouco: se a hora certa cabe nessa folga (e em mais 2 s), a diferença é zero
+// demora um pouco: a diferença está em algum ponto entre `menor` e `maior`. Enquanto a já
+// conhecida couber aí (com 2 s de folga), ela vale: a resposta que demorou não prova outra
 let desvio = 0;
+let medidoEm = 0;
 function medirRelogio(saida, data, guardada) {
   const hora = Date.parse(data);
   if (!hora || Number(guardada) > 0) return; // resposta guardada no caminho: a hora pode ser a de antes
-  const menor = saida - hora - 1000, maior = Date.now() - hora;
-  const nova = menor > 2000 || maior < -2000 ? maior : 0;
-  if (Math.abs(nova - desvio) > 2000) desvio = nova; // (cada resposta demora um pouco diferente)
+  medidoEm = Date.now();
+  const menor = saida - hora - 1000, maior = medidoEm - hora;
+  if (desvio >= menor - 2000 && desvio <= maior + 2000) return;
+  desvio = menor > 2000 || maior < -2000 ? maior : 0;
+}
+// A rede que não responde por HTTP (o WhatsApp pela biblioteca local) só tem a hora da mensagem
+// que acaba de chegar, e ela pode ter demorado: serve se nenhuma resposta disse a hora há pouco
+function medirPelaMensagem(hora) {
+  const agora = Date.now();
+  if (!(hora > 0) || Math.abs(agora - medidoEm) < 10 * 60 * 1000 || Math.abs(agora - desvio - hora) < 60000) return;
+  desvio = Math.abs(agora - hora) < 60000 ? 0 : agora - hora;
 }
 // Em milissegundos: positivo quando o relógio daqui está adiantado
 const desvioDoRelogio = () => desvio;
+// A hora certa, a mesma das redes
+const horaDaRede = () => Date.now() - desvio;
 
 // Roda um programa mandando `entrada` pela entrada padrão; devolve stdout/stderr
 function rodarPrograma(exe, args, entrada, tempoMs) {
@@ -412,4 +424,4 @@ function criarCaminhos(op) {
   return { pedir, configurar, estado, explicacaoBarrado, nomeDaVia: (v) => VIA_NOME[v] || v, rede, rotulo };
 }
 
-module.exports = { criarCaminhos, VIAS, VIA_NOME, UA_CHROME, redeFora, configurarVigia, medirRelogio, desvioDoRelogio };
+module.exports = { criarCaminhos, VIAS, VIA_NOME, UA_CHROME, redeFora, configurarVigia, medirRelogio, medirPelaMensagem, desvioDoRelogio, horaDaRede };

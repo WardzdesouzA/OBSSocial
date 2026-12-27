@@ -235,7 +235,7 @@ class KickConnector {
     this.chatroomId = null;
     this.channelId = null;
     this.arteAssinante = null;  // desenhos de assinante do canal
-    this.retomar = criarRetomada(this, (desde, pausa) => this.fetchHistory(desde, pausa));
+    this.retomar = criarRetomada(this, (...quando) => this.fetchHistory(...quando));
     // 🟢 v0.182: a identidade desta conexão de tempo real (o token é dela)
     this.clientId = crypto.randomUUID();
     this.geracao = 0;               // cada open() é uma geração: a anterior, se ainda rodando, desiste
@@ -553,7 +553,7 @@ class KickConnector {
 
   emitChat(data, fromHistory) {
     if (!data || typeof data !== 'object') return; // 🔒 v0.127.1
-    const ts = data.created_at ? Date.parse(data.created_at) || Date.now() : Date.now();
+    const ts = Date.parse(data.created_at) || 0; // (sem ela, o servidor põe a da chegada)
     // ATENÇÃO: aqui existia "do histórico, só o que for mais novo que a última
     // mensagem já emitida". Como o histórico do Kick é justamente o passado
     // recente, isso jogava fora TODAS as mensagens sempre que a conexão caía e
@@ -604,7 +604,6 @@ class KickConnector {
     const entrada = String(d.user_input || '').slice(0, 500);
     const custoBruto = Number(d.reward_cost ?? d.cost ?? recompensa.cost);
     const cor = String(d.reward_background_color || d.background_color || recompensa.background_color || '');
-    const ts = Date.now();
     // 🙋 v0.192: o id da recompensa (e o do resgate), quando o pacote traz. O
     // nome do campo ainda não foi visto num resgate de verdade: só valem os nomes
     // sem ambiguidade (reward_id ou reward.id; redemption_id). Sem o id, os
@@ -616,7 +615,7 @@ class KickConnector {
       platform: 'kick',
       channel: this.channel,
       // com o id do resgate, a mesma entrega repetida não entra duas vezes
-      id: idResgate ? `kick-r-${idResgate}` : `kick-r-${ts}-${idEstavel(`${autor}|${titulo}|${entrada}`)}`,
+      id: idResgate ? `kick-r-${idResgate}` : `kick-r-${Date.now()}-${idEstavel(`${autor}|${titulo}|${entrada}`)}`,
       author: autor,
       authorLogin: loginDoKick(quem.slug, d.username || quem.username),
       authorColor: null,
@@ -631,7 +630,7 @@ class KickConnector {
         entrada: !!entrada,
       },
       runs: buildRuns(entrada),
-      timestamp: ts,
+      timestamp: 0, // o aviso não traz a hora
     });
   }
 
@@ -645,12 +644,11 @@ class KickConnector {
     if (!mimo.nome && !mimo.quantidade) return;
     const autor = umaLinha(quem.username || d.username, 80) || 'anônimo';
     const recado = String(d.message || '').slice(0, 500);
-    const ts = Date.parse(d.created_at) || Date.now();
     const cor = String(quem.username_color || '');
     this.handlers.onMessage({
       platform: 'kick',
       channel: this.channel,
-      id: 'kick-k-' + (umaLinha(d.gift_transaction_id, 100) || `${ts}-${idEstavel(`${autor}|${mimo.nome}|${recado}`)}`),
+      id: 'kick-k-' + (umaLinha(d.gift_transaction_id, 100) || `${Date.now()}-${idEstavel(`${autor}|${mimo.nome}|${recado}`)}`),
       author: autor,
       authorLogin: loginDoKick(quem.slug, quem.username || d.username),
       authorColor: /^#[0-9a-f]{6}$/i.test(cor) ? cor : null,
@@ -659,7 +657,7 @@ class KickConnector {
       subTier: null,
       presente: mimo,
       runs: buildRuns(recado),
-      timestamp: ts,
+      timestamp: Date.parse(d.created_at) || 0,
     });
   }
 
@@ -668,10 +666,12 @@ class KickConnector {
   // O endpoint devolve 25 por vez E um "cursor" para continuar mais para tras.
   // Antes so a primeira pagina era lida, entao o maximo que voltava eram 25
   // comentarios, por mais longo que fosse o buraco. Agora seguimos o cursor.
-  // (v0.195: so o que veio de `desde` para ca; devolve a hora do mais novo)
-  async fetchHistory(desde, pausa = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  // (v0.195: so o que veio de `desde` para ca; devolve a hora do mais novo. Com `desde` 0,
+  // «Recuperar mensagens perdidas», sao umas paginas a mais, e nunca menos do que o buraco)
+  async fetchHistory(desde, pausa = (ms) => new Promise((r) => setTimeout(r, ms)), buraco = desde) {
     if (desde === Infinity) return true;
-    desde = Math.floor(desde / 1000) * 1000; // a hora das mensagens vem só em segundos
+    // (a hora das mensagens vem só em segundos)
+    [desde, buraco] = [desde, buraco].map((hora) => Math.floor(hora / 1000) * 1000);
     // O endpoint de mensagens usa o ID NUMERICO do canal (com o slug ele
     // responde erro e o historico nunca vinha). Tentamos o id primeiro e o
     // slug como reserva, caso o formato mude de novo.
@@ -679,7 +679,7 @@ class KickConnector {
     if (this.channelId) alvos.push(String(this.channelId));
     alvos.push(encodeURIComponent(this.channel));
     for (const alvo of alvos) {
-      const leu = await this.lerHistorico(alvo, desde, pausa);
+      const leu = await this.lerHistorico(alvo, desde, pausa, buraco || Infinity);
       if (leu) return leu;
     }
     return false;
@@ -687,7 +687,7 @@ class KickConnector {
 
   // Segue o cursor, do mais novo para trás, até o último comentário que já tinha entrado.
   // Devolve false se o endereco nem respondeu (para o chamador tentar o outro formato)
-  async lerHistorico(alvo, desde, pausa) {
+  async lerHistorico(alvo, desde, pausa, buraco) {
     const vistas = new Set();
     let lote = [];
     let maisNovo = 0;
@@ -707,7 +707,7 @@ class KickConnector {
       }
       if (prontas.length) console.log(`  🕘 Kick: histórico com ${prontas.length} mensagens (o servidor descarta as repetidas).`);
     };
-    for (let pagina = 0; pagina < (desde ? PAGINAS_DA_QUEDA : PAGINAS_AO_ABRIR) && !this.stopped;) {
+    for (let pagina = 0; pagina < PAGINAS_DA_QUEDA && !this.stopped;) {
       const res = await kickApi(`v2/channels/${alvo}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { extra: true }).catch(() => null);
       const dados = res && res.ok && res.json && (res.json.data || res.json);
       if (!dados) {
@@ -731,7 +731,8 @@ class KickConnector {
       if (pagina % 40 === 0) entregar();
       const proximo = String(dados.cursor || '');
       // Fim: a mesma página de novo, ou chegou no que já tinha entrado
-      if (!proximo || proximo === cursor || !novas.length || lista.some((m) => Date.parse(m?.created_at) < desde)) break;
+      if (!proximo || proximo === cursor || !novas.length) break;
+      if ((desde || pagina >= PAGINAS_AO_ABRIR) && lista.some((m) => Date.parse(m?.created_at) < buraco)) break;
       cursor = proximo;
       // Um respiro entre as páginas para não parecer robô apressado
       await pausa(pagina < 20 ? 250 : 1000);

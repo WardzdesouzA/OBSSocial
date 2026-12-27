@@ -504,7 +504,7 @@ class TwitchConnector {
       subTier = 'twitchFounder';
     }
 
-    const sentTs = Number(tags['tmi-sent-ts']) || Date.now();
+    const sentTs = Number(tags['tmi-sent-ts']) || 0; // (sem ela, o servidor põe a da chegada)
 
     // 🎁 v0.178: resgate de pontos do canal. A recompensa própria do canal
     // chega com custom-reward-id; a «Destacar minha mensagem» (recompensa

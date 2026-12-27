@@ -492,8 +492,8 @@ const quantasCabem = () => Math.max(1, Number(chat?.maxMessages) || 12);
 // «Tempo de tela» ligado, só os que ainda estariam nela, cada um com o tempo que lhe falta
 function porDeUmaVez(lista) {
   const fade = (Number(chat?.fadeAfterSeconds) || 0) * 1000;
-  // (sem horário conhecido, a mensagem conta como recém-chegada)
-  const falta = (m) => fade - (posicaoNaLinha(m) ? Date.now() - posicaoNaLinha(m) : 0);
+  // (sem horário conhecido, ou com o relógio acertado para trás, conta como recém-chegada)
+  const falta = (m) => Math.min(fade, fade - (posicaoNaLinha(m) ? Date.now() - posicaoNaLinha(m) : 0));
   const novas = lista.filter((m) => allowed(m) && (!fade || falta(m) > 0));
   const naTela = [...box.children].filter((el) => !el.dataset.leaving).map((el) => el.__msg);
   const cabem = new Set([...naTela, ...novas]

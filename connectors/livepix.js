@@ -231,7 +231,7 @@ class LivePixConnector {
       badges,
       superchat: { amount: valor, color: '#7c3aed', headerColor: '#5b21b6', textColor: '#ffffff' },
       runs: [{ type: 'text', text: texto }],
-      timestamp: Date.parse(item.createdAt) || Date.now(),
+      timestamp: Date.parse(item.createdAt) || 0,
       livepix: { comprovante: item.proof || null, referencia: item.reference || null, pagamento: !comMensagem, moeda: item.currency || 'BRL', centavos: Number(item.amount) || 0 },
     });
   }

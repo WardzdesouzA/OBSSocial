@@ -3,7 +3,7 @@
 // pode abreviar os nomes dos usuarios ou recusar a conexao; um cookie SESSDATA
 // opcional melhora o resultado.
 const zlib = require('zlib');
-const { criarCaminhos } = require('./caminhos');
+const { criarCaminhos, horaDaRede } = require('./caminhos');
 const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
 const { ligar, novaEspera, passageiro, criarRetomada } = require('./retomada');
 
@@ -245,7 +245,7 @@ class BilibiliConnector {
       // histórico de depois de uma queda não repete o que já tinha entrado
       const hora = Number(info[0]?.[4]);
       this.emit(user[1] || 'anônimo', text, [], null, {
-        login: user[0] ? String(user[0]) : null, id: idDaMarca(info[9]), timestamp: Math.abs(hora - Date.now()) < 864e5 ? hora : 0,
+        login: user[0] ? String(user[0]) : null, id: idDaMarca(info[9]), timestamp: Math.abs(hora - horaDaRede()) < 864e5 ? hora : 0,
       });
     } else if (cmd === 'SUPER_CHAT_MESSAGE') {
       const d = data.data || {};
@@ -270,7 +270,6 @@ class BilibiliConnector {
   }
 
   emit(author, text, badges = [], superchat = null, extra = {}) {
-    const ts = extra.timestamp || Date.now();
     this.handlers.onMessage({
       ...(extra.presente ? { presente: extra.presente } : {}),
       platform: 'bilibili',
@@ -283,7 +282,7 @@ class BilibiliConnector {
       badges,
       superchat,
       runs: [{ type: 'text', text }],
-      timestamp: ts,
+      timestamp: extra.timestamp || 0, // (sem ela, o servidor põe a da chegada)
       ...(extra.historico ? { fromHistory: true } : {}),
     });
   }

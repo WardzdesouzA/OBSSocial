@@ -292,7 +292,7 @@ class TelegramConnector {
       // para responder e moderar direto do painel
       tgChatId: m.chat.id,
       tgMessageId: m.message_id,
-      timestamp: (Number(m.date) || Math.floor(Date.now() / 1000)) * 1000,
+      timestamp: (Number(m.date) || 0) * 1000,
     });
   }
 

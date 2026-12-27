@@ -330,10 +330,17 @@ class YouTubeConnector {
     // (v0.195: na primeira conexao, o que falta e o que vier depois da mais nova delas)
     // (e, desta live ainda não lida, falta tudo o que veio desde que o canal foi ligado)
     const acoes = initialData.contents?.liveChatRenderer?.actions || [];
-    if (this.lida !== this.videoId && this.handlers.desde) this.faltaDesde = Math.min(this.faltaDesde, this.handlers.desde(true));
+    if (this.lida !== this.videoId && this.handlers.desde) this.faltar(this.handlers.desde(true));
     this.desde = Math.min(desdeQuando(this.handlers, this.lida === this.videoId), this.faltaDesde, Math.max(0, ...acoes.map(horaDaAcao)));
     this.lida = this.videoId;
     this.lerHistorico(acoes);
+  }
+
+  // Desta hora em diante pode ter ficado algo para trás. O servidor também guarda: reconectar,
+  // ou fechar o programa, antes de a leitura voltar não perde a queda
+  faltar(hora) {
+    this.faltaDesde = Math.min(this.faltaDesde, hora);
+    this.handlers.falta?.(this.faltaDesde);
   }
 
   // 🚦 v0.195: a página veio sem chat. Não há live, ou é só o chat dela que está fechado?
@@ -429,8 +436,9 @@ class YouTubeConnector {
       // O ponto guardado pode não trazer tudo o que foi escrito numa queda longa: a página completa
       if (voltou) await this.initChat();
       this.faltaDesde = Infinity;
+      this.handlers.falta?.(Infinity);
       const live = this.handlers.liveAtual && this.handlers.liveAtual();
-      if (live && live !== 'no-ar' && !extractVideoId(this.input) && Date.now() - (this.procurouEm || 0) > ESPERA_BASE_MS * 4) await this.passarParaOutra();
+      if (live && live !== 'no-ar' && !extractVideoId(this.input) && Math.abs(Date.now() - (this.procurouEm || 0)) > ESPERA_BASE_MS * 4) await this.passarParaOutra();
     } catch (err) {
       if (this.stopped) return;
       timeoutMs = await this.recuperar(err);
@@ -447,7 +455,7 @@ class YouTubeConnector {
     // 🚦 O chat da outra live do canal não abriu: a partida diz por quê, e insiste nela
     if (err.outraLive) { this.start(); return 0; }
     this.falhas += 1;
-    if (this.handlers.desde) this.faltaDesde = Math.min(this.faltaDesde, this.handlers.desde());
+    if (this.handlers.desde) this.faltar(this.handlers.desde());
     if (err.barrado) {
       // O ritmo de 3 s incomodou? Passa a 6 s e, se ainda assim barrar, a 10 s
       this.folgaMs = this.folgaMs ? 10000 : 6000;
@@ -605,10 +613,10 @@ class YouTubeConnector {
       membroMeses,
       superchat,
       runs,
-      timestamp: renderer.timestampUsec ? Math.floor(Number(renderer.timestampUsec) / 1000) : Date.now(),
+      timestamp: Math.floor(Number(renderer.timestampUsec) / 1000) || 0, // (sem ela, o servidor põe a da chegada)
       ...(this.lendoHistorico ? { fromHistory: true } : {}),
     };
-    this.ultimaHora = mensagem.timestamp;
+    this.ultimaHora = mensagem.timestamp || this.ultimaHora;
     // 🎟️ v0.119: Super Sticker — baixa a figurinha para a quarentena local e
     // só então entrega a mensagem, já com a mídia (como uma figurinha do
     // Telegram). Se o download falhar, ela segue com a figurinha em linha.
@@ -651,7 +659,7 @@ class YouTubeConnector {
       joiasDeUm: (quantia(joias) || 0) / vezes,
       entregues: 0,
       aviso: null,
-      hora: (this.lendoHistorico && this.ultimaHora) || Date.now(),
+      hora: this.lendoHistorico ? this.ultimaHora : 0,
       historico: this.lendoHistorico && !!this.ultimaHora,
     };
     this.combos = [combo, ...this.combos].slice(0, 100);

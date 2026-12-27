@@ -1396,7 +1396,16 @@ function criarPedidos(opcoes) {
   // (`espera: true`); o grátis não vira pedido.
   function observar(message) {
     if (!pronto()) return guardarNaEspera(message) ? nao('travado', { espera: true }) : nao('travado');
-    return observarEm(message, agora());
+    const t = agora();
+    if (ehObjeto(message) && !message.fromHistory) abrirDeNovo(t, Math.min(t, Number(message.timestamp) || t));
+    return observarEm(message, t);
+  }
+  // ⏱️ v0.195: o relógio deste computador foi acertado para trás com os pedidos abertos? A abertura
+  // ficava no futuro, e nada entrava até aquela hora chegar de novo
+  function abrirDeNovo(t, hora) {
+    const A = E.abertos, pagos = A.intervalosPagos.at(-1);
+    if (A.gratisDesde > t) A.gratisDesde = hora;
+    if (pagos && pagos.ate === null && pagos.de > t) pagos.de = hora;
   }
   function observarEm(message, quando) {
     const e = lerEntradaEm(message, quando);
