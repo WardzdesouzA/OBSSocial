@@ -22,6 +22,7 @@ const formato = require('./formato.js');
 const https = require('https');
 const http = require('http');
 const { novaEspera } = require('./retomada');
+const { medirRelogio, desvioDoRelogio } = require('./caminhos');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
@@ -35,7 +36,9 @@ function requisicao(urlTexto, { method = 'GET', body = null, token = '', timeout
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`; // 🔒 v0.127.1: sem token, sem cabeçalho
     if (body) headers['Content-Type'] = 'application/json';
+    const saida = Date.now();
     const req = mod.request(u, { method, headers, timeout: timeoutMs }, (res) => {
+      medirRelogio(saida, res.headers.date, res.headers.age); // ⏱️ v0.195
       const partes = [];
       let total = 0;
       res.on('data', (c) => {
@@ -85,7 +88,7 @@ class WhatsAppConnector {
     this.vistos = new Set();
     // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição) ou,
     // se o programa caiu no meio da live, do último comentário que entrou (v0.195)
-    this.desde = Math.floor(Math.min(Date.now(), this.handlers.desde ? this.handlers.desde() : Infinity) / 1000) - 5;
+    this.desde = null; // decidido no start(), quando o gateway já disse que horas são
     // chat de cada autor (para responder/moderar sem redescobrir)
     this.chatDoAutor = new Map();
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
@@ -375,6 +378,7 @@ class WhatsAppConnector {
     }
     try {
       await this.api('/health?wakeup=true');
+      this.desde = Math.floor(Math.min(Date.now() - desvioDoRelogio(), this.handlers.desde ? this.handlers.desde() : Infinity) / 1000) - 5;
       this.handlers.onStatus?.('connected', '');
     } catch (err) {
       if (this.parado) return;

@@ -18,6 +18,7 @@
 const https = require('https');
 const http = require('http');
 const { ligar } = require('./retomada');
+const { desvioDoRelogio } = require('./caminhos');
 
 // A chave pública do app do Pusher que o widget usa, e o cluster
 const PUSHER_KEY = '787e05d557a8480c3ee7';
@@ -191,6 +192,8 @@ class PixGGConnector {
     const runs = [{ type: 'text', text: texto }];
     const video = typeof d.YouTubeVideo === 'string' && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(d.YouTubeVideo) ? d.YouTubeVideo : null;
     if (video) runs.push({ type: 'text', text: (texto ? ' ' : '') + '▶️ ' + video });
+    // ⏱️ v0.195: a doação chega na hora. Data longe de agora é outro fuso, ou o «tocar» de uma antiga
+    const agora = Date.now() - desvioDoRelogio(), feita = Date.parse(d.Date);
     const mensagem = {
       platform: 'pixgg',
       channel: 'pixgg',
@@ -202,7 +205,7 @@ class PixGGConnector {
       badges,
       superchat: { amount: valor, color: '#10b981', headerColor: '#047857', textColor: '#ffffff' },
       runs,
-      timestamp: Date.parse(d.Date) || Date.now(),
+      timestamp: Math.abs(feita - agora) < 60000 ? feita : agora,
       pixgg: {
         transactionId: tx || null, moeda, original, video,
         // 🙋 v0.192: o total em reais também como número (centavos) — os Pedidos

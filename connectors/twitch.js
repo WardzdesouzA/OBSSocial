@@ -383,13 +383,18 @@ class TwitchConnector {
       { extra: true }
     );
     if (!res.ok || !res.json) return false;
-    for (const line of Array.isArray(res.json.messages) ? res.json.messages : []) {
+    // 🔒 v0.127.1: só linhas que SÃO um PRIVMSG (não basta conter a palavra)
+    // (v0.195: ou um aviso, que só entra se a pessoa escreveu alguma coisa)
+    const linhas = (Array.isArray(res.json.messages) ? res.json.messages : [])
+      .filter((l) => typeof l === 'string' && /^(@\S+ )?:\S+ (PRIVMSG|USERNOTICE) /.test(l));
+    // 🛡️ v0.195: o que a moderação já apagou não volta pelo histórico, e o que ela apagou
+    // enquanto a conexão estava fora sai da tela
+    const apagada = (l) => /[@;]rm-deleted=1[; ]/.test(l);
+    const ids = linhas.filter(apagada).map((l) => /[@;]id=([^; ]+)/.exec(l)?.[1]).filter(Boolean);
+    if (ids.length && !this.stopped) this.handlers.onRemove?.({ platform: 'twitch', ids });
+    for (const line of linhas) {
       if (this.stopped) return true;
-      // 🔒 v0.127.1: só linhas que SÃO um PRIVMSG (não basta conter a palavra)
-      // (v0.195: ou um aviso, que só entra se a pessoa escreveu alguma coisa)
-      if (typeof line !== 'string' || !/^(@\S+ )?:\S+ (PRIVMSG|USERNOTICE) /.test(line)) continue;
-      // 🛡️ v0.195: o que a moderação já apagou não volta pelo histórico
-      if (/[@;]rm-deleted=1[; ]/.test(line)) continue;
+      if (apagada(line)) continue;
       if ((Number(/[@;]tmi-sent-ts=(\d+)/.exec(line)?.[1]) || 0) < desde) continue;
       this.handleLine(line, true);
     }

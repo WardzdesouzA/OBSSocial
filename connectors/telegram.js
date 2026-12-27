@@ -15,6 +15,7 @@ const https = require('https');
 const http = require('http');
 const { presente, quantia } = require('./moedas');
 const { novaEspera } = require('./retomada');
+const { medirRelogio } = require('./caminhos');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
 // texto na entrada, e os marcadores do painel virando HTML na saída
 const formato = require('./formato.js');
@@ -33,7 +34,9 @@ function requisicao(urlTexto, { method = 'GET', body = null, timeoutMs = 35000, 
     const cru = Buffer.isBuffer(body);
     if (body) headers['Content-Type'] = cru ? (contentType || 'application/octet-stream') : 'application/json';
     if (cru) headers['Content-Length'] = body.length;
+    const saida = Date.now();
     const req = mod.request(u, { method, headers, timeout: timeoutMs }, (res) => {
+      medirRelogio(saida, res.headers.date, res.headers.age); // ⏱️ v0.195
       const partes = [];
       let total = 0;
       res.on('data', (c) => {

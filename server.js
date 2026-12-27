@@ -281,6 +281,7 @@ const { PixGGConnector, extrairChave: pixggChave } = require('./connectors/pixgg
 const { TelegramConnector } = require('./connectors/telegram');
 const { WhatsAppConnector } = require('./connectors/whatsapp');
 const { WhatsAppLocalConnector } = require('./connectors/whatsapp-local');
+const { configurarVigia, desvioDoRelogio } = require('./connectors/caminhos');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -3691,7 +3692,7 @@ function encerrarFilhos() {
   }
 }
 // o curl/PowerShell dos caminhos de reserva nasce em connectors/caminhos.js
-require('./connectors/caminhos').configurarVigia(vigiarFilho);
+configurarVigia(vigiarFilho);
 // Fechando o programa (Ctrl+C / kill), o que estiver pendente é gravado antes
 // 🛟 v0.189: e também ao fechar a JANELA — SIGHUP (o «X» do console no
 // Windows; fechar o Terminal no Mac/Linux): sem ouvinte, o Node saía na hora,
@@ -6326,6 +6327,7 @@ function mensagemComTelefone(m) {
 // nome civil segue a opção «Nome de quem paga pelo Pix do banco» (o primeiro nome,
 // por padrão) para quem só assiste, para quem entra com liberdade total e para o
 // controle externo; o painel deste computador vê o nome como o banco mandou.
+// (v0.195: com os Pedidos desligados, quem só assiste recebe só o primeiro nome)
 const PIX_SEM_NOME = 'Apoiador Pix'; // o rótulo de quando o banco não manda o nome (não é ninguém)
 // O «🧪 Pix de exemplo» usa esse mesmo rótulo; o id de autor dele (nenhum Pix de
 // verdade tem um) separa a ficha dele no 🎁 sorteio da dos pagadores sem nome
@@ -6334,15 +6336,14 @@ const RE_ID_PIX_RESUMO = /^pix-h[0-9a-f]{24}$/;
 function ehComentarioPix(m) { return !!m && typeof m === 'object' && !Array.isArray(m) && (m.platform === 'pix' || m.platform === 'doacao'); }
 function idPixParaRede(id) { return 'pix-h' + crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 24); }
 function idPixParaViewer(id) { return typeof id === 'string' && id.startsWith('pix-') && !RE_ID_PIX_RESUMO.test(id) ? idPixParaRede(id) : id; }
-function nomePixParaRede() {
-  if (!pedidosLigado()) return 'completo';
+function nomePixParaRede(viewer) {
+  if (!pedidosLigado()) return viewer ? 'primeiro' : 'completo';
   const v = state.settings.pedidos && state.settings.pedidos.nomePix;
   return v === 'completo' || v === 'anonimo' ? v : 'primeiro';
 }
-function pixParaRede(m, viewer) {
+function pixParaRede(m, viewer, modo = nomePixParaRede(viewer)) {
   if (!ehComentarioPix(m)) return m;
   let out = m;
-  const modo = nomePixParaRede();
   const semNome = m.author === PIX_SEM_NOME || (!!m.pix && typeof m.pix === 'object' && m.pix.semNome === true);
   if (modo !== 'completo' && !semNome && typeof m.author === 'string' && m.author.trim()) {
     const nome = nomeCivilPedidos(m.author, modo);
@@ -7234,6 +7235,8 @@ function trackParticipant(message, notify = true) {
   if ((message.badges || []).includes('bot')) return;
   // 🎁 v0.195: presente sem dizer de que canal veio contaria a mesma pessoa duas vezes
   if (message.presente && !message.authorId && !message.authorLogin) return;
+  // 🎁 v0.195: recuperada de uma queda, mas escrita antes de a lista recomeçar? Não concorre
+  if (posicaoNaLinha(message) < listaDesde) return;
   // 📨/💬 Telegram e WhatsApp so concorrem se o seletor do sorteio estiver ligado
   const confSorteio = state.settings.raffle || {};
   if (message.platform === 'telegram' && confSorteio.telegramSorteio !== true) return;
@@ -7454,7 +7457,11 @@ async function lerAntes(lista, { dia, ate, primeiro }) {
     ate = p.ate;
     for (const linha of p.linhas.reverse()) {
       let m = null;
-      try { const entry = JSON.parse(linha); m = entry.t === 'chat' && entry.m; } catch { /* linha vazia ou estragada */ }
+      try {
+        const entry = JSON.parse(linha);
+        if (entry.t === 'apagou') anotarTiradas(entry);
+        m = entry.t === 'chat' && !entry.tirada && entry.m;
+      } catch { /* linha vazia ou estragada */ }
       if (!m || !m.id) continue;
       const lugar = posicaoNaLinha(m);
       // A live passou da meia-noite? O registro da véspera acaba onde o de hoje começa. Senão, já é outra live
@@ -7462,8 +7469,9 @@ async function lerAntes(lista, { dia, ate, primeiro }) {
       outroDia = false;
       primeiro = Math.min(primeiro, lugar);
       // Quem entrou ao vivo tem o lugar da hora em que chegou, e tudo o que está antes dele no
-      // arquivo chegou antes; o recuperado de uma queda tem o lugar da hora em que foi escrito
-      if (lugar !== m.timestamp) desde = Math.min(desde, lugar);
+      // arquivo chegou antes; o recuperado de uma queda (e a doação da LivePix, que é consultada
+      // de tempos em tempos) tem o lugar da hora em que foi escrito
+      if (!m.fromHistory && m.platform !== 'livepix' && lugar !== m.timestamp) desde = Math.min(desde, lugar);
       if (daLista(m, lista) && !ehMensagemDeTeste(m) && !deOutraConta(m) && !foiTirada(m)) mensagens.push(comAvatarDoCache(m));
     }
   }
@@ -7651,6 +7659,8 @@ function limparDados(escopo) {
     }
     state.connections = {};
     persistConnections();
+    abertoAte = {};
+    anotarAberto(); // 💬 v0.195: até quando cada chat foi lido
     // 🎬 A conexão com o OBS também é uma conexão: esquece porta e senha
     obsConfig.host = '127.0.0.1';
     obsConfig.port = 4455;
@@ -8160,7 +8170,7 @@ function messageSearchText(message, papel = 'local') {
   // 📱 v0.190: para quem só assiste, a menção antiga do log não acha pelo número
   const runs = semTelefone && message.platform === 'whatsapp' ? runsSemMencaoWa(message.runs, null) : message.runs;
   const text = (runs || []).map((r) => (r.type === 'emote' ? (r.alt || '') : (r.text || ''))).join('');
-  const nome = papel === 'local' ? message.author : pixParaRede(message, false).author;
+  const nome = papel === 'local' ? message.author : pixParaRede(message, semTelefone).author;
   const autor = (semTelefone ? nomeParaFora(nome, message.platform) : nome) || '';
   // 🪙 v0.195: o nome da recompensa e o do presente também acham o comentário
   return normSearch([autor, text, message.resgate?.titulo, message.presente?.nome].filter(Boolean).join(' '));
@@ -8335,8 +8345,10 @@ function restoreFromLog() {
     // que veio de um backup também continua valendo
     const olhar = (entry) => {
       if (entry.t === 'chat' && entry.m) guardar(entry.m);
+      else if (entry.t === 'apagou') anotarTiradas(entry);
       else if (entry.t === 'zerou') {
         state.participants.clear();
+        listaDesde = Number(entry.at) || 0;
         if (entry.pessoas > 0) listaMexida = { em: Number(entry.at) || 0, pessoas: Number(entry.pessoas), por: String(entry.por || '') };
       } else if (entry.t === 'participantes') trazerParticipantes(entry.lista, Number(entry.at) || 0, true);
       else if (entry.t === 'sairam') for (const chave of Array.isArray(entry.chaves) ? entry.chaves : []) state.participants.delete(chave);
@@ -8391,9 +8403,10 @@ function restoreFromLog() {
       fs.closeSync(fd);
     }
     if (!total) return;
-    state.recent = recentes.sort(porLugar).slice(-MAX_RECENT);
+    const naTela = (lista, teto) => lista.filter((m) => !foiTirada(m)).sort(porLugar).slice(-teto);
+    state.recent = naTela(recentes, MAX_RECENT);
     state.recentByPlatform = {};
-    for (const [rede, lista] of Object.entries(porRede)) state.recentByPlatform[rede] = lista.sort(porLugar).slice(-MAX_RECENT_REDE);
+    for (const [rede, lista] of Object.entries(porRede)) state.recentByPlatform[rede] = naTela(lista, MAX_RECENT_REDE);
     // 🌐 v0.179: frase de abertura — sai no idioma da janela preta, como o banner
     console.log('  ' + tcons('📜 Recuperei $1 comentários do log de hoje ($2).', total, path.basename(logPath)));
   } catch { /* sem log de hoje: comeco limpo */ }
@@ -8532,14 +8545,34 @@ function ehMensagemDeTeste(m) {
 // `teste` = limpeza dos comentários de mentira, pedida pelo streamer. Não é
 // moderação: por isso ela não obedece ao «espelhar o que a moderação apagou»,
 // que é sobre as redes, não sobre a nossa própria bagunça de teste.
-const tiradas = { ids: new Set(), autores: new Map(), tudo: new Map() }; // «rede:id» · «rede:pessoa» → até que hora · rede → até que hora
+// 💬 v0.195: o que já saiu não volta — nem pelo começo da live lido do registro, nem pelo
+// histórico de depois de uma queda, nem ao reabrir o programa (o registro do dia guarda os avisos)
+const tiradas = { ids: new Set(), autores: new Map(), tudo: new Map() }; // «rede:id» · «rede:pessoa» → até onde · rede → até onde
+function anotarTiradas({ platform, ids, autor, tudo, at, seq }) {
+  const ate = { ordem: Number(at) || 0, seq: Number(seq) || 0 };
+  const marcar = (mapa, chave) => { if (!mapa.has(chave) || depois(ate, mapa.get(chave))) mapa.set(chave, ate); };
+  for (const id of ids || []) tiradas.ids.add(`${platform}:${id}`);
+  if (autor) marcar(tiradas.autores, `${platform}:${autor}`);
+  if (tudo) marcar(tiradas.tudo, platform);
+}
 function foiTirada(m) {
+  if (state.settings.chat?.apagarRemovidas === false) return false;
   if (tiradas.ids.has(`${m.platform}:${m.id}`)) return true;
-  const ate = Math.max(tiradas.tudo.get(m.platform) || 0, ...[m.authorLogin, m.authorId, m.author]
-    .map((x) => (x && tiradas.autores.get(`${m.platform}:${String(x).toLowerCase()}`)) || 0));
-  return ate >= posicaoNaLinha(m);
+  return [tiradas.tudo.get(m.platform), ...[m.authorLogin, m.authorId, m.author]
+    .map((x) => x && tiradas.autores.get(`${m.platform}:${String(x).toLowerCase()}`))].some((ate) => ate && !depois(m, ate));
 }
 function removerMensagens({ platform, ids, autor, tudo, teste }) {
+  const alvos = new Set((ids || []).map(String));
+  const quem = autor ? String(autor).toLowerCase() : null;
+  if (!teste) {
+    // (o histórico da Twitch conta de novo, a cada volta, os que já se sabia apagados)
+    for (const id of alvos) if (tiradas.ids.has(`${platform}:${id}`)) alvos.delete(id);
+    if (!alvos.size && !quem && !tudo) return;
+    ids = [...alvos];
+    const saiu = { at: Date.now(), seq: messageSeq, platform, ids, autor: quem, tudo: !!tudo };
+    anotarTiradas(saiu);
+    appendLog({ t: 'apagou', ...saiu });
+  }
   // 🙋 v0.192: os Pedidos ouvem a moderação ANTES da regra do chat (o «espelhar
   // o que a moderação apagou» é sobre o painel, não sobre a fila): mensagem
   // apagada ou autor banido ganha a marca no pedido (pago nunca é recusado
@@ -8550,13 +8583,6 @@ function removerMensagens({ platform, ids, autor, tudo, teste }) {
     catch (err) { console.error('  ⚠️ 🙋 Pedidos: o aviso da moderação não chegou aos pedidos:', (err && err.message) || err); }
   }
   if (!teste && state.settings.chat?.apagarRemovidas === false) return;
-  const alvos = new Set((ids || []).map(String));
-  const quem = autor ? String(autor).toLowerCase() : null;
-  if (!teste) { // 💬 v0.195: o painel que buscar o começo da live no registro não traz de volta o que saiu
-    for (const id of alvos) tiradas.ids.add(`${platform}:${id}`);
-    if (quem) tiradas.autores.set(`${platform}:${quem}`, Date.now());
-    if (tudo) tiradas.tudo.set(platform, Date.now());
-  }
   const combina = (m) => {
     if (!m || (platform && m.platform !== platform)) return false;
     if (teste) return ehMensagemDeTeste(m);
@@ -8625,16 +8651,24 @@ let messageSeq = 0;
 // cada um vem com o horário de alguns segundos atrás. Ordenar pelo horário
 // fazia o lote do YouTube furar a fila da Twitch/Kick que já tinha chegado —
 // era o "atropelo" entre as redes no unificado e na coluna geral.
-// Só o histórico recuperado (mensagens BEM mais velhas, de minutos atrás)
+// Só o histórico recuperado (e as mensagens BEM mais velhas, de minutos atrás)
 // mantém o horário real, para voltar ao lugar certo do passado em vez de
 // aparecer como se fosse novidade.
 const JANELA_CHEGADA_MS = 60000;
-// O lugar de cada mensagem na linha do tempo, decidido UMA VEZ na chegada
-function ordemDaMensagem(message) {
-  const agora = Date.now();
-  const ts = Number(message.timestamp);
-  if (Number.isFinite(ts) && agora - ts > JANELA_CHEGADA_MS) return ts; // histórico
-  return agora; // ao vivo: vale o momento em que chegou aqui
+// ⏱️ v0.195: a hora em que foi escrita, pelo relógio deste computador (que pode estar errado)
+const escritaEm = (message) => Math.min(Number(message.timestamp) + desvioDoRelogio(), Date.now());
+// O lugar de cada mensagem na linha do tempo, decidido UMA VEZ na chegada. (v0.195: a que
+// volta ao horário real leva a marca fromHistory, venha de que rede vier; só a doação não:
+// o site dela é consultado de tempos em tempos, e quem assiste ainda não a viu)
+function marcarOrdem(message) {
+  const agora = Date.now(), escrita = escritaEm(message);
+  if (Number.isFinite(escrita) && (message.fromHistory || agora - escrita > JANELA_CHEGADA_MS)) {
+    if (message.platform !== 'livepix' && message.platform !== 'pixgg') message.fromHistory = true;
+    message.ordem = escrita;
+  } else {
+    delete message.fromHistory;
+    message.ordem = agora; // ao vivo: vale o momento em que chegou aqui
+  }
 }
 // Onde a mensagem mora na fila (mensagens antigas, salvas antes da v0.53,
 // não têm 'ordem': o horário real continua valendo para elas)
@@ -8715,7 +8749,12 @@ function feedDrip() {
 
 function feedFlush() {
   if (feedQueue.length) {
-    feedReleasing.push(...feedQueue.splice(0));
+    // 💬 v0.195: os recuperados de uma queda entram juntos, cada um no lugar dele. Saindo um
+    // a um, os comentários de agora esperavam todos eles passarem
+    for (const m of feedQueue.splice(0)) {
+      if (m.fromHistory) feedReleaseOne(m);
+      else feedReleasing.push(m);
+    }
     while (feedReleasing.length > FEED_QUEUE_MAX) feedReleaseOne(feedReleasing.shift());
     feedPendingBroadcast();
   }
@@ -8845,7 +8884,7 @@ function onChatMessage(message) {
   message.seq = ++messageSeq;
   // 🕒 O lugar na linha do tempo é decidido AQUI, na chegada, e viaja junto
   // com a mensagem: painel, chat fixo e overlay usam todos o mesmo número
-  message.ordem = ordemDaMensagem(message);
+  marcarOrdem(message);
   platformTotals[message.platform] = (platformTotals[message.platform] || 0) + 1;
   contarCategorias(message);
   marcarRobo(message);
@@ -8871,6 +8910,8 @@ function onChatMessage(message) {
     if (converted) message.superchat.converted = converted;
   }
   trackParticipant(message);
+  // 🛡️ v0.195: recuperada depois de uma queda, mas a moderação já tinha apagado? Fica só no registro
+  if (foiTirada(message)) { appendLog({ t: 'chat', m: message, tirada: true }); feedPendingBroadcast(); return; }
   raffleObservarMensagem(message); // 🎁 1ª resposta de ganhador pós-sorteio
   if (message.midia) transcreverMidia(message.midia); // 🎙️ rascunho no cartão (Labs)
   appendLog({ t: 'chat', m: message }); // o log e a busca não esperam a fila
@@ -8891,7 +8932,7 @@ function onChatMessage(message) {
   // nunca mexe no message (o mesmo objeto das colunas, da fila e do log); a
   // variável é lida na hora (restaurar e limpar remontam o núcleo)
   if (pedidosLigado() && pedidosProntos()) {
-    try { pedidosNucleo.observar(message); }
+    try { pedidosNucleo.observar({ ...message, timestamp: escritaEm(message) }); }
     catch (err) { console.error('  ⚠️ 🙋 Pedidos: a mensagem não virou pedido por um erro:', (err && err.message) || err); }
   }
 }
@@ -8998,8 +9039,9 @@ const quemMandou = (ws) => (ws.controleExterno ? 'controle' : ws.role === 'local
 // A lista mudou à mão antes da rodada: zerada, ou trazida de um backup. Vai escrito na rodada
 // seguinte ({ em, pessoas, por, backup }), e no log do dia, que refaz a lista ao reabrir o programa.
 let listaMexida = null;
+let listaDesde = 0; // 🎁 v0.195: a hora em que a lista recomeçou
 function zerarParticipantes(por, anotar = true) {
-  const pessoas = state.participants.size, em = Date.now();
+  const pessoas = state.participants.size, em = listaDesde = Date.now();
   state.participants.clear();
   if (pessoas) listaMexida = { em, pessoas, por };
   // (até com a lista vazia: quem falou hoje e está fora dela, por um ajuste, não entra ao reabrir)
@@ -9017,6 +9059,7 @@ function trazerParticipantes(bruto, em, aoReabrir = false) {
   state.participants = new Map(lista);
   for (const [chave, p] of lista) if (p.teste) participantesDeTeste.add(chave);
   listaMexida = { em, pessoas: state.participants.size, por: 'painel', backup: true };
+  listaDesde = em;
 }
 // Quem sai sem «↺ Zerar» (a rede trocou de conta, ou o 🧹 dos testes) também vai para o log:
 // senão voltava ao reabrir, com a lista que veio de um backup
@@ -9122,6 +9165,7 @@ function raffleArmarVez(r, vez, extraMs = 0) {
   const seg = numeroEntre(conf.respostaSegundos, 5, 600, 60);
   r.vez = vez;
   r.prazoAte = Date.now() + extraMs + seg * 1000;
+  (r.prazos ||= [])[vez] = { de: Date.now(), ate: r.prazoAte };
   raffleRespostaTimer = setTimeout(() => {
     raffleRespostaTimer = null;
     if (state.raffle !== r || !r.visible) return;
@@ -9147,8 +9191,8 @@ function raffleObservarMensagem(message) {
   // ⏮️ Mensagem escrita ANTES do sorteio não vale: o polling do YouTube e os
   // históricos de reconexão (Twitch/Kick) entregam mensagens antigas com
   // atraso — sem esta trava, uma frase pré-sorteio "entregava o prêmio".
-  const ts = Number(message.timestamp);
-  if (Number.isFinite(ts) && ts > 0 && ts < r.drawnAt) return;
+  const quando = escritaEm(message);
+  if (quando < r.drawnAt) return;
   const conf = state.settings.raffle || {};
   const modoUm = conf.respostaTimer === true && conf.respostaModo !== 'varios';
   const autor = String(message.author || '').toLowerCase();
@@ -9156,20 +9200,25 @@ function raffleObservarMensagem(message) {
   // 🔒 v0.127.1: o ganhador é reconhecido pela chave (id da rede), não só
   // pelo nome — outra pessoa com o mesmo nome não "responde" por ele.
   // Ganhadores de antes desta versão (sem chave) seguem pelo nome.
-  const i = r.winners.findIndex((w, idx) => !r.respostas[idx] && !r.expirados[idx]
+  const i = r.winners.findIndex((w, idx) => !r.respostas[idx]
     && w.platform === message.platform
     && (w.chave ? w.chave === chave : String(w.author).toLowerCase() === autor));
   if (i === -1) return;
+  // ⌛ v0.195: respondeu dentro do prazo, mas a mensagem só chegou aqui depois (a conexão
+  // tinha caído, ou o chat demorou uns segundos)? A resposta vale
+  const noPrazo = r.expirados[i] && quando >= r.prazos?.[i]?.de && quando <= r.prazos[i].ate;
+  if (r.expirados[i] && !noPrazo) return;
   // Modalidade "um premiado": SÓ a resposta de quem está NA VEZ conta — com o
-  // prêmio já entregue (ou tudo expirado), nada mais entra no pódio.
-  if (modoUm && i !== r.vez) return;
+  // prêmio já entregue, nada mais entra no pódio.
+  if (modoUm && i !== r.vez && (!noPrazo || r.respostas.some(Boolean))) return;
   // ☎️ v0.194: o ganhador que responde com o telefone dele não o vê na live, nem no registro
   const texto = NOME_PUBLICO.semNumero(textoDosRuns(message.runs)).slice(0, 200);
   // 🎁 v0.195: um resgate ou presente sem nada escrito não é o ganhador respondendo
   if (!texto.trim() && (message.resgate || message.presente)) return;
   r.respostas[i] = { texto, em: Date.now() };
+  r.expirados[i] = false;
   registroSorteios.depois(r.registro, { t: 'resposta', lugar: i, texto });
-  if (r.vez === i) {
+  if (r.vez === i || (modoUm && noPrazo)) {
     // Respondeu na vez: no modo "um" o prêmio está entregue (timer PARA);
     // no modo "vários" a vez passa para o próximo colocado
     raffleArmarVez(r, modoUm ? null : raffleProximaVez(r, i + 1));
@@ -9882,6 +9931,46 @@ const CONNECTORS = {
   livepix: LivePixConnector, // 💜 v0.174: pela API oficial
   pixgg: PixGGConnector, // 💚 v0.175: pelo canal do widget (autorizado pela PixGG, fora da API oficial)
 };
+// 💬 v0.195: até que hora o chat de cada conta estava aberto ({ 'twitch:canal': hora }). Numa
+// live parada o último comentário é antigo: só isto diz há quanto tempo o programa não lê
+const ABERTO_FILE = path.join(DATA_DIR, 'aberto.json');
+let abertoAte = {};
+try { abertoAte = { ...JSON.parse(fs.readFileSync(ABERTO_FILE, 'utf8')) }; } catch { /* ainda não existe */ }
+let abertoGravado = '{}';
+function anotarAberto() {
+  const agora = Date.now();
+  for (const rede of Object.keys(state.connectors)) {
+    if (state.status[rede]?.state === 'connected') abertoAte[`${rede}:${normalizarConta(rede, state.connections[rede]?.channel)}`] = agora;
+  }
+  for (const [conta, hora] of Object.entries(abertoAte)) if (!(agora - hora < 60 * 60 * 1000)) delete abertoAte[conta];
+  const texto = JSON.stringify(abertoAte);
+  if (texto === abertoGravado) return;
+  try { gravarPrivado(ABERTO_FILE, texto); abertoGravado = texto; } catch { /* disco cheio ou protegido: fica para a próxima */ }
+}
+setInterval(anotarAberto, 30000).unref();
+process.on('exit', anotarAberto);
+// O que já estava no fim do registro da véspera, para quem fecha antes da meia-noite e abre
+// depois: { 'twitch:canal': hora do último comentário }
+const ultimoDaVespera = {};
+function lembrarDaVespera() {
+  const dia = listarDiasDeLog().filter((d) => d.dia < diaDoLog()).at(-1);
+  if (!dia) return;
+  try {
+    const fd = fs.openSync(path.join(LOGS_DIR, `chat-${dia.dia}.jsonl`), 'r');
+    const fim = Buffer.alloc(Math.min(dia.bytes, 1024 * 1024));
+    try { fs.readSync(fd, fim, 0, fim.length, dia.bytes - fim.length); } finally { fs.closeSync(fd); }
+    for (const linha of fim.toString('utf8').split('\n')) {
+      let e = null;
+      try { e = JSON.parse(linha); } catch { continue; } // (a primeira pode estar pela metade)
+      if (e?.t === 'apagou') anotarTiradas(e);
+      if (e?.t !== 'chat' || !e.m?.id || ehMensagemDeTeste(e.m)) continue;
+      markSeen(e.m.id);
+      const conta = `${e.m.platform}:${e.m.conta || ''}`;
+      ultimoDaVespera[conta] = Math.max(ultimoDaVespera[conta] || 0, Number(e.m.timestamp) || 0);
+    }
+  } catch { /* sem o registro da véspera, segue */ }
+}
+
 function connect(platform, channel, options = {}) {
   // hasOwnProperty: sem isso, "constructor"/"toString" passavam por conector
   // válido e a tentativa de usá-los derrubava o programa.
@@ -9920,6 +10009,7 @@ function connect(platform, channel, options = {}) {
   // da @ certa antes mesmo de falhar. Mesma @: confere na hora, como antes.
   let trocaPendente = null;
   const contaNova = normalizarConta(platform, channel);
+  const antes = contaNova === normalizarConta(platform, state.connections[platform]?.channel) && state.connectors[platform];
   {
     const contaAntiga = normalizarConta(platform, state.connections[platform]?.channel);
     if (contaAntiga && contaAntiga !== contaNova) trocaPendente = { contaNova, contaAntiga };
@@ -9953,14 +10043,17 @@ function connect(platform, channel, options = {}) {
     if (platform === 'youtube' && videoAnterior && instance.videoId && instance.videoId === videoAnterior) return;
     trocarDeConta(platform, troca.contaNova, troca.contaAntiga);
   };
-  // 💬 v0.195: todos os comentários, sempre. A conexão caiu, ou o programa reabriu no meio
-  // da live (o último comentário desta conta tem menos de 1 hora)? O leitor busca o que foi
-  // enviado depois dele. A hora é a que a própria rede deu, e não a do relógio daqui
-  const ultimoDaConta = () => Math.max(0, ...(state.recentByPlatform[platform] || [])
+  // 💬 v0.195: todos os comentários, sempre. A conexão caiu, ou o programa ficou fechado por
+  // menos de 1 hora? O leitor busca o que foi escrito nesse meio-tempo. Vale a hora do último
+  // comentário (a que a própria rede deu) ou, se for depois dela, a de quando se parou de ler
+  const ultimoDaConta = () => Math.max(ultimoDaVespera[`${platform}:${contaNova}`] || 0, ...(state.recentByPlatform[platform] || [])
     .filter((m) => (m.conta || '') === contaNova && !ehMensagemDeTeste(m)).map((m) => Number(m.timestamp) || 0));
-  const ligouEm = Date.now();
-  const antes = ultimoDaConta();
-  const retomaDe = ligouEm - antes < 60 * 60 * 1000 ? antes : 0;
+  const ligouEm = Date.now(), ultimoAoLigar = ultimoDaConta();
+  const recente = (hora) => ligouEm - hora < 60 * 60 * 1000;
+  // (1 minuto de folga: a conexão pode ter morrido um pouco antes de o programa perceber)
+  const aberto = (abertoAte[`${platform}:${contaNova}`] || 0) - 60 * 1000;
+  // 🔄 no meio de uma queda: vale a hora do leitor que já estava tentando
+  const partida = antes ? Math.max(antes.partida || 0, aberto) : recente(aberto) ? aberto : recente(ultimoAoLigar) ? 0 : ligouEm;
   const handlers = {
     // 🔀 v0.172: só o conector ATUAL entrega — um trocado/desligado, com uma
     // consulta ainda no ar, não pode carimbar comentário com a @ nova
@@ -9971,10 +10064,10 @@ function connect(platform, channel, options = {}) {
     twitchClientId: getTwitchClientId,
     // Recuperar mensagens perdidas ao (re)conectar? (Labs, ligado por padrão)
     recoverEnabled: () => state.settings.labs?.recoverHistory === true,
-    // 💬 v0.195: a partir de que hora faltam comentários (jaLeu: este leitor já esteve
-    // conectado). Na primeira vez, sem nenhum de antes, não falta nada
-    // nenhum ainda? Desde o clique em conectar: a rede pode demorar a responder, e a live, a começar
-    desde: () => Math.max(ultimoDaConta(), retomaDe || ligouEm),
+    // 💬 v0.195: a partir de que hora faltam comentários. Nenhum ainda? Desde o clique em
+    // conectar: a rede pode demorar a responder, e a live, a começar. (outraLive: desta live do
+    // canal ainda não veio nada, e o último comentário é de outra)
+    desde: (outraLive) => Math.max(outraLive ? ultimoAoLigar : ultimoDaConta(), partida && partida - desvioDoRelogio()),
     moeda: moedaLigada, // 🪙 v0.195
     // 👥 v0.141: aceitar mensagens de grupo, canal e comunidade? Perguntado
     // a CADA mensagem — virar o seletor vale na hora, sem reconectar nada.
@@ -10007,6 +10100,7 @@ function connect(platform, channel, options = {}) {
       if (statusState === 'connected') confirmarTroca(); // 🔀 v0.179
       if (statusState === 'connected' && platform === 'youtube') setTimeout(() => pollAudience().catch(() => {}), 100); // 🚦 v0.195: pode ser outra live
       setStatus(platform, statusState, detail, extra);
+      if (statusState === 'connected') anotarAberto(); // 💬 v0.195
     },
     liveAtual: () => state.status[platform]?.live, // 🚦 v0.195
     onLive: (live) => {
@@ -10046,6 +10140,7 @@ function connect(platform, channel, options = {}) {
     }
   }
   const instance = new ConnectorFinal(String(channel), handlers, opcoesFinal);
+  instance.partida = partida; // 💬 v0.195
   state.connectors[platform] = instance;
   // Memoria: lembra o canal para preencher e reconectar na proxima vez
   const tokenCifradoAntes = state.connections[platform]?.tokenCifrado; // 🔑 v0.179
@@ -10076,6 +10171,7 @@ function disconnect(platform, silent = false) {
   if (!Object.prototype.hasOwnProperty.call(CONNECTORS, platform)) return; // 🔒 v0.177
   const instance = state.connectors[platform];
   if (instance) {
+    anotarAberto(); // 💬 v0.195: até aqui o chat desta conta estava sendo lido
     try { instance.entregarPendentes?.(); } catch {} // 🎁 v0.195
     delete state.connectors[platform];
     try { instance.stop(); } catch {}
@@ -14078,13 +14174,19 @@ function tratarMensagem(ws, raw) {
       const lista = String(msg.lista || '__all'); // («aba:» = para uma aba do painel, que tem a própria conta)
       if (ws.lendoAntes || !/^(aba:)?\w{2,20}$/.test(lista)) break;
       ws.lendoAntes = true;
-      const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(msg.dia)) ? msg.dia : diaDoLog();
-      const ate = Number.isSafeInteger(msg.ate) && msg.ate >= 0 ? msg.ate : undefined;
-      const primeiro = Math.min(Number(msg.primeiro) || Infinity, comecoDaMemoria());
+      // 🔒 Rever outros dias é da permissão 🗄️: quem só tem a 🔎 continua de onde uma leitura
+      // dele parou, ou começa pelo fim do registro de hoje, e chega no máximo ao começo da live
+      const ponto = (p) => JSON.stringify([p.dia, p.ate, p.primeiro]);
+      const dados = ws.pontosDoAntes || (ws.pontosDoAntes = new Set());
+      const de = ws.role !== 'viewer' || security.permissions.logs === true || dados.has(ponto(msg)) ? msg : {};
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(de.dia)) ? de.dia : diaDoLog();
+      const ate = Number.isSafeInteger(de.ate) && de.ate >= 0 ? de.ate : undefined;
+      const primeiro = Math.min(Number(de.primeiro) || Infinity, comecoDaMemoria());
       const respiro = new Promise((r) => setTimeout(r, ws.role === 'local' ? 0 : 400));
       lerAntes(lista.replace('aba:', ''), { dia, ate, primeiro }).catch(() => ({ mensagens: [], fim: true })).then(async (r) => {
         await respiro;
         ws.lendoAntes = false;
+        dados.add(ponto(r));
         if (ws.readyState === 1) enviarAo(ws, { type: 'antes', lista, ...r });
       }).catch(() => { ws.lendoAntes = false; });
       break;
@@ -16855,7 +16957,7 @@ function controleCatalogo(idioma) {
 // O retrato do momento, para aparelhos que mostram estado (Companion etc.)
 function controleEstado() {
   // (💠 v0.192: o destaque do Pix do banco sem o nº do pagamento e com o nome pela opção)
-  const f = state.featured ? pixParaRede(state.featured, true) : null;
+  const f = state.featured ? pixParaRede(state.featured, true, nomePixParaRede()) : null;
   // 📱 v0.189: o retrato vai para aparelhos que mostram o nome numa tecla ou
   // numa tela (Companion, Stream Deck...) — o autor que É um número sai com o
   // mesmo apelido da tela pública e de quem só assiste (📱 Convidado XYZ); o
@@ -17066,6 +17168,7 @@ if (recargaTimer.unref) recargaTimer.unref();
 currency.init(DATA_DIR);
 loadClimaChaves(); // 🌤️ v0.167
 sincronizarClima(); // 🌤️ v0.168.3: com cidade cadastrada, já busca no boot (o painel mostra o tempo mesmo fora da tela)
+lembrarDaVespera();
 restoreFromLog();
 // 💬 v0.195: a live do registro de hoje começou antes da meia-noite? O painel também volta até lá
 lerAntes('__all', { dia: diaDoLog(), ate: 0, primeiro: comecoDaMemoria() })

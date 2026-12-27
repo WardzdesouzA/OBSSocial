@@ -590,6 +590,7 @@ class KickConnector {
       selos: selosDaKick(brutos, brutosV2, this.arteAssinante),
       runs: buildRuns(String(data.content || '')),
       timestamp: ts,
+      ...(fromHistory ? { fromHistory: true } : {}),
     });
   }
 
@@ -670,6 +671,7 @@ class KickConnector {
   // (v0.195: so o que veio de `desde` para ca; devolve a hora do mais novo)
   async fetchHistory(desde, pausa = (ms) => new Promise((r) => setTimeout(r, ms))) {
     if (desde === Infinity) return true;
+    desde = Math.floor(desde / 1000) * 1000; // a hora das mensagens vem só em segundos
     // O endpoint de mensagens usa o ID NUMERICO do canal (com o slug ele
     // responde erro e o historico nunca vinha). Tentamos o id primeiro e o
     // slug como reserva, caso o formato mude de novo.

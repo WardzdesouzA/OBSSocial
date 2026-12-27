@@ -98,6 +98,20 @@ function redeFora(err) {
 let vigiarPrograma = null;
 function configurarVigia(fn) { vigiarPrograma = typeof fn === 'function' ? fn : null; }
 
+// ⏱️ v0.195: a hora dos comentários vem da rede, e o relógio deste computador pode estar
+// errado. A diferença sai do cabeçalho «Date» das respostas. Ele só tem segundos, e o pedido
+// demora um pouco: se a hora certa cabe nessa folga (e em mais 2 s), a diferença é zero
+let desvio = 0;
+function medirRelogio(saida, data, guardada) {
+  const hora = Date.parse(data);
+  if (!hora || Number(guardada) > 0) return; // resposta guardada no caminho: a hora pode ser a de antes
+  const menor = saida - hora - 1000, maior = Date.now() - hora;
+  const nova = menor > 2000 || maior < -2000 ? maior : 0;
+  if (Math.abs(nova - desvio) > 2000) desvio = nova; // (cada resposta demora um pouco diferente)
+}
+// Em milissegundos: positivo quando o relógio daqui está adiantado
+const desvioDoRelogio = () => desvio;
+
 // Roda um programa mandando `entrada` pela entrada padrão; devolve stdout/stderr
 function rodarPrograma(exe, args, entrada, tempoMs) {
   return new Promise((resolve, reject) => {
@@ -195,10 +209,12 @@ function criarCaminhos(op) {
     ? AbortSignal.any([AbortSignal.timeout(p.tempoMs), p.sinal]) : AbortSignal.timeout(p.tempoMs));
 
   async function viaFetch(p) {
+    const saida = Date.now();
     const res = await fetch(p.url, {
       method: p.method, headers: p.headers, body: p.body, redirect: 'follow',
       signal: sinalDe(p),
     });
+    medirRelogio(saida, res.headers.get('date'), res.headers.get('age'));
     return { status: res.status, texto: await res.text() };
   }
 
@@ -211,7 +227,9 @@ function criarCaminhos(op) {
       if (p.body != null) headers['Content-Length'] = Buffer.byteLength(p.body);
       const opcoes = { method: p.method, headers, timeout: p.tempoMs };
       if (mod === https) opcoes.agent = agenteDoChrome();
+      const saida = Date.now();
       const req = mod.request(alvo, opcoes, (res) => {
+        medirRelogio(saida, res.headers.date, res.headers.age);
         let corpo = '';
         res.setEncoding('utf8');
         res.on('data', (c) => { if (corpo.length < CORPO_MAX) corpo += c; });
@@ -394,4 +412,4 @@ function criarCaminhos(op) {
   return { pedir, configurar, estado, explicacaoBarrado, nomeDaVia: (v) => VIA_NOME[v] || v, rede, rotulo };
 }
 
-module.exports = { criarCaminhos, VIAS, VIA_NOME, UA_CHROME, redeFora, configurarVigia };
+module.exports = { criarCaminhos, VIAS, VIA_NOME, UA_CHROME, redeFora, configurarVigia, medirRelogio, desvioDoRelogio };

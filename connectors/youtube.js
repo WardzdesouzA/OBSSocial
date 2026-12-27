@@ -328,9 +328,11 @@ class YouTubeConnector {
     // que o YouTube disponibiliza do que foi enviado enquanto estavamos fora.
     // O conjunto "seen" garante que nada entre duas vezes nas reconexoes.
     // (v0.195: na primeira conexao, o que falta e o que vier depois da mais nova delas)
+    // (e, desta live ainda não lida, falta tudo o que veio desde que o canal foi ligado)
     const acoes = initialData.contents?.liveChatRenderer?.actions || [];
-    this.desde = Math.min(desdeQuando(this.handlers, this.jaLeu), this.faltaDesde, Math.max(0, ...acoes.map(horaDaAcao)));
-    this.jaLeu = true;
+    if (this.lida !== this.videoId && this.handlers.desde) this.faltaDesde = Math.min(this.faltaDesde, this.handlers.desde(true));
+    this.desde = Math.min(desdeQuando(this.handlers, this.lida === this.videoId), this.faltaDesde, Math.max(0, ...acoes.map(horaDaAcao)));
+    this.lida = this.videoId;
     this.lerHistorico(acoes);
   }
 
@@ -352,7 +354,7 @@ class YouTubeConnector {
     const res = await numerosDoVideo(id, this.clientVersion, this.apiKey).catch(() => null);
     if (this.stopped || situacaoDoVideo(res?.json) !== 'no-ar') return;
     this.videoId = id;
-    await this.initChat();
+    await this.initChat().catch((err) => { throw Object.assign(err, { outraLive: true }); });
     if (!this.stopped) this.handlers.onStatus('connected', `Lendo o chat da live ${this.videoId}`);
   }
 
@@ -442,6 +444,8 @@ class YouTubeConnector {
   // nada se perde; depois o chat é reaberto do zero, e o que faltou vem pelo histórico.
   // Devolve a espera até a próxima consulta (0: a leitura desta live parou)
   async recuperar(err) {
+    // 🚦 O chat da outra live do canal não abriu: a partida diz por quê, e insiste nela
+    if (err.outraLive) { this.start(); return 0; }
     this.falhas += 1;
     if (this.handlers.desde) this.faltaDesde = Math.min(this.faltaDesde, this.handlers.desde());
     if (err.barrado) {
@@ -602,6 +606,7 @@ class YouTubeConnector {
       superchat,
       runs,
       timestamp: renderer.timestampUsec ? Math.floor(Number(renderer.timestampUsec) / 1000) : Date.now(),
+      ...(this.lendoHistorico ? { fromHistory: true } : {}),
     };
     this.ultimaHora = mensagem.timestamp;
     // 🎟️ v0.119: Super Sticker — baixa a figurinha para a quarentena local e
@@ -647,6 +652,7 @@ class YouTubeConnector {
       entregues: 0,
       aviso: null,
       hora: (this.lendoHistorico && this.ultimaHora) || Date.now(),
+      historico: this.lendoHistorico && !!this.ultimaHora,
     };
     this.combos = [combo, ...this.combos].slice(0, 100);
     if (this.lendoHistorico) this.entregarPresente(combo, vezes);
@@ -686,6 +692,7 @@ class YouTubeConnector {
       superchat: null,
       runs: combo.imagem ? [{ type: 'emote', alt: combo.nome, url: combo.imagem, figurinha: true }] : [],
       timestamp: combo.hora,
+      ...(combo.historico ? { fromHistory: true } : {}),
     });
   }
 

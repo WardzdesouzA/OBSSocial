@@ -284,6 +284,7 @@ class BilibiliConnector {
       superchat,
       runs: [{ type: 'text', text }],
       timestamp: ts,
+      ...(extra.historico ? { fromHistory: true } : {}),
     });
   }
 
@@ -308,7 +309,7 @@ class BilibiliConnector {
       // duplicar caso o historico seja consultado de novo
       let hash = 0;
       for (const ch of `${item.nickname}|${item.text}`) hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
-      this.emit(item.nickname || 'anônimo', item.text, [], null, { id: idDaMarca(item.check_info) || `bili-h-${ts}-${hash}`, timestamp: ts, login: uid });
+      this.emit(item.nickname || 'anônimo', item.text, [], null, { id: idDaMarca(item.check_info) || `bili-h-${ts}-${hash}`, timestamp: ts, login: uid, historico: true });
     }
     return true;
   }

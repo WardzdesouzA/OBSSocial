@@ -2,6 +2,7 @@
 // 💬 v0.195 — Todos os comentários, sempre: a conexão que cai no meio da live volta
 // sozinha, e o que foi escrito nesse intervalo entra assim que ela volta.
 const WebSocket = require('ws');
+const { medirRelogio } = require('./caminhos');
 
 // Uma conexão pode morrer calada (o roteador reinicia, o computador dorme): o «close»
 // não chega, e o chat parava sem aviso. Sem nada por 15 s, pergunta «está aí?»; sem
@@ -11,6 +12,7 @@ const SILENCIO_MS = Number(process.env.OBS_TESTE_SILENCIO_MS) || 15000;
 function ligar(url, opcoes) {
   const ws = new WebSocket(url, opcoes);
   let ultimo = Date.now();
+  ws.on('upgrade', (res) => medirRelogio(ultimo, res.headers.date, res.headers.age));
   for (const sinal of ['open', 'message', 'ping', 'pong']) ws.on(sinal, () => { ultimo = Date.now(); });
   const relogio = setInterval(() => {
     const quieta = Date.now() - ultimo;

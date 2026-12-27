@@ -2616,9 +2616,12 @@ const hub = connectHub((event) => {
       if (m && !liveIndex.has(m.id)) {
         m.pendingRelease = true;
         // Fluxo suave da própria coluna: cada rede goteja no seu compasso,
-        // sem nunca esperar a fila das outras
-        m.colHold = true;
-        (colHoldQueues[m.platform] = colHoldQueues[m.platform] || []).push(m.id);
+        // sem nunca esperar a fila das outras (v0.195: o recuperado de uma
+        // queda vai direto para o lugar dele, sem segurar os de agora)
+        if (!m.fromHistory) {
+          m.colHold = true;
+          (colHoldQueues[m.platform] = colHoldQueues[m.platform] || []).push(m.id);
+        }
         addMessage(m, true);
         armColHold(m.platform);
         updateColBadges();
@@ -2762,7 +2765,8 @@ const hub = connectHub((event) => {
     case 'searchResults':
       // Ignora respostas de buscas antigas (o usuário já digitou outra coisa)
       if (normText(String(event.query || '').trim()) === searchQuery && searchQuery) {
-        searchResults = (event.results || []).slice().reverse(); // cronológico
+        // cronológico (💬 v0.195: o registro guarda a ordem de chegada, e o recuperado de uma queda chega depois)
+        searchResults = (event.results || []).slice().reverse().sort((a, b) => chegouDepois(a, b) - chegouDepois(b, a));
         searchTruncated = !!event.truncated || !!event.cortado; // (v0.179: cortado = orçamento da busca estourou)
         livePage = 0;
         renderLivePage();
@@ -3924,10 +3928,11 @@ function appendTo(listName, message, inSavedTab = false) {
   const item = buildItem(message, inSavedTab);
   // Com uma busca ativa, itens novos que nao combinam ja entram escondidos
   if (searchQuery && !(item.dataset.search || '').includes(searchQuery)) item.style.display = 'none';
-  // 💬 v0.195: cada um no seu lugar da linha do tempo (o recuperado de uma queda não vai para o fim)
+  // 💬 v0.195: cada um no seu lugar da linha do tempo (o recuperado de uma queda não vai para o
+  // fim). A Fila fica na ordem em que os comentários foram postos nela
   item.__msg = message;
   let vizinho = list.lastElementChild;
-  while (vizinho && vizinho.__msg && chegouDepois(vizinho.__msg, message)) vizinho = vizinho.previousElementSibling;
+  while (!inSavedTab && vizinho && vizinho.__msg && chegouDepois(vizinho.__msg, message)) vizinho = vizinho.previousElementSibling;
   if (vizinho) vizinho.after(item); else list.prepend(item);
   const itens = list.getElementsByClassName('chat-item');
   while (itens.length > (tetoDaAba[listName] || MAX_LIST_ITEMS)) { incompletaAntesDe('aba:' + listName, itens[0].__msg); itens[0].remove(); }
@@ -3954,7 +3959,7 @@ const tetoDaAba = {};
 function pintarMaisDaAba(nome) {
   const list = lists[nome];
   let botao = list.querySelector(':scope > .aba-mais');
-  if (!temMais('aba:' + nome)) { botao?.remove(); return; }
+  if (!ABAS_DO_DIA.includes(nome) || !temMais('aba:' + nome)) { botao?.remove(); return; }
   if (!botao) {
     botao = document.createElement('button');
     botao.className = 'aba-mais';
@@ -4758,6 +4763,11 @@ document.getElementById('pageNewest').onclick = () => { livePage = 0; antesPedid
 document.getElementById('pageNewer').onclick = () => { livePage = Math.max(0, livePage - 1); antesPedido = null; renderLivePage(); };
 document.getElementById('pageOlder').onclick = () => irParaPagina('__all', livePage + 1, (n) => { livePage = n; renderLivePage(); });
 
+function porNoLugar(lista, message) {
+  let i = lista.length;
+  while (i > 0 && chegouDepois(lista[i - 1], message)) i--;
+  lista.splice(i, 0, message);
+}
 function addMessage(message, live) {
   if (message.platform === 'doacao') message.platform = 'pix'; // 💝→💠 v0.174: apelido dos logs antigos
   const existente = liveIndex.get(message.id);
@@ -4774,12 +4784,10 @@ function addMessage(message, live) {
   // Entra na posição de CHEGADA (v0.53): o lote do YouTube não fura mais a
   // fila da Twitch/Kick, e o histórico recuperado continua indo para o
   // passado, sem embaralhar as colunas nem o unificado
-  let posM = liveMessages.length;
-  while (posM > 0 && chegouDepois(liveMessages[posM - 1], message)) posM--;
-  liveMessages.splice(posM, 0, message);
+  porNoLugar(liveMessages, message);
   podarMemoriaDoFeed();
   // Mensagem nova que combina com a busca ativa entra nos resultados na hora
-  if (live && searchQuery && searchResults && matchesSearch(message)) searchResults.push(message);
+  if (live && searchQuery && searchResults && matchesSearch(message)) porNoLugar(searchResults, message);
   if (!msgPlatforms.has(message.platform)) {
     msgPlatforms.add(message.platform);
     refreshPlatformVisibility();

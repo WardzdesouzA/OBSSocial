@@ -18,6 +18,7 @@ const path = require('path');
 // ✍️ v0.145: os marcadores de formatação do WhatsApp (*negrito*, _itálico_,
 // ~tachado~, `mono`) viram estilo de verdade no painel e nas telas
 const formato = require('./formato.js');
+const { medirRelogio, desvioDoRelogio } = require('./caminhos');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -464,7 +465,7 @@ class WhatsAppLocalConnector {
     return out;
   }
 
-  async processar(msg) {
+  async processar(msg, historico) {
     if (!msg?.key || msg.key.fromMe) return;
     const idMsg = String(msg.key.id || '');
     if (!idMsg || this.vistos.has(idMsg)) return;
@@ -514,6 +515,7 @@ class WhatsAppLocalConnector {
       waChatId: jid,
       waMessageId: idMsg,
       timestamp: (Number(msg.messageTimestamp) || Math.floor(Date.now() / 1000)) * 1000,
+      ...(historico ? { fromHistory: true } : {}),
     });
   }
 
@@ -548,6 +550,7 @@ class WhatsAppLocalConnector {
         logger: this.loggerMudo(),
         markOnlineOnConnect: false,
         syncFullHistory: false,
+        keepAliveIntervalMs: 15000, // 🔁 v0.195: a conexão que morre calada cai (e volta) em até 30 s
       });
       this.sock = sock;
       sock.ev.on('creds.update', () => {
@@ -583,19 +586,26 @@ class WhatsAppLocalConnector {
           }
           if (!this.parado) {
             // 🔒 v0.127.1: espera crescente (4s → 8s → ... → 60s)
+            // (v0.195: até 15s quando é a internet que falta — códigos 408 e 428)
             const espera = this.retryMs || 4000;
-            this.retryMs = Math.min(espera * 2, 60000);
+            this.retryMs = Math.min(espera * 2, codigo === 408 || codigo === 428 ? 15000 : 60000);
             this.handlers.onStatus?.('connecting', 'Conexão caiu, reconectando...');
             setTimeout(() => { if (!this.parado && this.sock === sock) this.start(); }, espera);
           }
         }
       });
       // 💬 v0.195: «append» é o que o WhatsApp guardou enquanto a conexão estava fora
+      // (a hora vem em segundos). O que chega na hora é «notify»: com mais de 1 min de
+      // diferença, é o relógio deste computador que está errado
       const desde = this.handlers.desde ? this.handlers.desde() : Infinity;
       sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (this.parado || this.sock !== sock) return;
         for (const m of messages || []) {
-          if (type === 'notify' || Number(m?.messageTimestamp) * 1000 >= desde) this.processar(m).catch(() => {});
+          const hora = Number(m?.messageTimestamp) * 1000;
+          if (type === 'notify') {
+            if (Math.abs(Date.now() - desvioDoRelogio() - hora) > 60000) medirRelogio(Date.now(), new Date(hora).toUTCString());
+            this.processar(m).catch(() => {});
+          } else if (hora >= Math.floor(desde / 1000) * 1000) this.processar(m, true).catch(() => {});
         }
       });
     } catch (err) {
