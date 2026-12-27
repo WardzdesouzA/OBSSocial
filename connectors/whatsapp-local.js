@@ -18,6 +18,7 @@ const path = require('path');
 // ✍️ v0.145: os marcadores de formatação do WhatsApp (*negrito*, _itálico_,
 // ~tachado~, `mono`) viram estilo de verdade no painel e nas telas
 const formato = require('./formato.js');
+const { medirPelaMensagem } = require('./caminhos');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -173,7 +174,6 @@ class WhatsAppLocalConnector {
     this.parado = false;
     this.sock = null;
     this.vistos = new Set();
-    this.abriuUmaVez = false;
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
@@ -465,7 +465,7 @@ class WhatsAppLocalConnector {
     return out;
   }
 
-  async processar(msg) {
+  async processar(msg, historico) {
     if (!msg?.key || msg.key.fromMe) return;
     const idMsg = String(msg.key.id || '');
     if (!idMsg || this.vistos.has(idMsg)) return;
@@ -514,7 +514,8 @@ class WhatsAppLocalConnector {
       ...(mencoes.length ? { mencoes } : {}),
       waChatId: jid,
       waMessageId: idMsg,
-      timestamp: (Number(msg.messageTimestamp) || Math.floor(Date.now() / 1000)) * 1000,
+      timestamp: (Number(msg.messageTimestamp) || 0) * 1000,
+      ...(historico ? { fromHistory: true } : {}),
     });
   }
 
@@ -549,6 +550,7 @@ class WhatsAppLocalConnector {
         logger: this.loggerMudo(),
         markOnlineOnConnect: false,
         syncFullHistory: false,
+        keepAliveIntervalMs: 15000, // 🔁 v0.195: a conexão que morre calada cai (e volta) em até 30 s
       });
       this.sock = sock;
       sock.ev.on('creds.update', () => {
@@ -564,10 +566,15 @@ class WhatsAppLocalConnector {
           this.handlers.onStatus?.('connecting', 'Escaneie o QR no card do WhatsApp (WhatsApp → Aparelhos conectados).');
         }
         if (up.connection === 'open') {
-          this.abriuUmaVez = true;
           this.retryMs = 4000; // conectou: a espera volta ao início
           this.aoQr('');
           this.handlers.onStatus?.('connected', '');
+          // 🛟 v0.195: o que o WhatsApp guardou chega nos primeiros segundos
+          setTimeout(() => {
+            if (this.parado || this.sock !== sock) return;
+            this.faltaDesde = Infinity;
+            this.handlers.falta?.(Infinity);
+          }, 60000).unref();
         }
         if (up.connection === 'close') {
           const codigo = Number(up.lastDisconnect?.error?.output?.statusCode) || 0;
@@ -585,16 +592,27 @@ class WhatsAppLocalConnector {
           }
           if (!this.parado) {
             // 🔒 v0.127.1: espera crescente (4s → 8s → ... → 60s)
+            // (v0.195: até 15s quando é a internet que falta — códigos 408 e 428)
             const espera = this.retryMs || 4000;
-            this.retryMs = Math.min(espera * 2, 60000);
-            this.handlers.onStatus?.('connecting', `Conexão caiu — reconectando em ${Math.round(espera / 1000)}s...`);
+            this.retryMs = Math.min(espera * 2, codigo === 408 || codigo === 428 ? 15000 : 60000);
+            this.handlers.onStatus?.('connecting', 'Conexão caiu, reconectando...');
             setTimeout(() => { if (!this.parado && this.sock === sock) this.start(); }, espera);
           }
         }
       });
+      // 💬 v0.195: «append» é o que o WhatsApp guardou enquanto a conexão estava fora
+      // (a hora vem em segundos). O que chega na hora é «notify»
+      const desde = this.faltaDesde = Math.min(this.faltaDesde ?? Infinity, this.handlers.desde ? this.handlers.desde() : Infinity);
+      this.handlers.falta?.(desde);
       sock.ev.on('messages.upsert', ({ messages, type }) => {
-        if (type !== 'notify' || this.parado || this.sock !== sock) return;
-        for (const m of messages || []) this.processar(m).catch(() => {});
+        if (this.parado || this.sock !== sock) return;
+        for (const m of messages || []) {
+          const hora = Number(m?.messageTimestamp) * 1000;
+          if (type === 'notify') {
+            medirPelaMensagem(hora);
+            this.processar(m).catch(() => {});
+          } else if (hora >= Math.floor(desde / 1000) * 1000) this.processar(m, true).catch(() => {});
+        }
       });
     } catch (err) {
       this.handlers.onStatus?.('error', 'A biblioteca local não conseguiu iniciar: ' + String(err.message || err).slice(0, 120));

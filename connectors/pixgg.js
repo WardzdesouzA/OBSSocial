@@ -15,9 +15,10 @@
 // Por ser mecanismo interno deles, pode mudar sem aviso — o streamer liga
 // isto no Labs depois de ler os avisos. A PixGG foi consultada por e-mail e
 // autorizou o uso; se ela mudar de ideia, este arquivo sai e o painel não muda.
-const WebSocket = require('ws');
 const https = require('https');
 const http = require('http');
+const { ligar } = require('./retomada');
+const { horaDaRede } = require('./caminhos');
 
 // A chave pública do app do Pusher que o widget usa, e o cluster
 const PUSHER_KEY = '787e05d557a8480c3ee7';
@@ -112,7 +113,7 @@ class PixGGConnector {
   open() {
     if (this.stopped) return;
     const url = `${PUSHER_BASE}/app/${PUSHER_KEY}?protocol=7&client=js&version=7.2.0&flash=false`;
-    const ws = new WebSocket(url, { headers: { Origin: 'https://api.pixgg.com' } });
+    const ws = ligar(url, { headers: { Origin: 'https://api.pixgg.com' } }); // 🔁 v0.195
     this.ws = ws;
     ws.on('message', (raw) => {
       try { this.tratar(raw, ws); } catch (err) {
@@ -139,7 +140,7 @@ class PixGGConnector {
     if (p.event === 'pusher:ping') { ws.send(JSON.stringify({ event: 'pusher:pong', data: {} })); return; }
     if (p.event === 'pusher:error') {
       const msg = (p.data && p.data.message) || 'erro do Pusher';
-      this.handlers.onStatus('error', `O canal do widget da PixGG recusou a conexão (${String(msg).slice(0, 120)}). Nova tentativa sozinha em ${Math.round(ESPERA_ERRO_MS / 1000)}s.`, { insiste: true });
+      this.handlers.onStatus('error', `O canal do widget da PixGG recusou a conexão. Nova tentativa sozinha em ${Math.round(ESPERA_ERRO_MS / 1000)}s.`, { insiste: true, motivo: String(msg).slice(0, 120) });
       // 🔁 v0.179: o Pusher deixa o socket ABERTO depois do erro — o 'close' que
       // reconecta nunca vinha e a tentativa prometida não acontecia (a PixGG só
       // voltava com 🔄 manual). Agenda a tentativa: derruba este socket e abre outro.
@@ -191,6 +192,8 @@ class PixGGConnector {
     const runs = [{ type: 'text', text: texto }];
     const video = typeof d.YouTubeVideo === 'string' && /^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(d.YouTubeVideo) ? d.YouTubeVideo : null;
     if (video) runs.push({ type: 'text', text: (texto ? ' ' : '') + '▶️ ' + video });
+    // ⏱️ v0.195: a doação chega na hora. Data longe de agora é outro fuso, ou o «tocar» de uma antiga
+    const feita = Date.parse(d.Date);
     const mensagem = {
       platform: 'pixgg',
       channel: 'pixgg',
@@ -202,7 +205,7 @@ class PixGGConnector {
       badges,
       superchat: { amount: valor, color: '#10b981', headerColor: '#047857', textColor: '#ffffff' },
       runs,
-      timestamp: Date.parse(d.Date) || Date.now(),
+      timestamp: Math.abs(feita - horaDaRede()) < 60000 ? feita : 0,
       pixgg: {
         transactionId: tx || null, moeda, original, video,
         // 🙋 v0.192: o total em reais também como número (centavos) — os Pedidos
@@ -228,7 +231,7 @@ class PixGGConnector {
     if (this.stopped) return;
     this.handlers.onStatus('connecting', 'A conexão com o canal do widget da PixGG caiu, reconectando...');
     setTimeout(() => this.open(), this.retryMs);
-    this.retryMs = Math.min(this.retryMs * 2, 30000);
+    this.retryMs = Math.min(this.retryMs * 2, 5000);
   }
 
   stop() {

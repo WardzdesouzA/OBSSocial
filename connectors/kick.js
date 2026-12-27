@@ -4,6 +4,8 @@
 const WebSocket = require('ws');
 const crypto = require('crypto');
 const { criarCaminhos, UA_CHROME } = require('./caminhos');
+const { presente, umaLinha } = require('./moedas');
+const { ligar, novaEspera, criarRetomada, esperaDaBusca, TENTATIVAS } = require('./retomada');
 
 // Chaves publicas do Pusher usadas pelo site do Kick (a mais nova primeiro).
 // 🟢 v0.182: a Kick DESLIGOU as duas em outubro de 2026 («App key … not in
@@ -33,9 +35,11 @@ const KICK_WEB_API = process.env.OBS_SOCIAL_KICK_WEB_API || 'https://web.kick.co
 // em outubro de 2026 — melhor tentar do que ficar sem chat
 const KICK_REALTIME_PADRAO = process.env.OBS_TESTE_KICK_REALTIME || 'wss://realtime.us-west-2.platform.kick.com/connection/websocket';
 
-// Quantas páginas de histórico buscar (o Kick devolve 25 por página).
-// 8 páginas = até 200 comentários recuperados de uma vez.
-const MAX_PAGINAS_HISTORICO = 8;
+// Quantas páginas de histórico buscar (o Kick devolve 25 por página): 200 comentários ao
+// abrir o programa e, depois de uma queda, até 10 mil (v0.195: eram 200 também, e num chat
+// movimentado isso é meio minuto)
+const PAGINAS_AO_ABRIR = 8;
+const PAGINAS_DA_QUEDA = 400;
 
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -200,15 +204,24 @@ async function fetchChannelInfo(slug) {
       // 🟢 v0.169.3: todos os caminhos barrados pelo Cloudflare — o v1 levaria
       // o mesmo 403, e cada rodada custa (curl, PowerShell, navegador)
       if (err.barrado) break;
+      if (err.status === 0) throw err; // 🚦 v0.195: ninguém respondeu, e aí não é bloqueio
     }
   }
   if (lastError && lastError.barrado) {
-    throw new Error(`${lastError.message} ${explicacaoBarrado(lastError)}`);
+    throw Object.assign(new Error(`${lastError.message} ${explicacaoBarrado(lastError)}`), { barrado: true });
   }
   throw new Error(
     (lastError ? lastError.message + ' ' : '') +
     'O Kick pode estar bloqueando consultas automáticas (proteção Cloudflare). Tente de novo em instantes.'
   );
+}
+
+const objeto = (v) => (v && typeof v === 'object' ? v : {});
+// Nas mensagens do chat a pessoa vem com o nome de endereço («slug»); nos resgates
+// e nos KICKs, só com o nome. O endereço é o nome em minúsculas, com «-» no lugar
+// de «_» — sem isto, quem tem «_» no nome contaria como duas pessoas no sorteio
+function loginDoKick(slug, nome) {
+  return (slug ? String(slug) : String(nome || '').replace(/_/g, '-')).toLowerCase() || null;
 }
 
 class KickConnector {
@@ -222,12 +235,12 @@ class KickConnector {
     this.chatroomId = null;
     this.channelId = null;
     this.arteAssinante = null;  // desenhos de assinante do canal
-    this.jaBuscouHistorico = false; // a 1ª busca vai fundo; as seguintes, só o recente
-    this.buscando = false;          // nunca duas buscas ao mesmo tempo
+    this.retomar = criarRetomada(this, (...quando) => this.fetchHistory(...quando));
     // 🟢 v0.182: a identidade desta conexão de tempo real (o token é dela)
     this.clientId = crypto.randomUUID();
     this.geracao = 0;               // cada open() é uma geração: a anterior, se ainda rodando, desiste
     this.refreshTimer = null;
+    this.avisosRecentes = new Map(); // 🎁 v0.195: resgates e KICKs dos últimos segundos
   }
 
   async start() {
@@ -247,12 +260,12 @@ class KickConnector {
         this.handlers.onStatus('error', err.message);
         return;
       }
-      this.connectRetryMs = Math.min((this.connectRetryMs || 15000) * 2, 300000);
+      this.connectRetryMs = novaEspera(this.connectRetryMs, err.barrado);
       const s = Math.round(this.connectRetryMs / 1000);
       // 🟢 v0.169.3: «insiste» avisa o servidor para NÃO desligar este
       // conector — antes ele era desligado no erro, e a nova tentativa
       // prometida nunca acontecia (só clicando em 🔄)
-      this.handlers.onStatus('error', `${err.message} Nova tentativa sozinha em ${s}s.`, { insiste: true });
+      this.handlers.onStatus('error', `${err.message} Nova tentativa sozinha em ${s}s.`, { insiste: true, barrado: err.barrado, motivo: err.motivo });
       this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, this.connectRetryMs);
       return;
     }
@@ -308,7 +321,7 @@ class KickConnector {
     const res = await this.realtimePost('v1/realtime/auth/connection', { client_id: this.clientId });
     const token = res.ok && res.json && res.json.data ? res.json.data.token : null;
     if (typeof token !== 'string' || !token) {
-      throw new Error(res.ok ? 'o Kick não devolveu o token do chat.' : `Kick respondeu com erro ${res.status} ao pedir o token do chat.`);
+      throw new Error(res.ok ? 'O Kick não devolveu o token do chat.' : `Kick respondeu com erro ${res.status}.`);
     }
     return token;
   }
@@ -331,20 +344,21 @@ class KickConnector {
   // Sem descritor/token (API barrada, rede fora): espera crescente e tenta de
   // novo sozinho — o mesmo jeito do start(), sem o streamer clicar em 🔄
   falhaRealtime(err) {
-    this.connectRetryMs = Math.min((this.connectRetryMs || 15000) * 2, 300000);
+    this.connectRetryMs = novaEspera(this.connectRetryMs, err && err.barrado);
     const s = Math.round(this.connectRetryMs / 1000);
     const texto = err && err.barrado ? `${err.message} ${explicacaoBarrado(err)}` : ((err && err.message) || 'Não consegui abrir o chat do Kick.');
-    this.handlers.onStatus('error', `${texto} Nova tentativa sozinha em ${s}s.`, { insiste: true });
+    this.handlers.onStatus('error', `${texto} Nova tentativa sozinha em ${s}s.`, { insiste: true, barrado: err && err.barrado, motivo: err && err.motivo });
     this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.open(); }, this.connectRetryMs);
   }
   abrirCentrifugo(url, token) {
     if (this.stopped) return;
-    const ws = new WebSocket(url, { headers: { Origin: 'https://kick.com', 'User-Agent': UA_CHROME } });
+    const ws = ligar(url, { headers: { Origin: 'https://kick.com', 'User-Agent': UA_CHROME } });
     this.ws = ws;
     let established = false;
     let seq = 0;
     const idConnect = ++seq;
     let idSub = 0;
+    const idsExtras = new Set(); // 🎁 v0.195: os pedidos dos canais de resgates e KICKs
     const limparRefresh = () => { if (this.refreshTimer) { clearTimeout(this.refreshTimer); this.refreshTimer = null; } };
     // O token vence (ttl em segundos): pede outro e manda «refresh» um minuto antes
     const agendarRefresh = (ttl) => {
@@ -375,9 +389,16 @@ class KickConnector {
       if (idSub && m.id === idSub && m.subscribe) {
         established = true;
         this.handlers.onStatus('connected', `Lendo o chat de ${this.channel}`);
-        this.fetchHistory();
+        this.retomar();
+        for (const canal of this.canaisExtras()) {
+          const id = ++seq;
+          idsExtras.add(id);
+          ws.send(JSON.stringify({ subscribe: { channel: canal }, id }));
+        }
         return;
       }
+      // Um canal extra recusado não mexe no chat (só ficam faltando os resgates dele)
+      if (idsExtras.has(m.id)) return;
       if (m.refresh) { if (m.refresh.expires !== false) agendarRefresh(m.refresh.ttl); return; }
       if (m.error) {
         const e = m.error || {};
@@ -388,7 +409,7 @@ class KickConnector {
       if (m.disconnect) { try { ws.close(); } catch {} return; }
       // a publicação: o envelope { event, data } de sempre
       if (m.push && m.push.pub && m.push.pub.data && typeof m.push.pub.data === 'object') {
-        this.handlePusher(JSON.stringify(m.push.pub.data));
+        this.handlePusher(JSON.stringify(m.push.pub.data), String(m.push.channel || ''));
       }
     };
     ws.on('open', () => { try { ws.send(JSON.stringify({ connect: { token, name: 'js' }, id: idConnect })); } catch {} });
@@ -417,7 +438,7 @@ class KickConnector {
   abrirPusher(key, base) {
     if (this.stopped) return;
     const url = `${base}/app/${key}?protocol=7&client=js&version=8.4.0&flash=false`;
-    const ws = new WebSocket(url, { headers: { Origin: 'https://kick.com' } });
+    const ws = ligar(url, { headers: { Origin: 'https://kick.com' } });
     this.ws = ws;
     let established = false;
 
@@ -433,8 +454,9 @@ class KickConnector {
             event: 'pusher:subscribe',
             data: { auth: '', channel: `chatrooms.${this.chatroomId}.v2` },
           }));
+          for (const canal of this.canaisExtras()) ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: canal } }));
           this.handlers.onStatus('connected', `Lendo o chat de ${this.channel}`);
-          this.fetchHistory();
+          this.retomar();
         } else if (acao === 'ping') {
           ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
         } else if (acao === 'erro' && !established) {
@@ -456,16 +478,43 @@ class KickConnector {
     ws.on('error', () => { /* o evento close cuida da reconexao */ });
   }
 
+  // 🎁 v0.195: a Kick publica as mensagens em «chatrooms.<sala>.v2», mas os
+  // resgates de pontos saem em «chatroom_<sala>» e os KICKs em «channel_<canal>».
+  // O programa só assinava o primeiro: nenhum resgate da Kick chegava ao painel.
+  canaisExtras() {
+    return [`chatroom_${this.chatroomId}`, ...(this.channelId ? [`channel_${this.channelId}`, `channel.${this.channelId}`] : [])];
+  }
+
+  // O mesmo aviso publicado em dois canais entra uma vez só. Dois resgates iguais
+  // da mesma pessoa são dois avisos no MESMO canal, e entram os dois: por isso a
+  // conta é por canal (o 2º de um canal só é repetido se outro já trouxe dois)
+  jaVeioPorOutroCanal(aviso, d, canal) {
+    const quem = objeto(d.user).username || objeto(d.sender).username || d.username || '';
+    const oque = d.reward_title || objeto(d.reward).title || d.gift_transaction_id || objeto(d.gift).gift_id || '';
+    const chave = [aviso, quem, oque, d.user_input || d.message || ''].join('|');
+    const agora = Date.now();
+    for (const [k, v] of this.avisosRecentes) if (agora - v.em > 10000) this.avisosRecentes.delete(k);
+    const visto = this.avisosRecentes.get(chave) || { porCanal: {} };
+    visto.em = agora;
+    this.avisosRecentes.set(chave, visto);
+    const vez = visto.porCanal[canal] = (visto.porCanal[canal] || 0) + 1;
+    return Object.entries(visto.porCanal).some(([outro, n]) => outro !== canal && n >= vez);
+  }
+
   // Um pacote do Pusher. Devolve o que o socket precisa fazer em seguida
   // ('estabelecida', 'ping', 'erro') ou null quando ja foi tudo tratado aqui.
-  handlePusher(raw) {
+  handlePusher(raw, canal) {
     let packet;
     try { packet = JSON.parse(raw.toString()); } catch { return null; }
     if (!packet || typeof packet !== 'object') return null;
+    if (canal === undefined) canal = String(packet.channel || '');
 
     if (packet.event === 'pusher:connection_established') return 'estabelecida';
     if (packet.event === 'pusher:ping') return 'ping';
     if (packet.event === 'pusher:error') return 'erro';
+    // 🚦 v0.195: a própria Kick avisa a hora em que a live começa e a hora em que acaba
+    if (packet.event === 'App\\Events\\StreamerIsLive') { this.handlers.onLive?.('no-ar'); return null; }
+    if (packet.event === 'App\\Events\\StopStreamBroadcast') { this.handlers.onLive?.('fora'); return null; }
     if (packet.event === 'App\\Events\\ChatMessageEvent') {
       let data;
       try { data = JSON.parse(packet.data); } catch { return null; }
@@ -473,13 +522,16 @@ class KickConnector {
       this.emitChat(data, false);
       return null;
     }
-    // 🎁 v0.178: resgate de recompensa do canal (pontos). A Kick avisa na
-    // própria sala do chat, com o nome da recompensa e o texto que a pessoa
-    // digitou (se a recompensa pedir texto).
-    if (/\\RewardRedeemedEvent$/.test(String(packet.event || ''))) {
-      let d;
-      try { d = JSON.parse(packet.data); } catch { return null; }
-      if (d && typeof d === 'object') this.emitResgate(d);
+    // 🎁 v0.178: resgate de recompensa do canal (pontos), com o nome da
+    // recompensa e o texto que a pessoa digitou (se a recompensa pedir texto).
+    // 🪙 v0.195: e os KICKs. Os dois chegam com ou sem o prefixo «App\\Events\\».
+    const aviso = String(packet.event || '').replace(/^.*\\/, '');
+    if (aviso === 'RewardRedeemedEvent' || aviso === 'KicksGifted' || aviso === 'KicksGiftedEvent') {
+      let d = packet.data;
+      if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return null; } }
+      if (!d || typeof d !== 'object' || this.jaVeioPorOutroCanal(aviso, d, canal)) return null;
+      if (aviso === 'RewardRedeemedEvent') this.emitResgate(d);
+      else this.emitKicks(d);
       return null;
     }
     // 🗑️ Moderação: mensagem apagada, pessoa banida/silenciada, chat limpo.
@@ -501,7 +553,7 @@ class KickConnector {
 
   emitChat(data, fromHistory) {
     if (!data || typeof data !== 'object') return; // 🔒 v0.127.1
-    const ts = data.created_at ? Date.parse(data.created_at) || Date.now() : Date.now();
+    const ts = Date.parse(data.created_at) || 0; // (sem ela, o servidor põe a da chegada)
     // ATENÇÃO: aqui existia "do histórico, só o que for mais novo que a última
     // mensagem já emitida". Como o histórico do Kick é justamente o passado
     // recente, isso jogava fora TODAS as mensagens sempre que a conexão caía e
@@ -538,33 +590,34 @@ class KickConnector {
       selos: selosDaKick(brutos, brutosV2, this.arteAssinante),
       runs: buildRuns(String(data.content || '')),
       timestamp: ts,
+      ...(fromHistory ? { fromHistory: true } : {}),
     });
   }
 
   // 🎁 v0.178: um resgate vira um comentário com o bloco `resgate` (o painel,
   // o chat fixo e a tela desenham o cartão especial a partir dele)
   emitResgate(d) {
-    const titulo = String(d.reward_title || d.title || 'Resgate').trim().slice(0, 80) || 'Resgate';
-    const quem = (d.user && typeof d.user === 'object') ? d.user : {};
+    const recompensa = objeto(d.reward);
+    const titulo = umaLinha(d.reward_title || d.title || recompensa.title, 80) || 'Resgate';
+    const quem = objeto(d.user);
     const autor = String(d.username || quem.username || 'anônimo').slice(0, 80);
     const entrada = String(d.user_input || '').slice(0, 500);
-    const custoBruto = Number(d.reward_cost ?? d.cost);
-    const cor = String(d.reward_background_color || d.background_color || '');
-    const ts = Date.now();
+    const custoBruto = Number(d.reward_cost ?? d.cost ?? recompensa.cost);
+    const cor = String(d.reward_background_color || d.background_color || recompensa.background_color || '');
     // 🙋 v0.192: o id da recompensa (e o do resgate), quando o pacote traz. O
     // nome do campo ainda não foi visto num resgate de verdade: só valem os nomes
     // sem ambiguidade (reward_id ou reward.id; redemption_id). Sem o id, os
     // Pedidos casam a recompensa pelo título.
     const idTexto = (v) => (typeof v === 'string' || (typeof v === 'number' && Number.isFinite(v)) ? String(v).trim().slice(0, 100) : '');
-    const idRecompensa = idTexto(d.reward_id) || idTexto(d.reward && typeof d.reward === 'object' ? d.reward.id : undefined);
+    const idRecompensa = idTexto(d.reward_id) || idTexto(recompensa.id);
     const idResgate = idTexto(d.redemption_id);
     this.handlers.onMessage({
       platform: 'kick',
       channel: this.channel,
       // com o id do resgate, a mesma entrega repetida não entra duas vezes
-      id: idResgate ? `kick-r-${idResgate}` : `kick-r-${ts}-${idEstavel(`${autor}|${titulo}|${entrada}`)}`,
+      id: idResgate ? `kick-r-${idResgate}` : `kick-r-${Date.now()}-${idEstavel(`${autor}|${titulo}|${entrada}`)}`,
       author: autor,
-      authorLogin: String(quem.slug || d.username || quem.username || '').toLowerCase() || null,
+      authorLogin: loginDoKick(quem.slug, d.username || quem.username),
       authorColor: null,
       avatar: null,
       badges: ['resgate ' + titulo],
@@ -577,7 +630,34 @@ class KickConnector {
         entrada: !!entrada,
       },
       runs: buildRuns(entrada),
-      timestamp: ts,
+      timestamp: 0, // o aviso não traz a hora
+    });
+  }
+
+  // 🪙 v0.195: KICKs, a moeda da Kick. O presente (com a mensagem, quando a pessoa
+  // escreve uma) vira um comentário com o bloco `presente`
+  emitKicks(d) {
+    if (!(this.handlers.moeda && this.handlers.moeda('kicks'))) return;
+    const quem = objeto(d.sender);
+    const brinde = objeto(d.gift);
+    const mimo = presente('kicks', { nome: brinde.name, quantidade: brinde.amount ?? d.amount });
+    if (!mimo.nome && !mimo.quantidade) return;
+    const autor = umaLinha(quem.username || d.username, 80) || 'anônimo';
+    const recado = String(d.message || '').slice(0, 500);
+    const cor = String(quem.username_color || '');
+    this.handlers.onMessage({
+      platform: 'kick',
+      channel: this.channel,
+      id: 'kick-k-' + (umaLinha(d.gift_transaction_id, 100) || `${Date.now()}-${idEstavel(`${autor}|${mimo.nome}|${recado}`)}`),
+      author: autor,
+      authorLogin: loginDoKick(quem.slug, quem.username || d.username),
+      authorColor: /^#[0-9a-f]{6}$/i.test(cor) ? cor : null,
+      avatar: null,
+      badges: ['presente KICKs'],
+      subTier: null,
+      presente: mimo,
+      runs: buildRuns(recado),
+      timestamp: Date.parse(d.created_at) || 0,
     });
   }
 
@@ -586,21 +666,12 @@ class KickConnector {
   // O endpoint devolve 25 por vez E um "cursor" para continuar mais para tras.
   // Antes so a primeira pagina era lida, entao o maximo que voltava eram 25
   // comentarios, por mais longo que fosse o buraco. Agora seguimos o cursor.
-  async fetchHistory() {
-    if (this.handlers.recoverEnabled && !this.handlers.recoverEnabled()) return;
-    // O Pusher reconecta sozinho de vez em quando; sem esta trava, cada
-    // reconexão dispararia a busca inteira de novo, uma em cima da outra.
-    if (this.buscando) return;
-    this.buscando = true;
-    try {
-      await this.buscarHistorico();
-    } finally {
-      this.buscando = false;
-      this.jaBuscouHistorico = true;
-    }
-  }
-
-  async buscarHistorico() {
+  // (v0.195: so o que veio de `desde` para ca; devolve a hora do mais novo. Com `desde` 0,
+  // «Recuperar mensagens perdidas», sao umas paginas a mais, e nunca menos do que o buraco)
+  async fetchHistory(desde, pausa = (ms) => new Promise((r) => setTimeout(r, ms)), buraco = desde) {
+    if (desde === Infinity) return true;
+    // (a hora das mensagens vem só em segundos)
+    [desde, buraco] = [desde, buraco].map((hora) => Math.floor(hora / 1000) * 1000);
     // O endpoint de mensagens usa o ID NUMERICO do canal (com o slug ele
     // responde erro e o historico nunca vinha). Tentamos o id primeiro e o
     // slug como reserva, caso o formato mude de novo.
@@ -608,73 +679,73 @@ class KickConnector {
     if (this.channelId) alvos.push(String(this.channelId));
     alvos.push(encodeURIComponent(this.channel));
     for (const alvo of alvos) {
-      // Na 1ª vez (ou num 🔄 pedido por você) vale a pena ir fundo; numa
-      // reconexão automática o buraco costuma ser de segundos.
-      const paginas = this.jaBuscouHistorico ? 3 : MAX_PAGINAS_HISTORICO;
-      const recolhidas = await this.buscarPaginas(alvo, paginas);
-      if (recolhidas === null) continue; // esse alvo nao respondeu: tenta o outro
-      if (recolhidas.length) {
-        // Do mais antigo para o mais novo, para a linha do tempo ficar certa
-        recolhidas.sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0));
-        for (const m of recolhidas) {
-          if (this.stopped) return;
-          this.emitChat(m, true);
-        }
-        console.log(`  🕘 Kick: histórico com ${recolhidas.length} mensagens (o servidor descarta as repetidas).`);
-      }
-      return;
+      const leu = await this.lerHistorico(alvo, desde, pausa, buraco || Infinity);
+      if (leu) return leu;
     }
-    // Historico e um extra: sem ele, segue so o tempo real.
+    return false;
   }
 
-  // Le ate MAX_PAGINAS_HISTORICO paginas seguindo o cursor. Devolve null se o
-  // endereco nem respondeu (para o chamador tentar o outro formato).
-  async buscarPaginas(alvo, maxPaginas = MAX_PAGINAS_HISTORICO) {
-    const juntas = [];
-    const vistos = new Set();
+  // Segue o cursor, do mais novo para trás, até o último comentário que já tinha entrado.
+  // Devolve false se o endereco nem respondeu (para o chamador tentar o outro formato)
+  async lerHistorico(alvo, desde, pausa, buraco) {
+    const vistas = new Set();
+    let lote = [];
+    let maisNovo = 0;
     let cursor = '';
-    let respondeu = false;
-    for (let pagina = 0; pagina < maxPaginas; pagina++) {
-      if (this.stopped) break;
-      const caminho = `v2/channels/${alvo}/messages`
-        + (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
-      let payload;
-      try {
-        const res = await kickApi(caminho, { extra: true });
-        if (!res.ok || !res.json) break;
-        payload = res.json;
-      } catch { break; }
-      respondeu = true;
-      const brutaLista = payload?.data?.messages || payload?.messages;
-      const lista = Array.isArray(brutaLista) ? brutaLista : [];
-      if (!lista.length) break;
-      let novas = 0;
-      for (const m of lista) {
-        // "reply" é uma resposta a outra mensagem: também é comentário e antes
-        // era descartada. Só ficam de fora os avisos que não têm texto.
-        if (!m || !m.content) continue;
-        if (m.type && m.type !== 'message' && m.type !== 'reply') continue;
-        const chave = m.id || `${m.created_at}|${m.sender?.username}|${m.content}`;
-        if (vistos.has(chave)) continue;
-        vistos.add(chave);
-        juntas.push(m);
-        novas += 1;
+    let falhas = 0;
+    const entregar = (fim) => {
+      // A hora vem só em segundos: virar a lista mantém a ordem das do mesmo segundo, e o
+      // segundo mais antigo espera o próximo lote, que pode ter mais dele
+      const lista = lote.reverse().filter((m) => !(Date.parse(m.created_at) < desde));
+      lista.sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0));
+      lote = fim ? [] : lista.filter((m) => m.created_at === lista[0].created_at).reverse();
+      const prontas = lista.slice(lote.length);
+      for (const m of prontas) {
+        if (this.stopped) return;
+        maisNovo = Math.max(maisNovo, Date.parse(m.created_at) || 0);
+        this.emitChat(m, true);
       }
-      if (!novas) break; // a mesma página de novo: não há mais o que buscar
-      const proximo = payload?.data?.cursor;
-      if (!proximo || String(proximo) === cursor) break;
-      cursor = String(proximo);
+      if (prontas.length) console.log(`  🕘 Kick: histórico com ${prontas.length} mensagens (o servidor descarta as repetidas).`);
+    };
+    for (let pagina = 0; pagina < PAGINAS_DA_QUEDA && !this.stopped;) {
+      const res = await kickApi(`v2/channels/${alvo}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { extra: true }).catch(() => null);
+      const dados = res && res.ok && res.json && (res.json.data || res.json);
+      if (!dados) {
+        if (!pagina) return false;
+        // Barrou ou falhou no meio: a leitura segue deste ponto (se for demorar, o que já
+        // veio entra agora)
+        if (falhas) entregar();
+        if (falhas >= TENTATIVAS) break;
+        await pausa(esperaDaBusca(falhas++));
+        continue;
+      }
+      pagina++;
+      falhas = 0;
+      const lista = Array.isArray(dados.messages) ? dados.messages : [];
+      const novas = lista.filter((m) => m && !vistas.has(m.id || m));
+      for (const m of novas) vistas.add(m.id || m);
+      // "reply" é uma resposta a outra mensagem e "celebration", o que a pessoa
+      // escreve ao comemorar a inscrição (v0.195): são comentários também. Só
+      // ficam de fora os avisos que não têm texto.
+      lote.push(...novas.filter((m) => m.content));
+      if (pagina % 40 === 0) entregar();
+      const proximo = String(dados.cursor || '');
+      // Fim: a mesma página de novo, ou chegou no que já tinha entrado
+      if (!proximo || proximo === cursor || !novas.length) break;
+      if ((desde || pagina >= PAGINAS_AO_ABRIR) && lista.some((m) => Date.parse(m?.created_at) < buraco)) break;
+      cursor = proximo;
       // Um respiro entre as páginas para não parecer robô apressado
-      await new Promise((r) => setTimeout(r, 250));
+      await pausa(pagina < 20 ? 250 : 1000);
     }
-    return respondeu ? juntas : null;
+    entregar(true);
+    return maisNovo || true;
   }
 
   scheduleReconnect() {
     if (this.stopped) return;
     this.handlers.onStatus('connecting', 'Conexão caiu, reconectando...');
     setTimeout(() => this.open(), this.retryMs);
-    this.retryMs = Math.min(this.retryMs * 2, 30000);
+    this.retryMs = Math.min(this.retryMs * 2, 15000);
   }
 
   stop() {

@@ -104,6 +104,7 @@
   }
   .featured .sc-amount {
     font-weight: 800; border-radius: 0.4em; padding: 0.05em 0.45em; color: #000;
+    display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.25; /* 🪙 v0.195: a etiqueta não se parte entre duas linhas */
   }
   /* 💰 v0.109: valor como TEXTO simples — sem a pílula, na cor da peça (como
      o nome e o texto); cabe no espaço que a arte reserva para ele */
@@ -1633,8 +1634,7 @@ function buildFeaturedLivre(message, card) {
       const amount = document.createElement('span');
       const comoTexto = ((settings.pecas || {}).valor || {}).estilo === 'texto';
       amount.className = 'sc-amount' + (comoTexto ? ' sc-amount--texto' : '');
-      amount.textContent = resgateRotulo(message);
-      if (!comoTexto) amount.style.background = resgateCor(message);
+      vestirPilula(amount, message, comoTexto);
       aplicarFormatoInline(amount, (settings.pecas || {}).valor);
       c.appendChild(amount);
     });
@@ -1738,7 +1738,8 @@ function buildFeatured(message) {
   card.style.setProperty('--card-accent', accent);
   // ✍️ v0.100: a cor escolhida para o nome (vazia = segue o destaque)
   const corDoNome = nomeColorFor(message);
-  if (corDoNome) card.style.setProperty('--card-nome', settings.nameColorMode === 'custom' ? corDoNome : corDoNomeNoTema(corDoNome, card));
+  const colorido = isResgate(message) && !SEM_CARTAO.destaque(settings) && settings.bgColor; // 🪙 v0.195
+  if (corDoNome || colorido) card.style.setProperty('--card-nome', settings.nameColorMode === 'custom' ? corDoNome : corDoNomeNoTema(corDoNome || accent, card, colorido));
   if (isSuperchat(message) && corHexOk(message.superchat?.color)) {
     card.style.setProperty('--card-bg', `color-mix(in srgb, ${corHexOk(message.superchat.color)} 35%, var(--bg-color))`);
   } else if (isResgate(message)) {
@@ -1858,9 +1859,9 @@ function buildFeatured(message) {
     // 🎁 v0.178: cartão padrão do resgate — a recompensa na pílula, com a cor dela
     const amount = document.createElement('span');
     amount.className = 'sc-amount';
-    amount.textContent = resgateRotulo(message);
-    if ((pecasFmt.valor || {}).estilo === 'texto') amount.classList.add('sc-amount--texto');
-    else amount.style.background = resgateCor(message);
+    const comoTexto = (pecasFmt.valor || {}).estilo === 'texto';
+    if (comoTexto) amount.classList.add('sc-amount--texto');
+    vestirPilula(amount, message, comoTexto);
     aplicarFormatoInline(amount, pecasFmt.valor);
     meta.appendChild(amount);
   } else if (settings.showBadges) {

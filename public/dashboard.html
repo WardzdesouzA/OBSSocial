@@ -63,7 +63,7 @@
     border-radius: 8px; padding: 2px 6px; margin-left: 6px;
     vertical-align: middle; white-space: nowrap;
   }
-  .conn-chips { display: flex; gap: 8px; align-items: center; }
+  .conn-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .conn-chip {
     display: flex; align-items: center; gap: 4px;
     background: var(--panel2); border: 1px solid var(--border);
@@ -213,9 +213,12 @@
     0%, 100% { transform: scale(1); text-shadow: 0 0 10px #ff2d95, 0 0 20px #7c3aed, 0 0 30px #22d3ee; }
     50% { transform: scale(1.14); text-shadow: 0 0 16px #ffd700, 0 0 30px #ff2d95, 0 0 46px #22d3ee; }
   }
+  .conn-chip .chip-live, .conn-chip .chip-count { white-space: nowrap; }
   .conn-chip .chip-live { font-size: 11px; opacity: 0.85; }
   .conn-chip.no-ar .chip-live { color: #4caf50; }
   .conn-chip.fora-do-ar { opacity: 0.6; }
+  .conn-chip.sem-chat { border-color: var(--red); }
+  .conn-chip.sem-chat .chip-live { color: var(--red); opacity: 1; font-weight: 700; }
   .spacer { margin-left: auto; }
   .overlay-url {
     display: flex; align-items: center; gap: 8px;
@@ -288,7 +291,7 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
   .dot.connected { background: var(--green); }
   /* 🚦 Conectado mas SEM live no ar: amarelo — verde é só com a live rolando */
-  .dot.connected.sem-live { background: var(--yellow); }
+  .dot.sem-live { background: var(--yellow); }
   .dot.connecting { background: var(--yellow); animation: pulse 1s infinite; }
   .dot.error { background: var(--red); }
 
@@ -309,7 +312,8 @@
     font-size: 10px; font-weight: 900; color: #06130a; line-height: 1;
   }
   body.a11y-formas .dot.connected::before { content: '✓'; }
-  body.a11y-formas .dot.connected.sem-live::before { content: '!'; }
+  body.a11y-formas .dot.sem-live::before { content: '!'; }
+  body.a11y-formas .dot.encerrada::before { content: '■'; }
   body.a11y-formas .dot.connecting::before { content: '…'; }
   body.a11y-formas .dot.error::before { content: '✕'; color: #fff; }
 
@@ -598,6 +602,7 @@
   .list { flex: 1; overflow-y: auto; padding: 12px 20px; display: none; flex-direction: column; gap: 6px; }
   .list.active { display: flex; }
   .list .placeholder { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; line-height: 1.6; }
+  .aba-mais { align-self: center; padding: 6px 14px; font-size: 13px; }
 
   .chat-item {
     display: flex; gap: 10px; align-items: flex-start;
@@ -2257,16 +2262,29 @@ function fmtDuracao(ms) {
 // O ⏱ anda de segundo em segundo no relógio local (os dados chegam a cada
 // 10s) — atualiza SÓ o texto do tempo, sem redesenhar mais nada
 setInterval(() => {
-  if (!audienceState) return;
-  for (const chip of connChips.querySelectorAll('.conn-chip')) {
-    const info = (audienceState.platforms || {})[chip.dataset.platform];
-    if (!(info?.online === true && Number.isFinite(info.since))) continue;
-    const el = chip.querySelector('.chip-live');
-    const dur = fmtDuracao(Date.now() - info.since);
+  for (const el of connChips.querySelectorAll('.chip-live[data-desde]')) {
+    const dur = fmtDuracao(Date.now() - el.dataset.desde);
     const texto = '⏱ ' + dur;
     if (el.textContent !== texto) { el.textContent = texto; el.title = 'Ao vivo há ' + dur; }
   }
 }, 1000);
+// 🚦 v0.195: a bolinha e o texto curto do chip saem da mesma conta que o cartão das configurações
+function pintarChip(platform) {
+  const chip = connChips.querySelector(`.conn-chip[data-platform="${platform}"]`);
+  if (!chip) return;
+  const st = lastStatuses[platform] || {}, info = (audienceState?.platforms || {})[platform];
+  const s = situacaoDaRede(platform, st), el = chip.querySelector('.chip-live');
+  pintarBolinha(chip.querySelector('.dot'), s);
+  chip.classList.toggle('no-ar', !!s.noAr);
+  chip.classList.toggle('sem-chat', st.live === 'no-ar' && !s.noAr);
+  chip.classList.toggle('fora-do-ar', s.cor === 'encerrada' || s.cor === 'sem-live');
+  chip.title = s.texto + ' — clique para configurar';
+  chip.querySelector('.chip-count').textContent = Number.isFinite(info?.count) ? '👁 ' + compactNumber.format(info.count) : '';
+  if (s.noAr && Number.isFinite(info?.since)) { el.dataset.desde = info.since; el.textContent = '⏱ ' + fmtDuracao(Date.now() - info.since); return; }
+  delete el.dataset.desde;
+  el.textContent = s.curto;
+  el.title = '';
+}
 
 const compactNumber = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -2500,9 +2518,21 @@ const hub = connectHub((event) => {
       const iniciais = [...(event.recent || [])];
       for (const lista of Object.values(event.recentPorRede || {})) iniciais.push(...lista);
       iniciais.sort((a, b) => (posicaoNaLinha(a) - posicaoNaLinha(b)) || ((a.seq || 0) - (b.seq || 0)));
+      antes = {}; antesPedido = null; antesIndo = false; podarCom = 0; temVespera = event.vespera ? 1 : 0; // 💬 v0.195
+      for (const nome of ABAS_DO_DIA) delete tetoDaAba[nome];
       for (const message of iniciais) {
         if (!liveIndex.has(message.id)) addMessage(message, false);
       }
+      // O que veio é o fim da conversa: do primeiro de cada lista para trás, falta buscar
+      const comecaEm = (lista, l, total) => { if (l.length && l.length < total) incompletaAntesDe(lista, { ordem: posicaoNaLinha(l[0]) - 1 }); };
+      comecaEm('__all', event.recent || [], Object.values(colTotals).reduce((a, b) => a + (Number(b) || 0), 0));
+      for (const [rede, l] of Object.entries(event.recentPorRede || {})) comecaEm(rede, l, Number(colTotals[rede]) || 0);
+      for (const nome of ABAS_DO_DIA) {
+        if (lists[nome].getElementsByClassName('chat-item').length < (Number(categoriaTotais[nome]) || 0)) antes['aba:' + nome] = { desde: Infinity };
+        pintarMaisDaAba(nome);
+      }
+      completarAba(document.querySelector('.tab.active')?.dataset.tab);
+      if (temVespera) irParaPagina('__all', 0, renderLivePage); // enche a primeira página com o que é de antes da meia-noite
       pintarContadores(); // números reais do dia, vindos do servidor
       pintarArrecadado(); // 💰 v0.170
       livepixDados = event.livepix || null; pintarLivepix(); // 💜 v0.174
@@ -2586,9 +2616,12 @@ const hub = connectHub((event) => {
       if (m && !liveIndex.has(m.id)) {
         m.pendingRelease = true;
         // Fluxo suave da própria coluna: cada rede goteja no seu compasso,
-        // sem nunca esperar a fila das outras
-        m.colHold = true;
-        (colHoldQueues[m.platform] = colHoldQueues[m.platform] || []).push(m.id);
+        // sem nunca esperar a fila das outras (v0.195: o recuperado de uma
+        // queda vai direto para o lugar dele, sem segurar os de agora)
+        if (!m.fromHistory) {
+          m.colHold = true;
+          (colHoldQueues[m.platform] = colHoldQueues[m.platform] || []).push(m.id);
+        }
         addMessage(m, true);
         armColHold(m.platform);
         updateColBadges();
@@ -2732,7 +2765,8 @@ const hub = connectHub((event) => {
     case 'searchResults':
       // Ignora respostas de buscas antigas (o usuário já digitou outra coisa)
       if (normText(String(event.query || '').trim()) === searchQuery && searchQuery) {
-        searchResults = (event.results || []).slice().reverse(); // cronológico
+        // cronológico (💬 v0.195: o registro guarda a ordem de chegada, e o recuperado de uma queda chega depois)
+        searchResults = (event.results || []).slice().reverse().sort((a, b) => chegouDepois(a, b) - chegouDepois(b, a));
         searchTruncated = !!event.truncated || !!event.cortado; // (v0.179: cortado = orçamento da busca estourou)
         livePage = 0;
         renderLivePage();
@@ -2882,6 +2916,9 @@ const hub = connectHub((event) => {
       if (entraram) agendarRenderLive();
       break;
     }
+    case 'antes':
+      chegaramAntigas(event); // 💬 v0.195
+      break;
     case 'init-totais':
       // "Apagar os logs" zera a contagem do dia: os números acompanham
       colTotals = event.feedTotals || {};
@@ -3014,6 +3051,7 @@ for (const tab of document.querySelectorAll('.tab')) {
     document.getElementById('pixggBarra').style.display = tab.dataset.tab === 'pixgg' ? '' : 'none'; // 💚 v0.175
     document.getElementById('pedidosBarra').style.display = tab.dataset.tab === 'pedidos' ? '' : 'none'; // 🙋 v0.192
     if (tab.dataset.tab === 'live') renderLivePage();
+    else completarAba(tab.dataset.tab); // 💬 v0.195
   };
 }
 function updateCount(name, value) {
@@ -3165,7 +3203,8 @@ function platformActive(platform) {
   // 💠 v0.174: o Pix do banco não tem «conexão» — está ativo com o seletor do Labs ligado
   if (platform === 'pix') return !!(settings && (settings.labs || {}).pix === true) || msgPlatforms.has('pix');
   const st = lastStatuses[platform]?.state;
-  return st === 'connected' || st === 'connecting' || st === 'auth' || msgPlatforms.has(platform);
+  // 🚦 v0.195: a rede com erro e a live que acabou também aparecem no topo, para se saber o que houve
+  return ['connected', 'connecting', 'auth', 'error'].includes(st) || lastStatuses[platform]?.live === 'encerrada' || msgPlatforms.has(platform);
 }
 
 // Redes inativas ficam ocultas em todo o painel (chips e filtros).
@@ -3194,27 +3233,13 @@ function refreshPlatformVisibility() {
 
 function updateStatus(platform, status) {
   const antes = lastStatuses[platform]?.state;
-  // 🔒 v0.127.1: guarda o status INTEIRO (state, aoVivo, channel) — quem
-  // desenha o cabeçalho das conexões precisa do aoVivo e do canal, não só
+  // 🔒 v0.127.1: guarda o status INTEIRO (state, live, channel) — quem
+  // desenha o cabeçalho das conexões precisa da live e do canal, não só
   // da cor da bolinha
   lastStatuses[platform] = status && typeof status === 'object' ? status : { state: status };
   guardaVigia.status(platform, lastStatuses[platform]); // 👮 v0.193
   pintarAbasDinamicas(); // 💜 v0.174: a aba LivePix segue a conexão
-  const chip = connChips.querySelector(`.conn-chip[data-platform="${platform}"] .dot`);
-  if (chip) {
-    chip.className = 'dot ' + (status.state === 'auth' ? 'connecting' : (status.state || ''));
-    // 🚦 Verde só com a live NO AR; conectado sem live = amarelo
-    // 🟢 v0.176.1: LivePix, PixGG, Telegram e WhatsApp não têm «live no ar» —
-    // conectado é verde (o amarelo era só a ausência de um dado que não existe)
-    const temLive = !['livepix', 'pixgg', 'telegram', 'whatsapp'].includes(platform);
-    if (status.state === 'connected' && temLive && status.aoVivo !== true) chip.classList.add('sem-live');
-    // ♿ a bolinha também se apresenta para leitores de tela
-    chip.setAttribute('role', 'img');
-    chip.setAttribute('aria-label', status.state === 'connected'
-      ? (!temLive ? 'Conectado' : status.aoVivo === true ? 'Conectado — live no ar' : 'Conectado — sem live no ar')
-      : (status.state === 'connecting' || status.state === 'auth') ? 'Conectando...'
-        : status.state === 'error' ? 'A conexão falhou' : 'Desconectado');
-  }
+  pintarChip(platform);
   refreshPlatformVisibility();
   // Ligou ou desligou uma rede: as colunas acompanham (a coluna nova aparece
   // mesmo antes da primeira mensagem, para o 🔄 dela ficar acessível)
@@ -3903,8 +3928,54 @@ function appendTo(listName, message, inSavedTab = false) {
   const item = buildItem(message, inSavedTab);
   // Com uma busca ativa, itens novos que nao combinam ja entram escondidos
   if (searchQuery && !(item.dataset.search || '').includes(searchQuery)) item.style.display = 'none';
-  list.appendChild(item);
-  while (list.children.length > MAX_LIST_ITEMS) list.removeChild(list.firstChild);
+  // 💬 v0.195: cada um no seu lugar da linha do tempo (o recuperado de uma queda não vai para o
+  // fim). A Fila fica na ordem em que os comentários foram postos nela
+  item.__msg = message;
+  let vizinho = list.lastElementChild;
+  while (!inSavedTab && vizinho && vizinho.__msg && chegouDepois(vizinho.__msg, message)) vizinho = vizinho.previousElementSibling;
+  if (vizinho) vizinho.after(item); else list.prepend(item);
+  const itens = list.getElementsByClassName('chat-item');
+  while (itens.length > (tetoDaAba[listName] || MAX_LIST_ITEMS)) { incompletaAntesDe('aba:' + listName, itens[0].__msg); itens[0].remove(); }
+  pintarMaisDaAba(listName);
+}
+// Em que abas o comentário entra (`antiga`: veio do registro do dia e pode já estar lá)
+function porNasAbas(message, antiga = false) {
+  const abas = [];
+  if (message.platform === 'livepix' || message.platform === 'pixgg') abas.push(message.platform); // 💜 v0.174; 💚 v0.175
+  else if (DONATION_PLATFORMS.has(message.platform)) abas.push('pix'); // 💠 v0.174 («doacao» antigo entra aqui)
+  else if (isSuperchat(message)) abas.push('superchat');
+  if (isMemberMessage(message)) abas.push('member');
+  // 💬📨 v0.124: WhatsApp e Telegram têm UMA ABA CADA — o MESMO cartão das
+  // colunas (mídia com prévia, resposta e moderação pelo botão direito)
+  if (message.platform === 'telegram' || message.platform === 'whatsapp') abas.push(message.platform);
+  for (const aba of abas) {
+    if (antiga && [...lists[aba].children].some((x) => x.dataset.id === String(message.id))) continue;
+    appendTo(aba, message);
+  }
+}
+// 💬 v0.195: a aba guarda os últimos 300; abrir a aba (ou «Mostrar mais») traz os anteriores do dia
+const ABAS_DO_DIA = ['superchat', 'member', 'whatsapp', 'telegram', 'livepix', 'pix', 'pixgg'];
+const tetoDaAba = {};
+function pintarMaisDaAba(nome) {
+  const list = lists[nome];
+  let botao = list.querySelector(':scope > .aba-mais');
+  if (!ABAS_DO_DIA.includes(nome) || !temMais('aba:' + nome)) { botao?.remove(); return; }
+  if (!botao) {
+    botao = document.createElement('button');
+    botao.className = 'aba-mais';
+    botao.textContent = 'Mostrar mais';
+    botao.onclick = () => completarAba(nome, 200);
+  }
+  if (list.firstElementChild !== botao) list.prepend(botao);
+}
+function completarAba(nome, mais) {
+  const lista = 'aba:' + nome;
+  if (!ABAS_DO_DIA.includes(nome) || !temMais(lista)) return;
+  const itens = lists[nome].getElementsByClassName('chat-item');
+  const alvo = mais ? itens.length + mais : Math.min(MAX_LIST_ITEMS, Number(categoriaTotais[nome]) || 0);
+  tetoDaAba[nome] = Math.max(MAX_LIST_ITEMS, alvo + MAX_LIST_ITEMS);
+  if (itens.length >= alvo) return;
+  buscarAntes({ lista, basta: () => itens.length >= alvo, pronto: () => { pintarMaisDaAba(nome); restorePlaceholders(); } });
 }
 
 const DONATION_PLATFORMS = new Set(['livepix', 'pix', 'doacao', 'pixgg']); // 💜💠 v0.174; 💚 v0.175
@@ -3914,17 +3985,90 @@ const liveMessages = [];
 const liveIndex = new Map(); // id -> mensagem (evita repetidas e acha rápido na liberação)
 let livePage = 0; // 0 = página dos mais novos
 // 🔒 v0.127.1: a memória do feed tem teto — passou, as mais antigas saem
-// (menos a que está na tela e as que estão na fila)
+// (menos a que está na tela e as que estão na fila).
+// 💬 v0.195: o teto é de CADA rede (a movimentada não empurra para fora os comentários das
+// outras), e é bem maior enquanto alguém lê uma página antiga
 const MAX_LIVE_MESSAGES = 2000;
+let podarCom = 0; // só confere de 200 em 200
 function podarMemoriaDoFeed() {
-  let sobra = liveMessages.length - MAX_LIVE_MESSAGES;
-  for (let i = 0; i < liveMessages.length && sobra > 0; i++) {
-    const m = liveMessages[i];
-    if (m.id === featuredId || savedIds.has(m.id)) continue;
-    liveIndex.delete(m.id);
-    liveMessages.splice(i, 1);
-    i--; sobra--;
+  if (liveMessages.length < podarCom || antesPedido) return;
+  const teto = livePage > 0 || Object.values(colPage).some(Boolean) ? MAX_LIVE_MESSAGES * 25 : MAX_LIVE_MESSAGES;
+  const sobra = {};
+  for (const m of liveMessages) sobra[m.platform] = (sobra[m.platform] || 0) + 1;
+  let ficam = 0;
+  for (const m of liveMessages) {
+    if (sobra[m.platform] > teto && m.id !== featuredId && !savedIds.has(m.id)) {
+      sobra[m.platform]--;
+      liveIndex.delete(m.id);
+      incompletaAntesDe(m.platform, m);
+      incompletaAntesDe('__all', m);
+    } else liveMessages[ficam++] = m;
   }
+  liveMessages.length = ficam;
+  podarCom = ficam + 200;
+}
+
+// 💬 v0.195: todos os comentários, sempre. O painel abre com os últimos de cada rede; quem volta
+// páginas até o fim deles, ou abre uma aba, recebe os anteriores do registro do dia, até o primeiro.
+// lista ('__all', uma rede, «aba:…») -> { desde }: dali para a frente ela está completa na memória
+// (0, ou lista fora daqui: inteira). { dia, ate, primeiro }: onde a leitura do registro parou
+let antes = {};
+let temVespera = 0; // 1 = a live começou antes da meia-noite: sempre há mais, até a leitura dizer que acabou
+let antesPedido = null; // { lista, basta(): já dá para parar?, pronto() }
+let antesIndo = false;  // um pedido de cada vez
+const podeBuscarAntes = () => papelDaConexao !== 'viewer' || !!podeRedeAtual?.search;
+function completaDesde(lista) {
+  if (!podeBuscarAntes()) return 0; // (o streamer não liberou os logs pela rede: fica o que veio)
+  const desde = (l) => antes[l]?.desde ?? temVespera;
+  return lista === '__all' || lista.startsWith('aba:') ? desde(lista) : Math.min(desde(lista), desde('__all'));
+}
+const temMais = (lista) => completaDesde(lista) > 0;
+// `m` saiu da memória: o que vem antes dele volta a ser lido do registro
+function incompletaAntesDe(lista, m) {
+  antes[lista] = { desde: Math.max(antes[lista]?.desde || 0, posicaoNaLinha(m) + 1) };
+}
+function buscarAntes(pedido) {
+  antesPedido = pedido;
+  if (antesIndo) return;
+  antesIndo = true;
+  hub.send({ type: 'antes', lista: pedido.lista, ...antes[pedido.lista] });
+}
+function chegaramAntigas(e) {
+  antesIndo = false;
+  antes[e.lista] = { dia: e.dia, ate: e.ate, primeiro: e.primeiro, desde: e.fim ? 0 : Math.min(e.desde || Infinity, antes[e.lista]?.desde || Infinity) };
+  let novas = 0;
+  for (const m of e.mensagens || []) {
+    porNasAbas(m, true);
+    if (liveIndex.has(m.id)) continue;
+    liveIndex.set(m.id, m);
+    liveMessages.push(m);
+    novas++;
+  }
+  if (novas) liveMessages.sort((a, b) => (posicaoNaLinha(a) - posicaoNaLinha(b)) || ((a.seq || 0) - (b.seq || 0)));
+  const p = antesPedido;
+  if (!p) return;
+  if (p.lista !== e.lista || (temMais(p.lista) && !p.basta())) { buscarAntes(p); return; }
+  antesPedido = null;
+  p.pronto();
+}
+// Os comentários que o unificado ('__all') ou a coluna de uma rede mostra
+function visiveisDaLista(lista) {
+  const desde = completaDesde(lista);
+  return liveMessages.filter((m) => posicaoNaLinha(m) >= desde
+    && (lista === '__all' ? !m.pendingRelease && filters[m.platform] !== false : m.platform === lista && !m.colHold));
+}
+// Vai para uma página; se ela ainda não está na memória, busca antes o que falta
+function irParaPagina(lista, n, ir) {
+  antesPedido = null;
+  const cheia = () => visiveisDaLista(lista).length >= (n + 1) * feedPageSize();
+  if (searchQuery || cheia() || !temMais(lista)) { ir(n); return; }
+  buscarAntes({ lista, basta: cheia, pronto: () => ir(n) });
+}
+// Quantas páginas a lista tem de verdade, contando o que ainda não foi buscado
+function paginasDaLista(lista, naMemoria) {
+  if (!temMais(lista)) return naMemoria;
+  const total = lista === '__all' ? Object.entries(colTotals).reduce((s, [rede, n]) => s + (filters[rede] !== false ? Number(n) || 0 : 0), 0) : colTotalFor(lista);
+  return Math.max(naMemoria, Math.ceil(total / feedPageSize()));
 }
 
 function feedPageSize() {
@@ -3932,10 +4076,11 @@ function feedPageSize() {
 }
 
 function updatePagerUI(totalPages) {
-  document.getElementById('pageLabel').textContent = `${livePage + 1}/${totalPages}`;
+  const mais = !searchQuery && temMais('__all'); // 💬 v0.195: a última da memória não é a última da live
+  document.getElementById('pageLabel').textContent = `${livePage + 1}/${mais ? paginasDaLista('__all', totalPages) : totalPages}`;
   document.getElementById('pageNewest').disabled = livePage === 0;
   document.getElementById('pageNewer').disabled = livePage === 0;
-  document.getElementById('pageOlder').disabled = livePage >= totalPages - 1;
+  document.getElementById('pageOlder').disabled = livePage >= totalPages - 1 && !mais;
 }
 
 // 🧲 v0.154: as redes que viram coluna vêm de /painel-ordem.js (a mesma lista
@@ -4387,9 +4532,7 @@ function atualizarColuna(wrap, def, direction, size) {
   // 🙋 v0.192: a coluna dos pedidos tem números, corpo e rodapé próprios (sem
   // isso, o total e o 👤 de rede iriam para o cabeçalho e os cartões seriam apagados)
   if (def.key === '__pedidos') { pintarColunaPedidos(col); return; }
-  const msgs = liveMessages.filter((m) => def.key === '__all'
-    ? (!m.pendingRelease && filters[m.platform] !== false)
-    : (m.platform === def.key && !m.colHold));
+  const msgs = visiveisDaLista(def.key);
   col.querySelector('.count').textContent = String(colTotalFor(def.key));
   const fila = col.querySelector('.colq');
   const pend = def.key === '__all' ? colPendingFor(def.key) : (colHoldQueues[def.key]?.length || 0);
@@ -4410,11 +4553,12 @@ function atualizarColuna(wrap, def, direction, size) {
   // Rodapé: ritmo próprio (🌊 Por coluna) e paginação — nada de rolagem infinita
   const footVelho = col.querySelector('.live-col-foot');
   if (footVelho) footVelho.remove();
-  if (totalPages > 1 || settings.panel?.dripPerColumn === true) {
+  const mais = temMais(def.key);
+  if (totalPages > 1 || mais || settings.panel?.dripPerColumn === true) {
     const foot = document.createElement('div');
     foot.className = 'live-col-foot';
     if (settings.panel?.dripPerColumn === true) foot.appendChild(mkColGapSelect(def.key));
-    if (totalPages > 1) {
+    if (totalPages > 1 || mais) {
       const mkBtn = (texto, dica, aoClicar, desligado) => {
         const b = document.createElement('button');
         b.className = 'icon-btn';
@@ -4425,12 +4569,12 @@ function atualizarColuna(wrap, def, direction, size) {
         return b;
       };
       const label = document.createElement('span');
-      label.textContent = `${pg + 1}/${totalPages}`;
+      label.textContent = `${pg + 1}/${paginasDaLista(def.key, totalPages)}`;
       foot.append(
         mkBtn('⏮', 'Ir para as mais novas', () => { colPage[def.key] = 0; renderLiveColumns(); }, pg === 0),
         mkBtn('◀', 'Página mais nova', () => { colPage[def.key] = pg - 1; renderLiveColumns(); }, pg === 0),
         label,
-        mkBtn('▶', 'Página mais antiga', () => { colPage[def.key] = pg + 1; renderLiveColumns(); }, pg >= totalPages - 1),
+        mkBtn('▶', 'Página mais antiga', () => irParaPagina(def.key, pg + 1, (n) => { colPage[def.key] = n; renderLiveColumns(); }), pg >= totalPages - 1 && !mais),
       );
     }
     col.appendChild(foot);
@@ -4578,10 +4722,9 @@ function renderLivePage() {
   // Com uma busca ativa e resposta global do servidor, o feed mostra os
   // resultados vindos dos logs (a live inteira); antes disso, a memória local.
   const rolagemLista = captureScroll(list);
-  const source = searchQuery && searchResults ? searchResults : liveMessages;
   // Sem busca, o unificado respeita o fluxo suave (só mensagens liberadas);
   // os resultados de busca vêm dos logs e não esperam
-  const msgs = source.filter((m) => (searchQuery || !m.pendingRelease) && filters[m.platform] !== false && matchesSearch(m));
+  const msgs = searchQuery ? (searchResults || liveMessages).filter((m) => filters[m.platform] !== false && matchesSearch(m)) : visiveisDaLista('__all');
   const totalPages = Math.max(1, Math.ceil(msgs.length / size));
   if (livePage > totalPages - 1) livePage = totalPages - 1;
   if (livePage < 0) livePage = 0;
@@ -4616,10 +4759,15 @@ function renderLivePage() {
   atualizarBotaoLimparTeste(); // 🧪 v0.137
 }
 
-document.getElementById('pageNewest').onclick = () => { livePage = 0; renderLivePage(); };
-document.getElementById('pageNewer').onclick = () => { livePage = Math.max(0, livePage - 1); renderLivePage(); };
-document.getElementById('pageOlder').onclick = () => { livePage++; renderLivePage(); };
+document.getElementById('pageNewest').onclick = () => { livePage = 0; antesPedido = null; renderLivePage(); };
+document.getElementById('pageNewer').onclick = () => { livePage = Math.max(0, livePage - 1); antesPedido = null; renderLivePage(); };
+document.getElementById('pageOlder').onclick = () => irParaPagina('__all', livePage + 1, (n) => { livePage = n; renderLivePage(); });
 
+function porNoLugar(lista, message) {
+  let i = lista.length;
+  while (i > 0 && chegouDepois(lista[i - 1], message)) i--;
+  lista.splice(i, 0, message);
+}
 function addMessage(message, live) {
   if (message.platform === 'doacao') message.platform = 'pix'; // 💝→💠 v0.174: apelido dos logs antigos
   const existente = liveIndex.get(message.id);
@@ -4636,12 +4784,10 @@ function addMessage(message, live) {
   // Entra na posição de CHEGADA (v0.53): o lote do YouTube não fura mais a
   // fila da Twitch/Kick, e o histórico recuperado continua indo para o
   // passado, sem embaralhar as colunas nem o unificado
-  let posM = liveMessages.length;
-  while (posM > 0 && chegouDepois(liveMessages[posM - 1], message)) posM--;
-  liveMessages.splice(posM, 0, message);
+  porNoLugar(liveMessages, message);
   podarMemoriaDoFeed();
   // Mensagem nova que combina com a busca ativa entra nos resultados na hora
-  if (live && searchQuery && searchResults && matchesSearch(message)) searchResults.push(message);
+  if (live && searchQuery && searchResults && matchesSearch(message)) porNoLugar(searchResults, message);
   if (!msgPlatforms.has(message.platform)) {
     msgPlatforms.add(message.platform);
     refreshPlatformVisibility();
@@ -4649,29 +4795,13 @@ function addMessage(message, live) {
   // Os números das abas vêm do SERVIDOR (contagem real do dia inteiro, sem
   // teto). O painel só guarda os últimos comentários na memória, então contar
   // aqui deixava a aba "Ao vivo" bem abaixo do total verdadeiro da live.
-  if (message.platform === 'livepix') {
-    appendTo('livepix', message); // 💜 v0.174
-  } else if (message.platform === 'pixgg') {
-    appendTo('pixgg', message);   // 💚 v0.175
-  } else if (DONATION_PLATFORMS.has(message.platform)) {
-    appendTo('pix', message);     // 💠 v0.174 («doacao» antigo entra aqui)
-  } else if (isSuperchat(message)) {
-    appendTo('superchat', message);
-  }
-  if (isMemberMessage(message)) {
-    appendTo('member', message);
-  }
-  // 💬📨 v0.124: WhatsApp e Telegram têm UMA ABA CADA — o MESMO cartão das
-  // colunas (mídia com prévia, resposta e moderação pelo botão direito)
-  if (message.platform === 'telegram' || message.platform === 'whatsapp') {
-    appendTo(message.platform, message);
-  }
+  porNasAbas(message);
   pintarContadores();
   if (live) {
     if (livePage === 0) {
       agendarRenderLive();
     } else {
-      const msgs = liveMessages.filter((m) => !m.pendingRelease && filters[m.platform] !== false && matchesSearch(m));
+      const msgs = searchQuery ? liveMessages.filter((m) => !m.pendingRelease && filters[m.platform] !== false && matchesSearch(m)) : visiveisDaLista('__all');
       updatePagerUI(Math.max(1, Math.ceil(msgs.length / feedPageSize())));
     }
   }
@@ -5154,7 +5284,7 @@ function searchTextOf(message) {
   // 🔒 v0.127.1: normaliza uma vez só por mensagem (a busca varre a lista
   // inteira); fica invisível ao JSON para não viajar no hub.send da mensagem
   if (message.__busca === undefined) {
-    Object.defineProperty(message, '__busca', { value: normText(message.author + ' ' + messageText(message)), enumerable: false, writable: true, configurable: true });
+    Object.defineProperty(message, '__busca', { value: normText([message.author, messageText(message), isResgate(message) ? resgateRotulo(message) : ''].join(' ')), enumerable: false, writable: true, configurable: true });
   }
   return message.__busca;
 }
@@ -6786,33 +6916,15 @@ function updateAudience(audience) {
   const data = audienceState;
   if (!data) return;
 
-  // Chips do topo: contagem, tempo de live (⏱) e fora do ar (💤)
-  for (const chip of connChips.querySelectorAll('.conn-chip')) {
-    const info = (data.platforms || {})[chip.dataset.platform];
-    chip.querySelector('.chip-count').textContent =
-      info && Number.isFinite(info.count) ? '👁 ' + compactNumber.format(info.count) : '';
-    const liveEl = chip.querySelector('.chip-live');
-    chip.classList.toggle('no-ar', info?.online === true);
-    chip.classList.toggle('fora-do-ar', info?.online === false);
-    if (info?.online === true && Number.isFinite(info.since)) {
-      const dur = fmtDuracao(Date.now() - info.since);
-      liveEl.textContent = '⏱ ' + dur;
-      liveEl.title = 'Ao vivo há ' + dur;
-    } else if (info?.online === false) {
-      liveEl.textContent = '💤';
-      liveEl.title = 'A live parece estar offline (o chat continua conectado)';
-    } else {
-      liveEl.textContent = '';
-      liveEl.title = '';
-    }
-  }
+  // Chips do topo: contagem, tempo de live (⏱) e a situação dela
+  for (const chip of connChips.querySelectorAll('.conn-chip')) pintarChip(chip.dataset.platform);
 
   // Painel expandido: lista + total
   const listEl = document.getElementById('audList');
   const entries = Object.entries(data.platforms || {}).filter(([, info]) => Number.isFinite(info?.count));
   entries.sort((a, b) => b[1].count - a[1].count); // maior audiencia primeiro
   if (!entries.length) {
-    listEl.textContent = 'Conecte uma plataforma para ver a audiência.';
+    listEl.textContent = Object.values(lastStatuses).some((s) => s.state === 'connected') ? 'O número de espectadores aparece aqui com a live no ar.' : 'Conecte uma plataforma para ver a audiência.';
     listEl.className = 'tool-info';
   } else {
     const total = entries.reduce((sum, [, info]) => sum + info.count, 0);
@@ -8661,9 +8773,6 @@ function nomeDoItemPedido(jogo, it) {
 function ehRotuloDoPrograma(nome) {
   return nome === 'Anônimo' || nome === 'Apoiador Pix' || (typeof nome === 'string' && /^📱 Convidado [0-9A-Z]{1,7}$/u.test(nome));
 }
-// o título que os conectores põem no resgate quando a recompensa não tem um (Twitch:
-// a recompensa ainda não lida e a «Destacar minha mensagem»; Kick: sem reward_title)
-const RESGATES_DO_PROGRAMA = new Set(['Resgate', 'Destacar mensagem']);
 
 // ── o que vale agora ──
 const pedidosLabsLigado = () => !!settings && settings.labs?.pedidos === true;

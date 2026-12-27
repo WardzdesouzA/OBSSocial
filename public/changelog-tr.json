@@ -1,4 +1,17 @@
 {
+  "0.195.0": {
+    "titulo": "💬 Her yorum, her zaman. Sohbette jetonlar ve hediyeler de var",
+    "itens": [
+      "💬 Her yorum giriyor, her zaman. YouTube’da program, sohbetin bir kısmını gizleyen «Top chat» görünümünü okuyordu: artık hepsini okuyor ve bir mesaj, 10 saniyeyi bulmak yerine yaklaşık 3 saniyede geliyor. Moderasyonun tutup sonra onayladığı mesajlar, üyelik yıl dönümleri ve Twitch’in metinli abonelik yenilemeleri ile duyuruları da giriyor.",
+      "🛟 İnternet kesintisi artık yorum götürmüyor. Program, yanıt vermeyi bırakan bağlantıyı kendiliğinden fark ediyor (en fazla 45 saniyede), geri dönüyor ve bu arada yazılanları doğru sırayla, tekrar etmeden alıyor. Geri gelenler 🎁 çekilişte ve 🙋 İstekler’de de sayılıyor. Program 1 saatten kısa süre kapalı kaldığında da öyle. Bilgisayarın saati yanlış olsa ya da yayının ortasında düzeltilse bile artık hiçbir şey gizlenmiyor. Sınır, her platformun sakladığı kadarıdır: örneğin YouTube yalnızca son birkaç düzineyi saklar. Kick’in ödül kullanımları ve KICK’leri ile PixGG bağışlarının alınabilecek bir geçmişi yok.",
+      "🛡️ Moderasyonun sildiği artık ekrana geri dönmüyor: ne programı yeniden açtığınızda ne de internet kesintisi sırasında silindiyse. Ayrıca 🙋 İstekler kapalıyken, paneli ağdan yalnızca izleyenlere bankadan Pix gönderenin tam adı artık gitmiyor, yalnızca ilk adı gidiyor.",
+      "🚦 Yayının durumu artık doğru görünüyor, panelde ve 🔌 Bağlantılar’da: 🟢 canlı; ⚠️ yayın canlı ama sohbet okunmuyor, nedeni ve sonraki denemeye kalan saniyelerle; ⚫ yayın bitti, bu bir hata değil. Planlanan yayının ve yayın olmamasının da kendi işareti var.",
+      "📖 Panelde sayfaları geriye çevirmek artık yayının ilk yorumuna kadar gidiyor, gece yarısından önce yazılmış olsa ya da program yeniden açılmış olsa bile: eskiden her platformun son 300 yorumunda duruyordu. 💰 Super Chat’ler ve 👑 Üyeler gibi diğer sekmelere «Daha fazla göster» geldi ve hareketli bir platform artık diğerlerinin yorumlarını dışarı itmiyor.",
+      "🎁 Kick’in puanla alınan ödülleri artık gerçekten geliyor: bu bizim hatamızdı. Twitch’te, 🔌 Bağlantılar’daki kart, kanalınızın hangi ödüllerinin sohbette görünmediğini söylüyor ve bunu değiştireceğiniz yeri açıyor: Twitch sohbete yalnızca metinle gelen ödül kullanımlarını gönderir. Giriş yapmadan.",
+      "🪙 🧪 Labs’ta yeni, varsayılan olarak kapalı: Sohbette jetonlar ve hediyeler. Twitch’in Bit’leri ve Power-up’ları, YouTube’un mücevherlerle alınan hediyeleri, KICK’ler, Bilibili hediyeleri ve Telegram yıldızları sohbete renkli bir kart olarak giriyor. Giriş yapmadan ve toplanan tutara eklenmeden.",
+      "🧹 Telefonda bağlantılar panelin üst kısmına sığıyor. Bağlantıların hata mesajları da daha sade ve seçtiğiniz dilde çıkıyor."
+    ]
+  },
   "0.194.0": {
     "titulo": "📜 Çekiliş kayıtları: kimler katıldı, kim kazandı, tur tur",
     "itens": [

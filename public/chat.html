@@ -81,6 +81,7 @@
   .msg .sc-amount {
     font-size: 0.8em; font-weight: 800; border-radius: 0.35em; padding: 0.05em 0.4em;
     margin-right: 0.3em; color: #000; vertical-align: 0.05em;
+    display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.25; /* 🪙 v0.195: a etiqueta não se parte entre duas linhas */
   }
   /* 🏷️ Distintivos com a arte original da plataforma */
   .msg .badge-img {
@@ -447,8 +448,7 @@ function montar(item, original) {
   } else if (isResgate(message)) {
     const amount = document.createElement('span');
     amount.className = 'sc-amount';
-    amount.textContent = resgateRotulo(message);
-    amount.style.background = resgateCor(message);
+    vestirPilula(amount, message);
     content.appendChild(amount);
   } else if (chat.showBadges) {
     badgeRow(message, (el) => content.appendChild(el));
@@ -456,13 +456,13 @@ function montar(item, original) {
   const author = document.createElement('span');
   author.className = 'author';
   author.textContent = message.author;
-  author.style.color = chat.nameColorMode === 'custom' ? nameColorFor(message) : corDoNomeNoTema(nameColorFor(message), item);
+  author.style.color = chat.nameColorMode === 'custom' ? nameColorFor(message)
+    : corDoNomeNoTema(nameColorFor(message), item, isResgate(message) && item.classList.contains('superchat-colored') && chat.bgColor);
   content.appendChild(author);
   // Os dois-pontos ficam separados para sumirem quando o texto vai embaixo
   const sep = document.createElement('span');
   sep.className = 'author-sep';
   sep.textContent = ': ';
-  content.appendChild(sep);
   // O texto do comentário mora no próprio .msg-text: assim o tradutor de
   // idiomas nunca mexe no que o público escreveu, e dá para colocá-lo
   // embaixo do nome só trocando o display
@@ -480,9 +480,28 @@ function montar(item, original) {
     fig.loading = 'lazy';
     corpo.appendChild(fig);
   }
+  // 🎁 v0.195: resgate ou presente sem nada escrito não deixa um «:» solto
+  if (corpo.textContent.trim() || corpo.querySelector('img')) content.appendChild(sep);
   content.appendChild(corpo);
   item.appendChild(content);
 }
+
+const quantasCabem = () => Math.max(1, Number(chat?.maxMessages) || 12);
+
+// Põe de uma vez, sem animação e cada um no lugar dele, só os que cabem na tela. Com
+// «Tempo de tela» ligado, só os que ainda estariam nela, cada um com o tempo que lhe falta
+function porDeUmaVez(lista) {
+  const fade = (Number(chat?.fadeAfterSeconds) || 0) * 1000;
+  // (sem horário conhecido, ou com o relógio acertado para trás, conta como recém-chegada)
+  const falta = (m) => Math.min(fade, fade - (posicaoNaLinha(m) ? Date.now() - posicaoNaLinha(m) : 0));
+  const novas = lista.filter((m) => allowed(m) && (!fade || falta(m) > 0));
+  const naTela = [...box.children].filter((el) => !el.dataset.leaving).map((el) => el.__msg);
+  const cabem = new Set([...naTela, ...novas]
+    .sort((a, b) => (posicaoNaLinha(a) - posicaoNaLinha(b)) || ((a.seq || 0) - (b.seq || 0))).slice(-quantasCabem()));
+  for (const m of novas) if (cabem.has(m)) addMessage(m, false, fade && Math.max(200, falta(m)));
+}
+// 💬 v0.195: os recuperados de uma queda chegam juntos, às vezes às centenas
+let voltaram = [];
 
 // Remove uma mensagem com a animacao de saida escolhida
 function removeMsg(item) {
@@ -496,7 +515,7 @@ function removeMsg(item) {
 }
 
 function trim() {
-  const max = Math.max(1, Number(chat?.maxMessages) || 12);
+  const max = quantasCabem();
   const live = () => [...box.children].filter((el) => !el.dataset.leaving);
   let arr = live();
   while (arr.length > max) {
@@ -524,14 +543,10 @@ function apagarMensagens(aviso) {
   const rede = aviso.platform || null;
   const ids = new Set((aviso.ids || []).map(String));
   const quem = aviso.autor ? String(aviso.autor).toLowerCase() : null;
-  for (const item of [...box.children]) {
-    if (rede && item.dataset.plataforma !== rede) continue;
-    const m = item.__msg || {};
-    const combina = aviso.tudo
-      || ids.has(String(item.dataset.id))
-      || (quem && [m.authorLogin, m.author, m.authorId, item.dataset.autor, item.dataset.autorNome, item.dataset.autorId].some((v) => v && String(v).toLowerCase() === quem));
-    if (combina) item.remove();
-  }
+  const some = (m) => (!rede || m.platform === rede) && (aviso.tudo || ids.has(String(m.id))
+    || (quem && [m.authorLogin, m.author, m.authorId].some((v) => v && String(v).toLowerCase() === quem)));
+  for (const item of [...box.children]) if (some(item.__msg)) item.remove();
+  voltaram = voltaram.filter((m) => !some(m));
 }
 
 connectHub((event) => {
@@ -542,33 +557,17 @@ connectHub((event) => {
       if (!window.versaoDoPrograma) window.versaoDoPrograma = event.version || 'x';
       else if (event.version && window.versaoDoPrograma !== event.version) { location.reload(); break; }
       box.innerHTML = '';
+      voltaram = [];
       applySettings(event.settings);
-      {
-        // 📺 v0.179: o histórico volta respeitando o card — só as últimas
-        // «Quantas mensagens» (antes: sempre 30, e a poda animava a saída das
-        // excedentes de uma vez) e, com «Tempo de tela» ligado, só as que
-        // ainda estariam na tela, cada uma com o tempo que lhe falta (antes,
-        // uma recarga da fonte do OBS trazia de volta mensagens já expiradas
-        // por um período inteiro)
-        const max = Math.max(1, Number(chat?.maxMessages) || 12);
-        const fade = Number(chat?.fadeAfterSeconds) || 0;
-        const agora = Date.now();
-        // quanto do tempo de tela ainda falta (ms); 0 = sem tempo de tela;
-        // sem horário conhecido a mensagem conta como recém-chegada
-        const restante = (m) => {
-          if (fade <= 0) return 0;
-          const ts = Number(m.timestamp) || 0;
-          return ts > 0 ? fade * 1000 - (agora - ts) : fade * 1000;
-        };
-        const recentes = (event.recent || []).filter((m) => fade <= 0 || restante(m) > 0);
-        for (const message of recentes.slice(-max)) addMessage(message, false, fade > 0 ? Math.max(200, restante(message)) : 0);
-      }
+      porDeUmaVez(event.recent || []); // 📺 v0.179: o histórico volta respeitando o card
       break;
     case 'settings':
       applySettings(event.settings);
       break;
     case 'chat':
-      addMessage(event.message, true);
+      if (!event.message.fromHistory) { addMessage(event.message, true); break; }
+      if (!voltaram.length) setTimeout(() => porDeUmaVez(voltaram.splice(0)), 150);
+      voltaram.push(event.message);
       break;
     case 'apagadas':
       apagarMensagens(event);

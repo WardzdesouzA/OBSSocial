@@ -1164,7 +1164,7 @@ function criarPedidos(opcoes) {
       texto: textoDaMensagem(message, plataforma),
       quem: { nome, chave, hashes, contato, telefone, civil: plataforma === 'pix' && !pixSemNome, anonimo },
       teste: msgId.startsWith('test-') || badges.includes('teste') || message.teste === true,
-      historico: message.fromHistory === true, sinalizada: badges.includes('sinalizada'), robo: badges.includes('bot'), privado,
+      sinalizada: badges.includes('sinalizada'), robo: badges.includes('bot'), privado,
       inscrito: ehInscrito(message, plataforma, badges),
       // mod, VIP e o dono do canal (os mesmos rótulos dos conectores da Twitch, Kick e YouTube)
       cargo: ['twitch', 'kick', 'youtube'].includes(plataforma) && (badges.includes('mod') || badges.includes('vip') || badges.includes('dono')),
@@ -1311,7 +1311,6 @@ function criarPedidos(opcoes) {
     const marcas = [];
     if (!forcado) {
       if (!E.abertos.gratis) return nao('gratisFechados');
-      if (e.historico) return nao('historico');
       if (E.abertos.gratisDesde === null || e.hora < E.abertos.gratisDesde) return nao('antiga');
       if (!Object.hasOwn(g.caminhos, e.fonte) || !g.caminhos[e.fonte]) return nao('caminhoDesligado');
       if (g.soConversaDireta && (e.fonte === 'telegram' || e.fonte === 'whatsapp') && !e.privado) return nao('conversaDeGrupo');
@@ -1397,7 +1396,16 @@ function criarPedidos(opcoes) {
   // (`espera: true`); o grátis não vira pedido.
   function observar(message) {
     if (!pronto()) return guardarNaEspera(message) ? nao('travado', { espera: true }) : nao('travado');
-    return observarEm(message, agora());
+    const t = agora();
+    if (ehObjeto(message) && !message.fromHistory) abrirDeNovo(t, Math.min(t, Number(message.timestamp) || t));
+    return observarEm(message, t);
+  }
+  // ⏱️ v0.195: o relógio deste computador foi acertado para trás com os pedidos abertos? A abertura
+  // ficava no futuro, e nada entrava até aquela hora chegar de novo
+  function abrirDeNovo(t, hora) {
+    const A = E.abertos, pagos = A.intervalosPagos.at(-1);
+    if (A.gratisDesde > t) A.gratisDesde = hora;
+    if (pagos && pagos.ate === null && pagos.de > t) pagos.de = hora;
   }
   function observarEm(message, quando) {
     const e = lerEntradaEm(message, quando);

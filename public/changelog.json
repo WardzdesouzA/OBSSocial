@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.195.0",
+    "titulo": "💬 Todos os comentários, sempre. E as moedas e os presentes no chat",
+    "itens": [
+      "💬 Todos os comentários entram, sempre. No YouTube, o programa lia a visão «Principais mensagens», que esconde uma parte do chat: agora lê tudo, e a mensagem chega em cerca de 3 segundos, em vez de até 10. Entram também as que a moderação segurou e depois liberou, os marcos de membro e as renovações e os anúncios da Twitch que vêm com texto.",
+      "🛟 Queda de internet não leva mais comentários. O programa percebe sozinho a conexão que parou de responder (em até 45 segundos), volta e busca o que foi escrito nesse meio-tempo, na ordem certa e sem repetir. O que volta conta também no 🎁 sorteio e nos 🙋 Pedidos. Vale também quando ele ficou fechado por menos de 1 hora. O relógio do computador errado, ou acertado no meio da live, também não esconde mais nada. O limite é o que cada rede guarda: o YouTube, por exemplo, só guarda as últimas dezenas. Os resgates e os KICKs da Kick e as doações da PixGG não têm histórico para buscar.",
+      "🛡️ O que a moderação apagou não volta mais para a tela: nem ao reabrir o programa, nem quando foi apagado durante uma queda de internet. E, com os 🙋 Pedidos desligados, quem só assiste ao painel pela rede não recebe mais o nome completo de quem mandou um Pix pelo banco, só o primeiro nome.",
+      "🚦 A situação da live aparece certa no painel e em 🔌 Conexões: 🟢 ao vivo; ⚠️ tem live no ar, mas o chat não está sendo lido, com o motivo e os segundos até a próxima tentativa; ⚫ live encerrada, que não é erro. A live programada e a falta de live também têm a sua indicação.",
+      "📖 No painel, voltar páginas agora vai até o primeiro comentário da live, mesmo de antes da meia-noite ou com o programa reaberto: antes, parava nos últimos 300 de cada rede. As outras abas, como 💰 Super Chats e 👑 Membros, ganharam «Mostrar mais», e uma rede movimentada não empurra mais os comentários das outras para fora.",
+      "🎁 Os resgates de pontos da Kick agora chegam de verdade: era um defeito nosso. Na Twitch, o cartão em 🔌 Conexões diz quais recompensas do seu canal não aparecem no chat e abre o lugar de mudar isso: pelo chat, a Twitch só manda o resgate que vem com um texto. Sem login.",
+      "🪙 Novo no 🧪 Labs, desligado de fábrica: Moedas e presentes no chat. Os Bits e Power-ups da Twitch, os presentes com joias do YouTube, os KICKs, os presentes da Bilibili e as estrelas do Telegram entram no chat como um cartão colorido. Sem login, e sem entrar no arrecadado.",
+      "🧹 No celular, as conexões cabem no topo do painel. E as mensagens de erro das conexões ficaram mais simples e saem no idioma escolhido."
+    ]
+  },
+  {
     "version": "0.194.0",
     "titulo": "📜 Registro dos sorteios: quem participou e quem ganhou, rodada por rodada",
     "itens": [
