@@ -123,7 +123,7 @@ class LivePixConnector {
       this.connectRetryMs = Math.min((this.connectRetryMs || ESPERA_BASE_MS) * 2, ESPERA_MAX_MS);
       const s = Math.round(this.connectRetryMs / 1000);
       const explicacao = err.barrado ? ' ' + caminhos.explicacaoBarrado(err) : '';
-      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true });
+      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true, motivo: err.motivo });
       this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, this.connectRetryMs);
       return;
     }
@@ -163,8 +163,7 @@ class LivePixConnector {
         this.espera = Math.min(Math.max(this.espera * 2, 15000), 300000);
         this.handlers.onStatus('connecting', `A LivePix pediu calma (limite de chamadas) — próxima consulta em ${Math.round((this.intervaloMs + this.espera) / 1000)}s.`);
       } else {
-        const explicacao = err.barrado ? ' ' + caminhos.explicacaoBarrado(err) : '';
-        this.handlers.onStatus('connecting', `Sem resposta da LivePix — tentando de novo... (${String(err.message || err).slice(0, 80)})${explicacao}`);
+        this.handlers.onStatus('connecting', err.barrado ? caminhos.explicacaoBarrado(err) : 'Conexão caiu, reconectando...', { motivo: String(err.message || err).slice(0, 80) });
       }
     }
     this.agendar();

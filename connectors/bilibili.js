@@ -2,9 +2,10 @@
 // Usa o WebSocket publico das salas de live da Bilibili. Sem login, a Bilibili
 // pode abreviar os nomes dos usuarios ou recusar a conexao; um cookie SESSDATA
 // opcional melhora o resultado.
-const WebSocket = require('ws');
 const zlib = require('zlib');
 const { criarCaminhos } = require('./caminhos');
+const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
+const { ligar, novaEspera, passageiro, criarRetomada } = require('./retomada');
 
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -37,11 +38,6 @@ function bilibiliPedir(caminho, opcoes = {}) {
   const url = /^https?:\/\//.test(caminho) ? caminho : BILI_BASE + caminho.replace(/^\//, '');
   return caminhos.pedir(url, opcoes);
 }
-const erroPassageiro = (err) => !!(err && (err.barrado || err.redeFora || err.status === 0));
-// A espera entre as tentativas sozinhas começa em 15s e dobra até 5 minutos
-// (gancho de teste: OBS_TESTE_ESPERA_MS encurta a base)
-const ESPERA_BASE_MS = Number(process.env.OBS_TESTE_ESPERA_MS) || 15000;
-const ESPERA_MAX_MS = Math.max(ESPERA_BASE_MS * 4, 300000 * (ESPERA_BASE_MS / 15000));
 
 const OP_HEARTBEAT = 2;
 const OP_MESSAGE = 5;
@@ -90,6 +86,9 @@ function* parsePackets(buffer, orcamento = { restante: LIMITE_FRAME }, profundid
   }
 }
 
+// 💬 v0.195: a marca { ts, ct } que a Bilibili dá a cada mensagem é a mesma ao vivo e no histórico
+const idDaMarca = (m) => (m && m.ct ? `bili-m-${m.ts}-${umaLinha(m.ct, 40)}` : null);
+
 class BilibiliConnector {
   constructor(roomInput, handlers, options = {}) {
     this.roomInput = roomInput.trim();
@@ -102,6 +101,12 @@ class BilibiliConnector {
     this.retryMs = 3000;
     this.roomId = null;
     this.uid = 0;
+    // 🎁 v0.195: a Bilibili manda um aviso por toque; os seguidos viram um cartão só
+    this.retomar = criarRetomada(this, (desde) => this.fetchHistory(desde));
+    this.quedas = 0; // 🔁 v0.195: tentativas seguidas sem conseguir entrar
+    this.presentes = criarSequencias((d, vezes) => this.emit(d.autor, '', ['presente Bilibili'], null, {
+      login: d.login, id: d.id, presente: presente('bilibili', { nome: d.nome, vezes }),
+    }));
   }
 
   async start() {
@@ -118,12 +123,11 @@ class BilibiliConnector {
       if (this.stopped) return;
       // 🛡️ v0.172: sala inexistente é definitivo; site barrado, rede fora ou o
       // «controle de risco» da Bilibili são passageiros — insiste sozinho
-      const passageiro = erroPassageiro(err) || err.controleDeRisco;
-      if (!passageiro) { this.handlers.onStatus('error', err.message); return; }
-      this.connectRetryMs = Math.min((this.connectRetryMs || ESPERA_BASE_MS) * 2, ESPERA_MAX_MS);
+      if (!passageiro(err) && !err.controleDeRisco) { this.handlers.onStatus('error', err.message); return; }
+      this.connectRetryMs = novaEspera(this.connectRetryMs, err.barrado || err.controleDeRisco);
       const s = Math.round(this.connectRetryMs / 1000);
       const explicacao = err.barrado ? ' ' + caminhos.explicacaoBarrado(err) : '';
-      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true });
+      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true, motivo: err.motivo });
       this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, this.connectRetryMs);
       return;
     }
@@ -147,7 +151,7 @@ class BilibiliConnector {
 
   async resolveRoom(shortId) {
     const initRes = await bilibiliPedir(`room/v1/Room/room_init?id=${shortId}`, { headers: this.headers() });
-    if (!initRes.ok || !initRes.json) throw new Error(`A Bilibili respondeu com erro ${initRes.status} ao buscar a sala ${shortId}.`);
+    if (!initRes.ok || !initRes.json) throw Object.assign(new Error(`Bilibili respondeu com erro ${initRes.status}.`), { status: initRes.status });
     const init = initRes.json;
     if (init.code !== 0 || !init.data?.room_id) throw new Error(`Sala ${shortId} não encontrada na Bilibili.`);
     this.roomId = init.data.room_id;
@@ -158,7 +162,7 @@ class BilibiliConnector {
     }
 
     const danmuRes = await bilibiliPedir(`xlive/web-room/v1/index/getDanmuInfo?id=${this.roomId}&type=0`, { headers: this.headers() });
-    if (!danmuRes.ok || !danmuRes.json) throw new Error(`A Bilibili respondeu com erro ${danmuRes.status} ao pedir o acesso ao chat da sala.`);
+    if (!danmuRes.ok || !danmuRes.json) throw Object.assign(new Error(`Bilibili respondeu com erro ${danmuRes.status}.`), { status: danmuRes.status });
     const danmu = danmuRes.json;
     if (danmu.code !== 0 || !danmu.data?.token) {
       const e = new Error('A Bilibili recusou a conexão anônima (controle de risco deles).');
@@ -172,7 +176,7 @@ class BilibiliConnector {
 
   open() {
     if (this.stopped) return;
-    const ws = new WebSocket(this.wsUrl, { headers: { Origin: 'https://live.bilibili.com' }, maxPayload: WS_MAX_PAYLOAD });
+    const ws = ligar(this.wsUrl, { headers: { Origin: 'https://live.bilibili.com' }, maxPayload: WS_MAX_PAYLOAD });
     this.ws = ws;
 
     ws.on('open', () => {
@@ -192,8 +196,9 @@ class BilibiliConnector {
         for (const { op, body } of parsePackets(buffer)) {
           if (op === OP_AUTH_REPLY) {
             this.retryMs = 3000;
+            this.quedas = 0;
             this.handlers.onStatus('connected', `Lendo o chat da sala ${this.roomId} (experimental)`);
-            this.fetchHistory();
+            this.retomar();
             if (this.heartbeat) clearInterval(this.heartbeat); // 🔒 v0.127.1: nunca dois relógios
             this.heartbeat = setInterval(() => {
               try { ws.send(packet(OP_HEARTBEAT, '')); } catch {}
@@ -219,8 +224,11 @@ class BilibiliConnector {
   scheduleReconnect() {
     if (this.stopped) return;
     this.handlers.onStatus('connecting', 'Conexão caiu, reconectando...');
-    setTimeout(() => this.open(), this.retryMs);
-    this.retryMs = Math.min(this.retryMs * 2, 30000);
+    // 🔁 v0.195: o acesso à sala tem validade; sem conseguir entrar, pede outro
+    this.quedas += 1;
+    const deNovo = this.quedas % 3 === 0;
+    setTimeout(() => { if (!this.stopped) (deNovo ? this.start() : this.open()); }, this.retryMs);
+    this.retryMs = Math.min(this.retryMs * 2, 5000);
   }
 
   handleMessage(body) {
@@ -233,7 +241,12 @@ class BilibiliConnector {
       const text = info[1];
       const user = info[2] || [];
       if (typeof text !== 'string') return;
-      this.emit(user[1] || 'anônimo', text, [], null, { login: user[0] ? String(user[0]) : null });
+      // 💬 v0.195: a hora e a marca que a própria Bilibili dá à mensagem — com elas, o
+      // histórico de depois de uma queda não repete o que já tinha entrado
+      const hora = Number(info[0]?.[4]);
+      this.emit(user[1] || 'anônimo', text, [], null, {
+        login: user[0] ? String(user[0]) : null, id: idDaMarca(info[9]), timestamp: Math.abs(hora - Date.now()) < 864e5 ? hora : 0,
+      });
     } else if (cmd === 'SUPER_CHAT_MESSAGE') {
       const d = data.data || {};
       const amount = `CN¥ ${d.price || ''}`;
@@ -243,12 +256,23 @@ class BilibiliConnector {
         headerColor: d.background_color || '#00a1d6',
         textColor: '#000000',
       });
+    } else if (cmd === 'SEND_GIFT' && this.handlers.moeda?.('bilibili')) {
+      // 🎁 v0.195 (Labs): nome e quantidade, sem valor (COMBO_SEND só repete estes)
+      const d = data.data || {};
+      const nome = umaLinha(d.giftName, 80);
+      if (!nome) return;
+      const autor = umaLinha(d.uname, 80) || 'anônimo';
+      const login = Number(d.uid) > 0 ? String(d.uid) : null;
+      this.presentes.somar(`${login || autor}|${d.giftId}`, {
+        autor, login, nome, id: d.tid ? `bili-g-${umaLinha(d.tid, 60)}` : null,
+      }, quantia(d.num) || 1, 3000);
     }
   }
 
   emit(author, text, badges = [], superchat = null, extra = {}) {
     const ts = extra.timestamp || Date.now();
     this.handlers.onMessage({
+      ...(extra.presente ? { presente: extra.presente } : {}),
       platform: 'bilibili',
       channel: String(this.roomId),
       id: extra.id || `bili-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -265,32 +289,33 @@ class BilibiliConnector {
 
   // Recupera as ultimas mensagens que a propria Bilibili disponibiliza
   // (poucas — e o limite publico deles), enviadas enquanto estavamos fora.
-  async fetchHistory() {
-    if (this.handlers.recoverEnabled && !this.handlers.recoverEnabled()) return;
-    try {
-      const res = await bilibiliPedir(`xlive/web-room/v1/dM/gethistory?roomid=${this.roomId}`, { headers: this.headers(), extra: true });
-      if (!res.ok || !res.json) return;
-      const data = res.json;
-      const list = data?.data?.room || [];
-      for (const item of list) {
-        if (this.stopped) return;
-        if (!item || typeof item.text !== 'string') continue;
-        // check_info.ts vem em segundos; timeline vem no fuso da China (UTC+8)
-        let ts = Number(item.check_info?.ts) || 0;
-        if (ts && ts < 1e12) ts *= 1000;
-        if (!ts) ts = Date.parse(String(item.timeline || '').replace(' ', 'T') + '+08:00') || 0;
-        // (antes havia aqui um "só o que for mais novo que a última emitida",
-        // que descartava o histórico inteiro depois de uma reconexão; o id
-        // estável montado logo abaixo já impede repetição)
-        if (!ts) continue;
-        const uid = item.uid ? String(item.uid) : null;
-        // Sem id proprio no historico: um id estavel (tempo + autor + texto)
-        // evita duplicar caso o historico seja consultado de novo
-        let hash = 0;
-        for (const ch of `${item.nickname}|${item.text}`) hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
-        this.emit(item.nickname || 'anônimo', item.text, [], null, { id: `bili-h-${ts}-${hash}`, timestamp: ts, login: uid });
-      }
-    } catch { /* historico e um extra: sem ele, segue so o tempo real */ }
+  // (v0.195: so o que veio de `desde` para ca, contado em segundos, como a hora daqui;
+  // devolve true quando a Bilibili respondeu)
+  async fetchHistory(desde) {
+    if (desde === Infinity) return true;
+    const res = await bilibiliPedir(`xlive/web-room/v1/dM/gethistory?roomid=${this.roomId}`, { headers: this.headers(), extra: true });
+    if (!res.ok || !res.json) return false;
+    for (const item of res.json.data?.room || []) {
+      if (this.stopped) return true;
+      if (!item || typeof item.text !== 'string') continue;
+      // check_info.ts vem em segundos; timeline vem no fuso da China (UTC+8)
+      let ts = Number(item.check_info?.ts) || 0;
+      if (ts && ts < 1e12) ts *= 1000;
+      if (!ts) ts = Date.parse(String(item.timeline || '').replace(' ', 'T') + '+08:00') || 0;
+      if (!ts || ts < Math.floor(desde / 1000) * 1000) continue;
+      const uid = item.uid ? String(item.uid) : null;
+      // Sem a marca da Bilibili: um id estavel (tempo + autor + texto) evita
+      // duplicar caso o historico seja consultado de novo
+      let hash = 0;
+      for (const ch of `${item.nickname}|${item.text}`) hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
+      this.emit(item.nickname || 'anônimo', item.text, [], null, { id: idDaMarca(item.check_info) || `bili-h-${ts}-${hash}`, timestamp: ts, login: uid });
+    }
+    return true;
+  }
+
+  // O programa vai desligar este leitor: o que ainda esperava a sequência entra agora
+  entregarPendentes() {
+    this.presentes.soltarTudo();
   }
 
   stop() {

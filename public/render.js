@@ -473,23 +473,59 @@ function seloLigado(cargo) {
 // ricos (com imagem) que o conector trouxe com os cargos simples de sempre.
 function ehEtiquetaDeValor(nome) {
   const n = String(nome);
-  return n.startsWith('superchat') || n.startsWith('doação') || n.startsWith('resgate');
+  return n.startsWith('superchat') || n.startsWith('doação') || n.startsWith('resgate') || n.startsWith('presente ');
 }
 
 // 🎁 v0.178: resgate de pontos do canal (Twitch e Kick) — o comentário traz o
 // bloco `resgate` { titulo, custo, cor, entrada } e ganha um cartão com a cor
 // da recompensa, como as doações
+// 🪙 v0.195: Bits, joias, KICKs, presentes e estrelas vêm no bloco `presente`
+// { tipo, nome, quantidade, vezes, cor } e usam o mesmo cartão
 function isResgate(message) {
-  return !!(message && message.resgate && typeof message.resgate === 'object');
+  return [message?.resgate, message?.presente].some((b) => b && typeof b === 'object');
 }
 function resgateCor(message) {
-  return corHexOk(message?.resgate?.cor) || (message?.platform === 'kick' ? '#53fc18' : '#9147ff');
+  return corHexOk((message?.presente || message?.resgate)?.cor) || (message?.platform === 'kick' ? '#53fc18' : '#9147ff');
 }
+// tipo -> [emoji, uma moeda, várias moedas]
+const MOEDAS_DO_CHAT = {
+  bits: ['💎', 'Bit', 'Bits'], powerup: ['⚡', 'Bit', 'Bits'], joias: ['🎁', 'joia', 'joias'],
+  kicks: ['🎁', 'KICK', 'KICKs'], bilibili: ['🎁', '', ''], estrelas: ['⭐', 'estrela', 'estrelas'],
+};
+// Só estes nomes são do programa e mudam com o idioma: o da recompensa é o que o
+// canal escreveu, e o do presente é o da plataforma
+const RESGATES_DO_PROGRAMA = new Set(['Resgate', 'Destacar mensagem', 'Mensagem no modo só inscritos']);
+const PRESENTES_DO_PROGRAMA = new Set(['Presente', 'Emote gigante', 'Mensagem animada']);
 function resgateRotulo(message) {
-  const r = (message && message.resgate) || {};
-  const titulo = String(r.titulo || 'Resgate').slice(0, 80);
-  const custo = Number(r.custo);
-  return '🎁 ' + titulo + (Number.isFinite(custo) && custo > 0 ? ` · ${custo} pontos` : '');
+  const t = (s) => (window.OBS_I18N && OBS_I18N.t ? OBS_I18N.t(s) : s);
+  const p = message?.presente;
+  const r = message?.resgate || {};
+  const [emoji, uma, varias] = p ? (Object.hasOwn(MOEDAS_DO_CHAT, p.tipo) ? MOEDAS_DO_CHAT[p.tipo] : ['🎁', '', '']) : ['🎁', 'ponto', 'pontos'];
+  const n = Number(p ? p.quantidade : r.custo);
+  let quantia = '';
+  if (Number.isFinite(n) && n > 0) {
+    const numero = n.toLocaleString((window.OBS_I18N && OBS_I18N.atual !== 'pt' && OBS_I18N.atual) || 'pt-BR');
+    // «300 Urubus»: o canal da Twitch pode dar outro nome aos pontos dele
+    quantia = r.moeda && !p ? `${numero} ${String(r.moeda).slice(0, 40)}` : t(`${numero} ${n === 1 ? uma : varias}`.trim());
+  }
+  const nome = String(p ? p.nome || '' : r.titulo || 'Resgate').slice(0, 80);
+  const doPrograma = (p ? PRESENTES_DO_PROGRAMA : RESGATES_DO_PROGRAMA).has(nome);
+  const titulo = nome && (doPrograma ? t(`${emoji} ${nome}`) : `${emoji} ${nome}`) + (p && p.vezes > 1 ? ` ×${p.vezes}` : '');
+  return titulo ? [titulo, quantia].filter(Boolean).join(' · ') : `${emoji} ${quantia}`;
+}
+// A pílula nasce já no idioma da tela (o tradutor automático não entra nela)
+function vestirPilula(el, message, soTexto = false) {
+  el.textContent = resgateRotulo(message);
+  el.dataset.noI18n = '1';
+  el.classList.add('pilula-moeda');
+  el.__msg = message;
+  if (soTexto) return;
+  const cor = resgateCor(message);
+  el.style.background = cor;
+  el.style.color = luminanciaDaCor(cor) > 0.179 ? '#000' : '#fff';
+}
+if (window.OBS_I18N && OBS_I18N.aoMudar) {
+  OBS_I18N.aoMudar(() => { for (const el of document.querySelectorAll('.pilula-moeda')) el.textContent = resgateRotulo(el.__msg); });
 }
 
 function badgeRow(message, aoAdicionar, opcoes) {
@@ -538,10 +574,9 @@ function badgeElement(badgeName, message, selo) {
     return span;
   }
   // 🎁 v0.178: a etiqueta do resgate mostra a recompensa (e o custo) na cor dela
-  if (nome.startsWith('resgate') && isResgate(message)) {
-    span.textContent = resgateRotulo(message);
+  if ((nome.startsWith('resgate') || nome.startsWith('presente ')) && isResgate(message)) {
     span.classList.add('sc');
-    span.style.background = resgateCor(message);
+    vestirPilula(span, message);
     return span;
   }
   const imagens = confSelos().imagens !== false;
@@ -1919,16 +1954,20 @@ function luzDaCor(cor) {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
 }
 
+// a luminância de uma cor #rrggbb, de 0 a 1, na conta da norma de contraste (WCAG)
+function luminanciaDaCor(cor) {
+  const n = parseInt(cor.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
+    .reduce((soma, c, i) => soma + c * [0.2126, 0.7152, 0.0722][i], 0);
+}
+
 // ✍️ v0.193: a letra em cima da cor de destaque — branca, ou escura quando o destaque é claro demais para o branco
 // (amarelo, verde-limão, ciano): o contraste do branco abaixo de 2,5 deixava o texto dos botões ilegível
 function acertarTextoDoDestaque() {
   const raiz = document.documentElement;
   const m = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(raiz).getPropertyValue('--accent').trim());
   if (!m) { raiz.style.removeProperty('--accent-txt'); return; }
-  const n = parseInt(m[1], 16);
-  const luz = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); })
-    .reduce((soma, c, i) => soma + c * [0.2126, 0.7152, 0.0722][i], 0);
-  raiz.style.setProperty('--accent-txt', 1.05 / (luz + 0.05) < 2.5 ? '#14110a' : '#ffffff');
+  raiz.style.setProperty('--accent-txt', 1.05 / (luminanciaDaCor(m[0]) + 0.05) < 2.5 ? '#14110a' : '#ffffff');
 }
 
 // 🖌️ v0.193: o desenho do tema — a forma dos cartões, dos botões e das barras (temas.css, pela classe «desenho-…» no
@@ -3589,12 +3628,15 @@ function vestirOverlay(el, s, lugar, semCartao, cor) {
   el.classList.toggle('ov-vestido', veste);
   el.classList.toggle('ov-claro', veste && luzDaCor(cor) > 150);
 }
-// o nome de quem comenta num cartão claro vestido pelo tema: as cores claras (o verde do Kick, por exemplo) sumiriam
-function corDoNomeNoTema(cor, el) {
-  if (!el || !el.classList.contains('ov-claro') || !/^#[0-9a-f]{6}$/i.test(cor || '')) return cor;
+// o nome de quem comenta num cartão claro vestido pelo tema: as cores claras (o verde do Kick, por exemplo) sumiriam.
+// 🪙 v0.195: no cartão colorido de um resgate ou presente (`fundo` = a cor do cartão por baixo) somem as escuras: roxo no roxo
+function corDoNomeNoTema(cor, el, fundo) {
+  if (!el || !/^#[0-9a-f]{6}$/i.test(cor || '')) return cor;
   const c = cor.slice(1).match(/../g).map((x) => parseInt(x, 16));
   const luz = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-  return luz <= 105 ? cor : '#' + c.map((x) => Math.round(x * 105 / luz).toString(16).padStart(2, '0')).join('');
+  const hex = (f) => '#' + c.map((x) => Math.round(f(x)).toString(16).padStart(2, '0')).join('');
+  if (el.classList.contains('ov-claro')) return luz <= 105 ? cor : hex((x) => x * 105 / luz);
+  return fundo && luz < 180 && luzDaCor(fundo) <= 150 ? hex((x) => x + (255 - x) * (180 - luz) / (255 - luz)) : cor;
 }
 // avisa a página da live quando uma festa começa ou acaba com ela aberta (confere a cada 30 s)
 function aoMudarFestaDosOverlays(ajustes, fn) {
@@ -3725,6 +3767,32 @@ function aplicarPersonagens(pagina, tema, parado) {
     guarda: { ligado: c.guarda, protege: c.protege, ordem: c.ordem, avisos: { conexao: avisa('conexao'), microfone: avisa('microfone'), som: avisa('som'), destaque: avisa('destaque'), internet: avisa('internet') } },
   });
 }
+// 🚦 v0.195: a situação de uma rede, dita igual no painel e nas configurações. São duas perguntas separadas: a live está
+// no ar? O chat está sendo lido? Verde é só quando as duas respostas são sim. status.live: 'no-ar', 'programada',
+// 'encerrada', 'fora' (sem live agora) ou nada, quando ainda não se sabe
+const REDES_SEM_LIVE = ['livepix', 'pixgg', 'telegram', 'whatsapp'];
+const SITUACAO_DA_LIVE = {
+  encerrada: { cor: 'encerrada', texto: '⚫ Live encerrada', curto: 'encerrada' },
+  programada: { cor: 'sem-live', texto: '🕒 Live programada, ainda não começou', curto: '🕒' },
+  fora: { cor: 'sem-live', texto: '💤 Sem live no ar agora', curto: '💤' },
+};
+function situacaoDaRede(platform, st) {
+  const estado = st.state === 'auth' ? 'connecting' : st.state || '', live = REDES_SEM_LIVE.includes(platform) ? '' : st.live;
+  if (!['connected', 'connecting', 'error'].includes(estado)) return live === 'encerrada' ? SITUACAO_DA_LIVE.encerrada : { cor: '', texto: 'Desconectado', curto: '' };
+  if (live === 'no-ar' && estado === 'connected') return { cor: 'connected', texto: 'Ao vivo', curto: '', noAr: true };
+  if (live === 'no-ar') return { cor: estado, texto: '⚠️ Tem live no ar, mas o chat não está sendo lido', curto: '⚠️ sem chat' };
+  // caiu ou está ligando agora: a cor conta isso, e o texto continua dizendo como está a live
+  if (live && SITUACAO_DA_LIVE[live]) return { ...SITUACAO_DA_LIVE[live], ...(estado !== 'connected' && !st.espera ? { cor: estado } : {}) };
+  if (estado === 'connecting') return { cor: estado, texto: 'Conectando...', curto: '' };
+  if (estado === 'error') return { cor: estado, texto: '⚠️ A conexão falhou', curto: '⚠️' };
+  return REDES_SEM_LIVE.includes(platform) ? { cor: 'connected', texto: 'Conectado', curto: '' } : { cor: 'sem-live', texto: 'Chat conectado. Ainda não sei se a live está no ar', curto: '' };
+}
+// a bolinha, com a mesma frase para os leitores de tela
+function pintarBolinha(el, situacao) {
+  el.className = 'dot ' + situacao.cor;
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', situacao.texto);
+}
 // 👮 o que o Guarda vigia. A página conta o que acontece (conexões, OBS, destaque, som preso); aqui se decide quando vale avisar
 const guardaVigia = (() => {
   const redes = {}, vez = { mudo: 0, destaque: 0 };
@@ -3739,7 +3807,7 @@ const guardaVigia = (() => {
       if (estado === 'connected') {
         if (r.dito) avisa('voltou', { rede: (PLATFORMS[id] || {}).name || id });
         Object.assign(r, { esta: estado, caiu: 0, dito: false, canal });
-      } else if (estado === 'disconnected' || !estado) Object.assign(r, { esta: '', caiu: 0, dito: false }); // foi a pessoa que desligou
+      } else if (estado === 'disconnected' || !estado || st.espera) Object.assign(r, { esta: '', caiu: 0, dito: false }); // foi a pessoa que desligou, ou a live que acabou
       else if (r.esta === 'connected') Object.assign(r, { esta: estado, deVez, caiu: canal && r.canal && canal !== r.canal ? 0 : Date.now() }); // trocar de canal não é queda
       else r.deVez = deVez;
     },

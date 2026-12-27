@@ -173,7 +173,6 @@ class WhatsAppLocalConnector {
     this.parado = false;
     this.sock = null;
     this.vistos = new Set();
-    this.abriuUmaVez = false;
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
@@ -564,7 +563,6 @@ class WhatsAppLocalConnector {
           this.handlers.onStatus?.('connecting', 'Escaneie o QR no card do WhatsApp (WhatsApp → Aparelhos conectados).');
         }
         if (up.connection === 'open') {
-          this.abriuUmaVez = true;
           this.retryMs = 4000; // conectou: a espera volta ao início
           this.aoQr('');
           this.handlers.onStatus?.('connected', '');
@@ -587,14 +585,18 @@ class WhatsAppLocalConnector {
             // 🔒 v0.127.1: espera crescente (4s → 8s → ... → 60s)
             const espera = this.retryMs || 4000;
             this.retryMs = Math.min(espera * 2, 60000);
-            this.handlers.onStatus?.('connecting', `Conexão caiu — reconectando em ${Math.round(espera / 1000)}s...`);
+            this.handlers.onStatus?.('connecting', 'Conexão caiu, reconectando...');
             setTimeout(() => { if (!this.parado && this.sock === sock) this.start(); }, espera);
           }
         }
       });
+      // 💬 v0.195: «append» é o que o WhatsApp guardou enquanto a conexão estava fora
+      const desde = this.handlers.desde ? this.handlers.desde() : Infinity;
       sock.ev.on('messages.upsert', ({ messages, type }) => {
-        if (type !== 'notify' || this.parado || this.sock !== sock) return;
-        for (const m of messages || []) this.processar(m).catch(() => {});
+        if (this.parado || this.sock !== sock) return;
+        for (const m of messages || []) {
+          if (type === 'notify' || Number(m?.messageTimestamp) * 1000 >= desde) this.processar(m).catch(() => {});
+        }
       });
     } catch (err) {
       this.handlers.onStatus?.('error', 'A biblioteca local não conseguiu iniciar: ' + String(err.message || err).slice(0, 120));

@@ -13,6 +13,8 @@
 
 const https = require('https');
 const http = require('http');
+const { presente, quantia } = require('./moedas');
+const { novaEspera } = require('./retomada');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
 // texto na entrada, e os marcadores do painel virando HTML na saída
 const formato = require('./formato.js');
@@ -249,28 +251,37 @@ class TelegramConnector {
 
   async processar(m) {
     if (!m || !m.chat || !this.aceitaChat(m.chat)) return;
-    if (m.from?.is_bot) return; // bots (inclusive o nosso) não entram no painel
+    // 💬 v0.195: administrador anônimo e quem fala em nome de um canal chegam com um
+    // robô do Telegram no lugar da pessoa; quem fala de verdade vem em sender_chat
+    const chatQueFala = m.sender_chat || null;
+    if (m.from?.is_bot && !chatQueFala) return; // bots (inclusive o nosso) não entram no painel
     let texto = String(m.text || m.caption || '');
     if (!texto && (m.location || m.venue)) texto = this.textoDeLocal(m); // 📍 v0.70
     if (!texto) texto = this.textoEspecial(m); // 💬 v0.143: enquete, contato...
     const midia = await this.midiaDe(m);
     if (!texto && !midia) return; // entradas/saídas de membros, pins etc.
-    const from = m.from || {};
+    const from = chatQueFala ? { id: chatQueFala.id, first_name: chatQueFala.title, username: chatQueFala.username } : m.from || {};
     this.chatDoAutor.set(String(from.id), { id: m.chat.id, privado: m.chat.type === 'private' });
     // 🖼️ v0.72: foto já conhecida entra junto; desconhecida é buscada em
     // paralelo (sem atrasar a mensagem) e chega depois via onAvatar
     const avatarPronto = this.avatares.get(String(from.id));
-    if (from.id && avatarPronto === undefined) this.buscarAvatar(from);
+    if (from.id && !chatQueFala && avatarPronto === undefined) this.buscarAvatar(from);
+    // ⭐ v0.195 (Labs): estrelas que a pessoa pagou para mandar esta mensagem
+    const estrelas = quantia(m.paid_star_count);
+    const mimo = estrelas && this.handlers.moeda?.('estrelas') ? presente('estrelas', { quantidade: estrelas }) : null;
     this.handlers.onMessage({
+      ...(mimo ? { presente: mimo } : {}),
       platform: 'telegram',
       channel: String(m.chat.title || m.chat.username || m.chat.id),
-      id: `tg-${m.chat.id}-${m.message_id}`,
+      // (a publicação do canal que o Telegram repete no grupo ligado a ele é a mesma)
+      id: m.is_automatic_forward && m.forward_origin?.chat
+        ? `tg-${m.forward_origin.chat.id}-${m.forward_origin.message_id}` : `tg-${m.chat.id}-${m.message_id}`,
       author: this.autorDe(from),
       authorId: String(from.id || ''),
       authorLogin: from.username ? '@' + from.username : '',
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
-      badges: [],
+      badges: mimo ? ['presente estrelas'] : [],
       // ✍️ v0.145: o que a pessoa escreveu vai com a formatação dela; o
       // rótulo do anexo é texto simples nosso
       runs: (m.text || m.caption) ? runsDaMensagem(m) : runsDoTexto(texto || (midia ? `[${midia.nome}]` : '')),
@@ -286,11 +297,12 @@ class TelegramConnector {
     while (!this.parado) {
       try {
         const updates = await this.api('getUpdates', {
-          offset: this.offset, timeout: 25, allowed_updates: ['message'],
+          offset: this.offset, timeout: 25, allowed_updates: ['message', 'channel_post'],
         });
         for (const up of updates || []) {
           this.offset = Math.max(this.offset, (up.update_id || 0) + 1);
-          if (!this.parado && up.message) await this.processar(up.message);
+          const m = up.message || up.channel_post; // v0.195: + o que é publicado num canal
+          if (!this.parado && m) await this.processar(m);
         }
         if (this.errou) { this.errou = false; this.handlers.onStatus?.('connected', ''); }
       } catch (err) {
@@ -302,7 +314,7 @@ class TelegramConnector {
           return;
         }
         this.errou = true;
-        this.handlers.onStatus?.('connecting', 'Sem resposta do Telegram — tentando de novo... (' + texto.slice(0, 80) + ')');
+        this.handlers.onStatus?.('connecting', 'Conexão caiu, reconectando...', { motivo: texto.slice(0, 80) });
         await new Promise((r) => setTimeout(r, 5000));
       }
     }
@@ -318,7 +330,13 @@ class TelegramConnector {
       this.botUsername = eu?.username || '';
       this.handlers.onStatus?.('connected', '');
     } catch (err) {
-      this.handlers.onStatus?.('error', 'Não consegui falar com o Telegram: ' + String(err.message || err).slice(0, 120));
+      if (this.parado) return;
+      const texto = String(err.message || err).slice(0, 120);
+      if (/unauthorized|not found/i.test(texto)) { this.handlers.onStatus?.('error', 'O Telegram recusou o token do bot — confira no @BotFather.'); return; }
+      // 🔁 v0.195: internet fora (o computador acabou de ligar?) passa — insiste sozinho
+      this.esperaMs = novaEspera(this.esperaMs);
+      this.handlers.onStatus?.('error', `O Telegram não respondeu. Confira a internet deste computador. Nova tentativa sozinha em ${Math.round(this.esperaMs / 1000)}s.`, { insiste: true, motivo: texto });
+      setTimeout(() => { if (!this.parado) this.start(); }, this.esperaMs);
       return;
     }
     this.loop();

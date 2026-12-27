@@ -1,4 +1,16 @@
 {
+  "0.195.0": {
+    "titulo": "💬 Tous les commentaires, toujours. Et les pièces et cadeaux dans le chat",
+    "itens": [
+      "💬 Tous les commentaires arrivent, toujours. Sur YouTube, le programme lisait la vue « Top chat », qui cache une partie du chat : il lit désormais tout, et un message arrive en 3 secondes environ, au lieu d’attendre jusqu’à 10. Arrivent aussi ceux que la modération a retenus puis validés, les anniversaires de membre, ainsi que les réabonnements et les annonces de Twitch accompagnés d’un texte.",
+      "🛟 Une coupure d’Internet n’emporte plus de commentaires. Le programme remarque tout seul la connexion qui ne répond plus (en 45 secondes au plus), revient et récupère ce qui a été écrit entre-temps, dans le bon ordre et sans doublon. C’est aussi vrai quand il est resté fermé moins de 1 heure. La limite est ce que chaque réseau conserve : YouTube, par exemple, ne garde que les dernières dizaines. Les échanges et les KICKs de Kick et les dons PixGG n’ont pas d’historique à récupérer.",
+      "🚦 L’état du live est maintenant juste, dans le panneau et dans 🔌 Connexions : 🟢 en direct ; ⚠️ le live est en cours, mais le chat n’est pas lu, avec la raison et les secondes avant le prochain essai ; ⚫ live terminé, ce qui n’est pas une erreur. Le live programmé et l’absence de live ont aussi leur indication.",
+      "📖 Dans le panneau, remonter les pages va maintenant jusqu’au premier commentaire du live, même d’avant minuit ou après avoir rouvert le programme : avant, cela s’arrêtait aux 300 derniers de chaque réseau. Les autres onglets, comme 💰 Super Chats et 👑 Membres, ont gagné « Afficher plus », et un réseau très actif ne pousse plus dehors les commentaires des autres.",
+      "🎁 Les échanges de points de Kick arrivent maintenant vraiment : c’était un bug de notre côté. Sur Twitch, la carte dans 🔌 Connexions dit quelles récompenses de votre chaîne n’apparaissent pas dans le chat et ouvre l’endroit où changer cela : par le chat, Twitch n’envoie que l’échange accompagné d’un texte. Sans connexion à un compte.",
+      "🪙 Nouveau dans 🧪 Labs, désactivé par défaut : Pièces et cadeaux dans le chat. Les Bits et Power-ups de Twitch, les cadeaux en Joyaux de YouTube, les KICKs, les cadeaux de Bilibili et les étoiles de Telegram arrivent dans le chat sous forme de carte colorée. Sans connexion à un compte, et sans compter dans la somme récoltée.",
+      "🧹 Sur téléphone, les connexions tiennent en haut du panneau. Et les messages d’erreur des connexions sont plus simples et s’affichent dans la langue choisie."
+    ]
+  },
   "0.194.0": {
     "titulo": "📜 Registre des tirages : qui a participé et qui a gagné, manche par manche",
     "itens": [

@@ -192,7 +192,7 @@ function criarCaminhos(op) {
   // Tempo esgotado OU cancelado por quem pediu (um conector trocado não pode
   // continuar consultando o site)
   const sinalDe = (p) => (p.sinal && typeof AbortSignal.any === 'function'
-    ? AbortSignal.any([AbortSignal.timeout(tempoMs), p.sinal]) : AbortSignal.timeout(tempoMs));
+    ? AbortSignal.any([AbortSignal.timeout(p.tempoMs), p.sinal]) : AbortSignal.timeout(p.tempoMs));
 
   async function viaFetch(p) {
     const res = await fetch(p.url, {
@@ -209,7 +209,7 @@ function criarCaminhos(op) {
       const headers = { ...p.headers, ...CHROME_EXTRA };
       if (op.referer && !headers.Referer) headers.Referer = op.referer;
       if (p.body != null) headers['Content-Length'] = Buffer.byteLength(p.body);
-      const opcoes = { method: p.method, headers, timeout: tempoMs };
+      const opcoes = { method: p.method, headers, timeout: p.tempoMs };
       if (mod === https) opcoes.agent = agenteDoChrome();
       const req = mod.request(alvo, opcoes, (res) => {
         let corpo = '';
@@ -234,10 +234,10 @@ function criarCaminhos(op) {
     if (p.method !== 'GET') linhas.push(`request = ${valorCurl(p.method)}`);
     if (p.body != null) linhas.push(`data-binary = ${valorCurl(p.body)}`);
     const { code, stdout, stderr } = await rodarPrograma(exe, [
-      '-sS', '-L', '--max-time', String(Math.ceil(tempoMs / 1000)),
+      '-sS', '-L', '--max-time', String(Math.ceil(p.tempoMs / 1000)),
       // «\n» aqui é o escape do próprio curl (vira quebra de linha na saída)
       '-o', '-', '-w', '\\n' + MARCA + '%{http_code}', '--config', '-',
-    ], linhas.join('\n') + '\n', tempoMs);
+    ], linhas.join('\n') + '\n', p.tempoMs);
     const i = stdout.lastIndexOf('\n' + MARCA);
     const status = i >= 0 ? Number(stdout.slice(i + MARCA.length + 1).trim()) : 0;
     if (!status) throw new Error(stderr.trim() || (code ? `o curl saiu com código ${code}` : 'o curl não conseguiu conectar'));
@@ -247,10 +247,10 @@ function criarCaminhos(op) {
   async function viaPowerShell(p) {
     const exe = env('PS') || 'powershell.exe';
     const pedido = Buffer.from(JSON.stringify({
-      url: p.url, method: p.method, headers: p.headers, body: p.body == null ? null : p.body, seg: Math.ceil(tempoMs / 1000),
+      url: p.url, method: p.method, headers: p.headers, body: p.body == null ? null : p.body, seg: Math.ceil(p.tempoMs / 1000),
     }), 'utf8').toString('base64');
     const { code, stdout, stderr } = await rodarPrograma(exe,
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCRIPT_PS], pedido, tempoMs);
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', SCRIPT_PS], pedido, p.tempoMs);
     const quebra = stdout.indexOf('\n');
     const status = Number((quebra >= 0 ? stdout.slice(0, quebra) : stdout).trim());
     if (!status) throw new Error((quebra >= 0 ? stdout.slice(quebra + 1) : stderr).trim() || (code ? `o PowerShell saiu com código ${code}` : 'o PowerShell não conseguiu conectar'));
@@ -322,7 +322,7 @@ function criarCaminhos(op) {
   // a cadeia inteira — os outros desistem na hora (a foto volta na varredura).
   let extraNaCadeia = false;
 
-  // pedir(url, { method, headers, body, extra, sinal })
+  // pedir(url, { method, headers, body, extra, sinal, tempoMs })
   // Devolve { status, ok, texto, json, via }. Lança erro quando nenhum caminho
   // respondeu — com .barrado (todos levaram 403/429/503), .status, .vias
   // (os caminhos tentados), .semNavegador (não havia página aberta para o 5)
@@ -338,6 +338,7 @@ function criarCaminhos(op) {
       headers: cabecalhosSeguros({ ...basicos, ...(opcoes.headers || {}) }),
       body: opcoes.body == null ? null : String(opcoes.body),
       sinal: opcoes.sinal || null,
+      tempoMs: Math.min(tempoMs, opcoes.tempoMs || tempoMs), // ⏱️ v0.195: quem pede pode esperar menos
     };
     const erroRapido = (msg) => { const e = new Error(msg); e.barrado = true; e.status = 403; e.vias = []; e.rapido = true; return e; };
     if (extra && mem.tudoBarradoEm && Date.now() - mem.tudoBarradoEm < PAUSA_EXTRAS_MS) {
@@ -367,7 +368,8 @@ function criarCaminhos(op) {
     if (est.barrado && est.navegadorCors) est.navegadorBarrado = true;
     const e = new Error(est.barrado
       ? `${rotulo} respondeu com erro ${est.barrado.status}.`
-      : (est.ultimoErro && est.ultimoErro.message) || `${artigo} ${rotulo} não respondeu.`);
+      : `${artigo} ${rotulo} não respondeu. Confira a internet deste computador.`);
+    e.motivo = est.ultimoErro && est.ultimoErro.message; // 🚦 v0.195: o texto técnico fica na janela preta
     e.barrado = !!est.barrado;
     e.status = est.barrado ? est.barrado.status : 0;
     e.vias = est.tentadas;

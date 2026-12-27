@@ -1,4 +1,16 @@
 {
+  "0.195.0": {
+    "titulo": "💬 Jeder Kommentar, immer. Und Münzen und Geschenke im Chat",
+    "itens": [
+      "💬 Jeder Kommentar kommt an, immer. Bei YouTube las das Programm die Ansicht „Top chat“, die einen Teil des Chats versteckt: Jetzt liest es alles, und eine Nachricht kommt in etwa 3 Sekunden an statt in bis zu 10. Auch Nachrichten, die die Moderation zurückgehalten und später freigegeben hat, Mitglieder-Meilensteine sowie Abo-Verlängerungen und Ankündigungen von Twitch mit Text kommen an.",
+      "🛟 Ein Internetausfall nimmt keine Kommentare mehr mit. Das Programm merkt von selbst, wenn eine Verbindung nicht mehr antwortet (in höchstens 45 Sekunden), kommt zurück und holt nach, was in der Zwischenzeit geschrieben wurde, in der richtigen Reihenfolge und ohne Wiederholungen. Das gilt auch, wenn es weniger als 1 Stunde geschlossen war. Die Grenze ist, was jede Plattform aufbewahrt: YouTube zum Beispiel nur die letzten paar Dutzend. Einlösungen und KICKs von Kick und Spenden von PixGG haben keinen Verlauf zum Nachholen.",
+      "🚦 Der Stream-Status stimmt jetzt, im Panel und unter 🔌 Verbindungen: 🟢 live; ⚠️ der Stream ist live, aber der Chat wird nicht gelesen, mit dem Grund und den Sekunden bis zum nächsten Versuch; ⚫ Stream beendet, was kein Fehler ist. Auch ein geplanter Stream und gar kein Stream haben ihre eigene Anzeige.",
+      "📖 Im Panel geht das Zurückblättern jetzt bis zum ersten Kommentar des Streams, auch von vor Mitternacht oder nach einem Neustart des Programms: Vorher war bei den letzten 300 jeder Plattform Schluss. Die anderen Tabs, wie 💰 Super Chats und 👑 Mitglieder, haben jetzt „Mehr anzeigen“, und eine gut besuchte Plattform drängt die Kommentare der anderen nicht mehr hinaus.",
+      "🎁 Punkte-Einlösungen von Kick kommen jetzt wirklich an: Das war ein Fehler von uns. Bei Twitch sagt dir die Karte unter 🔌 Verbindungen, welche Belohnungen deines Kanals nicht im Chat erscheinen, und öffnet die Stelle, an der man das ändert: Über den Chat schickt Twitch nur Einlösungen, die mit einem Text kommen. Ohne Anmeldung.",
+      "🪙 Neu in 🧪 Labs, standardmäßig aus: Münzen und Geschenke im Chat. Bits und Power-ups von Twitch, mit Juwelen gekaufte Geschenke von YouTube, KICKs, Geschenke von Bilibili und Sterne von Telegram kommen als farbige Karte in den Chat. Ohne Anmeldung, und ohne in den gesammelten Betrag einzugehen.",
+      "🧹 Auf dem Handy passen die Verbindungen oben ins Panel. Und die Fehlermeldungen der Verbindungen sind einfacher und erscheinen in der gewählten Sprache."
+    ]
+  },
   "0.194.0": {
     "titulo": "📜 Verlosungs-Protokoll: wer dabei war und wer gewonnen hat, Runde für Runde",
     "itens": [

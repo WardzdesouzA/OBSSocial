@@ -1,8 +1,9 @@
 // Conector de chat da Twitch.
 // Usa a conexao IRC anonima (justinfan) via WebSocket — nao precisa de login nem API key.
-const WebSocket = require('ws');
 
 const { criarCaminhos } = require('./caminhos');
+const { presente, quantia, umaLinha, corDosBits } = require('./moedas');
+const { ligar, criarRetomada } = require('./retomada');
 
 const IRC_URL = process.env.OBS_TESTE_TWITCH_IRC || 'wss://irc-ws.chat.twitch.tv:443';
 // 🛡️ v0.172: as consultas HTTP da Twitch (catálogo de selos, histórico,
@@ -76,29 +77,63 @@ async function catalogoDeSelos(canal, clientId) {
 // mensagem chega com a etiqueta custom-reward-id (um UUID). O nome, o custo e a
 // cor vêm da mesma consulta pública que o site usa para desenhar a lista de
 // recompensas para qualquer visitante. Resgates sem texto («Beba água!» sem
-// campo) não passam pelo chat anônimo — precisariam de login do dono do canal.
-const RECOMPENSAS_QUERY = `query Recompensas($login: String!) {
-  user(login: $login) { channel { communityPointsSettings { customRewards { id title cost backgroundColor } } } }
+// campo) não passam pelo chat anônimo — precisariam de login do dono do canal,
+// e o programa não pede login. Por isso a consulta também pergunta quais
+// recompensas pedem texto: as outras são listadas no cartão da Twitch, em
+// Conexões, com o caminho para mudar isso lá na Twitch (v0.195).
+const recompensasQuery = (doCanal, daRecompensa) => `query Recompensas($login: String!) {
+  user(login: $login) { channel { communityPointsSettings { ${doCanal} customRewards { id title cost backgroundColor ${daRecompensa} } } } }
 }`;
-const catalogoRecompensas = new Map(); // canal -> { em, mapa }
+const RECOMPENSAS_QUERIES = [
+  recompensasQuery('isEnabled name automaticRewards { type cost defaultCost bitsCost defaultBitsCost }', 'isEnabled isUserInputRequired'),
+  // Se a Twitch deixar de aceitar algum desses campos, o nome e o custo continuam vindo
+  recompensasQuery('', ''),
+];
+const catalogoRecompensas = new Map(); // canal -> { em, mapa, pontos }
 const buscandoRecompensas = new Map();
+
+// O que os Pontos do Canal dizem a qualquer visitante: se estão ligados, o nome
+// que o canal deu a eles, o preço das recompensas da própria Twitch e quais
+// recompensas do canal o chat aberto não avisa. null = a consulta não disse.
+function lerPontos(conf) {
+  if (!conf || typeof conf.isEnabled !== 'boolean') return null;
+  const minhas = (Array.isArray(conf.customRewards) ? conf.customRewards : []).filter((r) => r && r.isEnabled !== false && typeof r.isUserInputRequired === 'boolean');
+  const daTwitch = {};
+  for (const r of Array.isArray(conf.automaticRewards) ? conf.automaticRewards : []) {
+    if (r && typeof r.type === 'string') daTwitch[r.type] = { custo: quantia(r.cost) || quantia(r.defaultCost), bits: quantia(r.bitsCost) || quantia(r.defaultBitsCost) };
+  }
+  return {
+    ligados: conf.isEnabled,
+    nome: umaLinha(conf.name, 40) || null,
+    semTexto: minhas.filter((r) => !r.isUserInputRequired).map((r) => umaLinha(r.title, 80)).filter(Boolean).slice(0, 60),
+    comTexto: minhas.filter((r) => r.isUserInputRequired).length,
+    daTwitch,
+  };
+}
 
 async function catalogoDeRecompensas(canal, clientId, forcar) {
   const guardado = catalogoRecompensas.get(canal);
-  if (!forcar && guardado && Date.now() - guardado.em < 60 * 60 * 1000) return guardado.mapa;
+  if (!forcar && guardado && Date.now() - guardado.em < 60 * 60 * 1000) return guardado;
   if (buscandoRecompensas.has(canal)) return buscandoRecompensas.get(canal);
   const promessa = (async () => {
     const mapa = new Map();
     let ok = false;
+    let pontos = null;
     try {
-      const res = await twitchPedir(TWITCH_GQL, {
-        method: 'POST',
-        headers: { 'Client-ID': clientId || TWITCH_CLIENT_ID_PUBLICO, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: RECOMPENSAS_QUERY, variables: { login: canal } }),
-        extra: true,
-      });
-      const lista = res.ok && res.json ? res.json?.data?.user?.channel?.communityPointsSettings?.customRewards : null;
-      ok = !!(res.ok && res.json);
+      let conf = null;
+      for (const query of RECOMPENSAS_QUERIES) {
+        const res = await twitchPedir(TWITCH_GQL, {
+          method: 'POST',
+          headers: { 'Client-ID': clientId || TWITCH_CLIENT_ID_PUBLICO, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, variables: { login: canal } }),
+          extra: true,
+        });
+        ok = !!(res.ok && res.json);
+        conf = (ok && res.json.data?.user?.channel?.communityPointsSettings) || null;
+        if (conf || !ok || !Array.isArray(res.json.errors)) break;
+      }
+      pontos = lerPontos(conf);
+      const lista = conf ? conf.customRewards : null;
       for (const r of Array.isArray(lista) ? lista : []) {
         if (!r || typeof r.id !== 'string') continue;
         const custo = Number(r.cost);
@@ -106,13 +141,15 @@ async function catalogoDeRecompensas(canal, clientId, forcar) {
           titulo: String(r.title || 'Resgate').slice(0, 80),
           custo: Number.isFinite(custo) && custo > 0 ? custo : null,
           cor: /^#[0-9a-f]{6}$/i.test(String(r.backgroundColor || '')) ? String(r.backgroundColor) : null,
+          pedeTexto: typeof r.isUserInputRequired === 'boolean' ? r.isUserInputRequired : null,
         });
       }
     } catch { /* sem catálogo: o resgate aparece só como «Resgate» */ }
     // 🎁 v0.179: uma consulta que falhou não vale por 1 hora — a próxima tentativa
     // (ao ver um resgate) busca de novo
-    catalogoRecompensas.set(canal, { em: ok ? Date.now() : 0, mapa });
-    return mapa;
+    const novo = ok || !guardado ? { em: ok ? Date.now() : 0, mapa, pontos } : { ...guardado, em: 0 };
+    catalogoRecompensas.set(canal, novo);
+    return novo;
   })();
   buscandoRecompensas.set(canal, promessa);
   try { return await promessa; } finally { buscandoRecompensas.delete(canal); }
@@ -201,6 +238,30 @@ function buildRuns(text, emotesTag, gifsTag) {
   return runs;
 }
 
+// 🎁 Recompensas da própria Twitch que passam pelo chat aberto. O preço é o que
+// o canal cobra, lido na mesma consulta das recompensas dele.
+const RESGATES_DA_TWITCH = {
+  'highlighted-message': { titulo: 'Destacar mensagem', tipo: 'SEND_HIGHLIGHTED_MESSAGE' },
+  'skip-subs-mode-message': { titulo: 'Mensagem no modo só inscritos', tipo: 'SINGLE_MESSAGE_BYPASS_SUB_MODE' },
+};
+const POWERUPS = {
+  'gigantified-emote-message': { nome: 'Emote gigante', tipo: 'SEND_GIGANTIFIED_EMOTE' },
+  'animated-message': { nome: 'Mensagem animada', tipo: 'SEND_ANIMATED_MESSAGE' },
+};
+
+// Quem manda Bits escreve «Cheer100» no meio do texto. A etiqueta já mostra o
+// total: essas marcas saem do texto, mas só quando somam exatamente os Bits da
+// mensagem (em «Cheer100 bora de gta5» a conta não fecha, e nada é mexido)
+const MARCA_DE_BITS = /(^|\s)[a-z0-9]*[a-z]([1-9]\d*)(?=\s|$)/gi;
+function semCheers(runs, bits) {
+  let soma = 0;
+  for (const r of runs) if (r.type === 'text') for (const m of r.text.matchAll(MARCA_DE_BITS)) soma += Number(m[2]);
+  if (soma !== bits) return runs;
+  const limpos = runs.map((r) => (r.type === 'text' ? { ...r, text: r.text.replace(MARCA_DE_BITS, '$1').replace(/\s{2,}/g, ' ') } : r));
+  if (limpos[0].type === 'text') limpos[0].text = limpos[0].text.trimStart();
+  return limpos;
+}
+
 // Id curto e sempre igual para o mesmo texto (para histórico sem id próprio)
 function idEstavel(texto) {
   let hash = 0;
@@ -228,26 +289,40 @@ class TwitchConnector {
     this.selos = new Map(); // catálogo de distintivos deste canal
     this.recompensas = new Map(); // 🎁 catálogo de recompensas (pontos do canal)
     this.recompensasEm = 0;
+    this.leuRecompensas = false;
+    this.pontos = null; // 🎁 v0.195: o que os Pontos do Canal dizem (lerPontos)
+    this.retomar = criarRetomada(this, (desde) => this.fetchHistory(desde));
   }
 
   async carregarSelos() {
     try {
       const clientId = this.handlers.twitchClientId ? await this.handlers.twitchClientId() : null;
-      const [selos, recompensas] = await Promise.all([catalogoDeSelos(this.channel, clientId), catalogoDeRecompensas(this.channel, clientId)]);
+      // Conectou agora (ou clicou no 🔄 do cartão): as recompensas são lidas de
+      // novo, para quem acabou de mudar uma na Twitch ver o aviso certo
+      const forcar = !this.leuRecompensas;
+      this.leuRecompensas = true;
+      const [selos, catalogo] = await Promise.all([catalogoDeSelos(this.channel, clientId), catalogoDeRecompensas(this.channel, clientId, forcar)]);
       this.selos = selos;
-      this.recompensas = recompensas;
+      this.usarRecompensas(catalogo);
     } catch { /* sem catálogo, os selos aparecem só com o nome */ }
   }
 
-  // 🎁 Recompensa desconhecida (criada depois do catálogo): busca de novo, no
-  // máximo uma vez a cada 5 minutos
+  usarRecompensas({ mapa, pontos }) {
+    this.recompensas = mapa;
+    this.pontos = pontos;
+    if (this.stopped || !this.handlers.onDados) return;
+    this.handlers.onDados('twitch', pontos && { ligados: pontos.ligados, semTexto: pontos.semTexto, comTexto: pontos.comTexto });
+  }
+
+  // 🎁 Recompensa desconhecida (criada depois do catálogo), ou que passou a pedir
+  // texto: busca de novo, no máximo uma vez a cada 5 minutos
   recarregarRecompensas() {
     if (Date.now() - this.recompensasEm < 5 * 60 * 1000) return;
     this.recompensasEm = Date.now();
     (async () => {
       try {
         const clientId = this.handlers.twitchClientId ? await this.handlers.twitchClientId() : null;
-        this.recompensas = await catalogoDeRecompensas(this.channel, clientId, true);
+        this.usarRecompensas(await catalogoDeRecompensas(this.channel, clientId, true));
       } catch { /* fica o que tinha */ }
     })();
   }
@@ -264,7 +339,7 @@ class TwitchConnector {
 
   open() {
     if (this.stopped) return;
-    const ws = new WebSocket(IRC_URL);
+    const ws = ligar(IRC_URL);
     this.ws = ws;
 
     ws.on('open', () => {
@@ -291,29 +366,34 @@ class TwitchConnector {
     if (this.stopped) return;
     this.handlers.onStatus('connecting', 'Conexão caiu, reconectando...');
     setTimeout(() => this.open(), this.retryMs);
-    this.retryMs = Math.min(this.retryMs * 2, 30000);
+    this.retryMs = Math.min(this.retryMs * 2, 5000);
   }
 
   // Recupera mensagens enviadas enquanto estavamos fora do ar, pelo servico
   // publico recent-messages (o mesmo usado por apps como o Chatterino).
   // Sem login: so o nome do canal e consultado. As linhas vem no formato IRC
   // original, entao passam pelo mesmo parser do tempo real.
-  async fetchHistory() {
-    if (this.handlers.recoverEnabled && !this.handlers.recoverEnabled()) return;
-    try {
-      const res = await twitchPedir(
-        `${TWITCH_HISTORICO}${encodeURIComponent(this.channel)}?limit=300&hide_moderation_messages=true`,
-        { extra: true }
-      );
-      if (!res.ok || !res.json) return;
-      const data = res.json;
-      const lines = Array.isArray(data?.messages) ? data.messages : [];
-      for (const line of lines) {
-        if (this.stopped) return;
-        // 🔒 v0.127.1: só linhas que SÃO um PRIVMSG (não basta conter a palavra)
-        if (typeof line === 'string' && /^(@\S+ )?:\S+ PRIVMSG /.test(line)) this.handleLine(line, true);
-      }
-    } catch { /* historico e um extra: sem ele, segue so o tempo real */ }
+  // (v0.195: a consulta e feita sempre, porque o servico so passa a guardar o chat
+  // de um canal depois do primeiro pedido; `desde` diz o que interessa dela)
+  async fetchHistory(desde) {
+    const selos = this.carregarSelos();
+    if (!this.selos.size) await selos; // na volta de uma queda eles já estão aqui
+    const res = await twitchPedir(
+      `${TWITCH_HISTORICO}${encodeURIComponent(this.channel)}?limit=800&hide_moderation_messages=true`,
+      { extra: true }
+    );
+    if (!res.ok || !res.json) return false;
+    for (const line of Array.isArray(res.json.messages) ? res.json.messages : []) {
+      if (this.stopped) return true;
+      // 🔒 v0.127.1: só linhas que SÃO um PRIVMSG (não basta conter a palavra)
+      // (v0.195: ou um aviso, que só entra se a pessoa escreveu alguma coisa)
+      if (typeof line !== 'string' || !/^(@\S+ )?:\S+ (PRIVMSG|USERNOTICE) /.test(line)) continue;
+      // 🛡️ v0.195: o que a moderação já apagou não volta pelo histórico
+      if (/[@;]rm-deleted=1[; ]/.test(line)) continue;
+      if ((Number(/[@;]tmi-sent-ts=(\d+)/.exec(line)?.[1]) || 0) < desde) continue;
+      this.handleLine(line, true);
+    }
+    return true;
   }
 
   handleLine(line, fromHistory = false) {
@@ -321,6 +401,8 @@ class TwitchConnector {
       this.ws.send('PONG :tmi.twitch.tv');
       return;
     }
+    // 🔁 v0.195: a Twitch avisa antes de reiniciar o servidor do chat: sai já e volta
+    if (/^:tmi\.twitch\.tv RECONNECT\b/.test(line)) { this.ws.close(); return; }
 
     let tags = {};
     let rest = line;
@@ -341,7 +423,7 @@ class TwitchConnector {
     if (/\sJOIN\s/.test(rest) && rest.includes('justinfan')) {
       this.retryMs = 2000;
       this.handlers.onStatus('connected', `Lendo o chat de ${this.channel}`);
-      this.carregarSelos().then(() => this.fetchHistory());
+      this.retomar();
       return;
     }
 
@@ -362,9 +444,14 @@ class TwitchConnector {
       }
     }
 
-    const match = rest.match(/^:(\S+)!\S+ PRIVMSG #(\S+) :(.*)$/);
+    // 💬 v0.195: o que a pessoa escreve ao renovar a inscrição, num anúncio ou ao mostrar
+    // a sequência dela vem num aviso (USERNOTICE): é comentário como os outros. No
+    // histórico, o texto de uma palavra só vem sem os dois-pontos, e ficava de fora
+    const match = rest.match(/^:(\S+)!\S+ PRIVMSG #\S+ :?(.*)$/) || rest.match(/^:(\S+) USERNOTICE #\S+ :?(.+)$/);
     if (!match) return;
-    let text = match[3];
+    const login = match[1].includes('.') ? tags.login : match[1]; // o aviso vem em nome de tmi.twitch.tv
+    if (!login) return;
+    let text = match[2];
     // Mensagens de /me chegam embrulhadas em \x01ACTION ...\x01
     const action = text.match(/^ACTION (.*)$/);
     if (action) text = action[1];
@@ -419,36 +506,60 @@ class TwitchConnector {
     // padrão da Twitch) chega com msg-id=highlighted-message.
     // 🙋 v0.192: o resgate leva o id da recompensa (o título muda quando o
     // streamer renomeia; o id, não) — os Pedidos aceitam a recompensa por ele
+    // 🤝 v0.195: no chat compartilhado, a mensagem que veio de OUTRO canal entra
+    // como comentário comum: o resgate e os Bits dela ficaram com o outro canal
+    const daqui = !tags['source-room-id'] || tags['source-room-id'] === tags['room-id'];
+    const tipoMsg = daqui ? String(tags['msg-id'] || '') : '';
+    const precos = (this.pontos && this.pontos.daTwitch) || {};
     let resgate = null;
-    const recompensaId = tags['custom-reward-id'];
+    const recompensaId = daqui ? tags['custom-reward-id'] : '';
     if (recompensaId) {
       const r = this.recompensas.get(recompensaId) || null;
-      if (!r) this.recarregarRecompensas();
+      if (!r || r.pedeTexto === false) this.recarregarRecompensas();
       resgate = { id: String(recompensaId).slice(0, 100), titulo: r ? r.titulo : 'Resgate', custo: r ? r.custo : null, cor: r ? r.cor : null, entrada: true };
-    } else if (tags['msg-id'] === 'highlighted-message') {
-      resgate = { id: 'highlighted-message', titulo: 'Destacar mensagem', custo: null, cor: '#755ebc', entrada: true };
+    } else if (Object.hasOwn(RESGATES_DA_TWITCH, tipoMsg)) {
+      const r = RESGATES_DA_TWITCH[tipoMsg];
+      resgate = { id: tipoMsg, titulo: r.titulo, custo: precos[r.tipo]?.custo || null, cor: '#755ebc', entrada: true };
     }
-    if (resgate) badges.push('resgate ' + resgate.titulo);
+    if (resgate) {
+      badges.push('resgate ' + resgate.titulo);
+      if (this.pontos && this.pontos.nome) resgate.moeda = this.pontos.nome; // «300 Urubus»: o nome que o canal deu aos pontos
+    }
+
+    // 🪙 v0.195 (Labs): Bits, e os Power-ups, que também são pagos com Bits
+    let mimo = null;
+    if (daqui && !resgate && this.handlers.moeda && this.handlers.moeda('bits')) {
+      const bits = quantia(tags.bits);
+      if (Object.hasOwn(POWERUPS, tipoMsg)) mimo = presente('powerup', { nome: POWERUPS[tipoMsg].nome, quantidade: bits || precos[POWERUPS[tipoMsg].tipo]?.bits });
+      else if (bits) mimo = presente('bits', { quantidade: bits, cor: corDosBits(bits) });
+    }
+    if (mimo) badges.push('presente Bits');
+    let runs = buildRuns(text, tags.emotes, tags.gifs); // 🎞️ v0.176.2: + GIFs do chat
+    if (mimo && mimo.tipo === 'bits') runs = semCheers(runs, mimo.quantidade);
+    // No «Emote gigante» quem cresce é o último emote da mensagem
+    const gigante = mimo && tipoMsg === 'gigantified-emote-message' ? runs.findLast((r) => r.type === 'emote' && !r.gif) : null;
+    if (gigante) { gigante.figurinha = true; gigante.url = gigante.url.replace(/\/2\.0$/, '/3.0'); }
     // ATENÇÃO: aqui existia "do histórico, só o que for mais novo que a última
     // já emitida". Como o histórico É o passado recente, isso descartava tudo
     // depois de qualquer reconexão. Quem barra repetição é o servidor, pelo id.
 
     this.handlers.onMessage({
       ...(resgate ? { resgate } : {}),
+      ...(mimo ? { presente: mimo } : {}),
       platform: 'twitch',
       channel: this.channel,
       // Sem id próprio, um id estável pelo conteúdo evita repetir o histórico
       id: tags.id || (fromHistory
-        ? `tw-h-${sentTs}-${idEstavel(`${match[1]}|${text}`)}`
+        ? `tw-h-${sentTs}-${idEstavel(`${login}|${text}`)}`
         : `tw-${Date.now()}-${Math.random().toString(36).slice(2)}`),
-      author: tags['display-name'] || match[1],
-      authorLogin: match[1],
+      author: tags['display-name'] || login,
+      authorLogin: login,
       authorColor: tags.color || null,
       avatar: null,
       badges,
       selos,
       subTier,
-      runs: buildRuns(text, tags.emotes, tags.gifs), // 🎞️ v0.176.2: + GIFs do chat
+      runs,
       timestamp: sentTs,
       ...(fromHistory ? { fromHistory: true } : {}),
     });

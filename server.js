@@ -274,7 +274,7 @@ const NOME_PUBLICO = require('./public/nome-publico'); // ☎️ v0.194: a mesma
 
 const { TwitchConnector, twitchPedir, TWITCH_GQL } = require('./connectors/twitch');
 const { KickConnector, kickApi, kickApiConfigurar } = require('./connectors/kick');
-const { YouTubeConnector, baixarFigurinha: baixarFigurinhaYouTube, youtubePedir } = require('./connectors/youtube');
+const { YouTubeConnector, baixarFigurinha: baixarFigurinhaYouTube, youtubePedir, situacaoDoVideo } = require('./connectors/youtube');
 const { BilibiliConnector, bilibiliPedir } = require('./connectors/bilibili');
 const { LivePixConnector } = require('./connectors/livepix'); // 💜 v0.174
 const { PixGGConnector, extrairChave: pixggChave } = require('./connectors/pixgg'); // 💚 v0.175: pelo canal do widget (autorizado pela PixGG); v0.176: nas Conexões
@@ -506,7 +506,13 @@ const DEFAULT_SETTINGS = {
     // 🙋 v0.192: Pedidos — a fila de pedidos da live (pagos e grátis), de
     // qualquer jogo. Desligar só para de aceitar e esconde: nada é apagado
     pedidos: false,
+    // 🪙 v0.195: Bits, joias, KICKs, presentes do Bilibili e estrelas do Telegram
+    // no fluxo do chat, com o cartão do resgate. Nenhum pede login
+    moedas: false,
   },
+  // 🪙 v0.195: quais delas entram (com o Labs ligado). Os Power-ups da Twitch são
+  // pagos com Bits e seguem o seletor dos Bits
+  moedas: { bits: true, joias: true, kicks: true, bilibili: true, estrelas: true },
   // 🙋 v0.192: as regras e o visual dos Pedidos (JSON puro e nada sensível: vai
   // no init de todas as telas). A fila e o estado ao vivo moram em
   // data/pedidos/pedidos.json; os catálogos, em data/pedidos/catalogos/
@@ -1112,6 +1118,16 @@ function sanitizeLivepix(src) {
   return { intervalo: Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : DEFAULT_SETTINGS.livepix.intervalo };
 }
 
+// 🪙 v0.195: só os tipos conhecidos, e cada um é sim ou não (de fábrica, sim)
+function sanitizeMoedas(src) {
+  const t = src && typeof src === 'object' ? src : {};
+  return Object.fromEntries(Object.keys(DEFAULT_SETTINGS.moedas).map((k) => [k, t[k] !== false]));
+}
+// Este tipo entra no chat? Perguntado a cada presente: ligar ou desligar vale na hora
+function moedaLigada(tipo) {
+  return state.settings.labs?.moedas === true && state.settings.moedas[tipo] !== false;
+}
+
 // 🙋 v0.192: onde os Pedidos aparecem no painel — só os valores conhecidos (na
 // carga e em cada ajuste). Declaração içada: o mergeSettings roda antes do state
 function pedidosOndeLimpo(v) {
@@ -1196,6 +1212,7 @@ function mergeSettings(base) {
       [k, { ...DEFAULT_SETTINGS.pecas[k], ...((src.pecas || {})[k] || {}) }]
     ))),
     labs: { ...DEFAULT_SETTINGS.labs, ...(src.labs || {}) },
+    moedas: sanitizeMoedas(src.moedas), // 🪙 v0.195
     // 🖥️ v0.159: bloco novo nas janelas 🎬/🎛️ (monitor) nasce ligado também
     // em quem já tinha a configuração gravada de versões anteriores
     obsPainel: { ...DEFAULT_SETTINGS.obsPainel, ...(src.obsPainel || {}) },
@@ -3942,6 +3959,15 @@ function savePixggVistos() {
 // e espalhados aos painéis. A carteira (saldo) é do streamer: o modo restrito
 // da rede não a vê.
 function redeDados(rede, dados) {
+  // 🎁 v0.195: a Twitch diz, a qualquer visitante, quais recompensas o chat não
+  // avisa: viaja com o estado da conexão, e o cartão dela em Conexões explica
+  if (rede === 'twitch') {
+    const st = state.status.twitch;
+    if (!st || JSON.stringify(st.pontos || null) === JSON.stringify(dados)) return;
+    if (dados) st.pontos = dados; else delete st.pontos;
+    broadcast({ type: 'status', platform: 'twitch', status: st });
+    return;
+  }
   if (rede === 'pixgg') {
     state.pixgg = dados;
     for (const client of wss.clients) {
@@ -5853,7 +5879,7 @@ function roleFor(req) {
 // página de configurações dizem quais categorias a rede pode usar.
 const OP_CATEGORY = {
   clipboard: 'clipboard', clipboardApagar: 'clipboard', clipboardLimpar: 'clipboard',
-  search: 'search',
+  search: 'search', antes: 'search', // 💬 v0.195
   feature: 'screen', unfeature: 'screen', clearOverlays: 'screen', feedFlush: 'screen', feedJump: 'screen',
   midiaPlayer: 'screen',
   avatarShow: 'screen', avatarHide: 'screen', avatarSize: 'screen',
@@ -6962,17 +6988,23 @@ if (autoUpdateFirst.unref) autoUpdateFirst.unref();
 if (autoUpdateTimer.unref) autoUpdateTimer.unref();
 
 const lastStatusLog = new Map();
-function setStatus(platform, statusState, detail, insiste) {
+function setStatus(platform, statusState, detail, extra = {}) {
   if (/^(__proto__|constructor|prototype)$/.test(String(platform))) return; // 🔒 v0.177
-  state.status[platform] = { ...(state.status[platform] || {}), state: statusState, detail };
+  const st = state.status[platform] = { ...(state.status[platform] || {}), state: statusState, detail };
   // 👮 v0.193: erro que vai tentar de novo sozinho (o Guarda diz «caiu») ou de vez («parou»)?
-  if (statusState === 'error' && insiste) state.status[platform].insiste = true; else delete state.status[platform].insiste;
+  st.insiste = statusState === 'error' && extra.insiste === true;
+  st.barrado = st.insiste && !!extra.barrado;
+  st.espera = extra.espera === true; // 🚦 v0.195: nada caiu, só não há live ainda
+  // 🚦 v0.195: parou de vez? O que se sabia da live não vale mais (só que ela acabou)
+  if (extra.live) anotarLive(platform, extra.live, true);
+  else if (!st.insiste && (statusState === 'error' || statusState === 'disconnected')) delete st.live;
   broadcast({ type: 'status', platform, status: state.status[platform] });
   // Erros de conexao tambem aparecem na janela preta (uma vez por causa),
   // para o usuario poder copiar e colar a mensagem exata.
-  if (statusState === 'error' && lastStatusLog.get(platform) !== detail) {
-    lastStatusLog.set(platform, detail);
-    console.error(`  ⚠️ Conexão (${platform}): ${detail}`);
+  const causa = detail + (extra.motivo ? ` [${extra.motivo}]` : '');
+  if ((statusState === 'error' || extra.motivo) && lastStatusLog.get(platform) !== causa) {
+    lastStatusLog.set(platform, causa);
+    console.error(`  ⚠️ Conexão (${platform}): ${causa}`);
   }
 }
 
@@ -7200,6 +7232,8 @@ function chaveParticipante(message) {
 function trackParticipant(message, notify = true) {
   // 🤖 Robôs de chat não concorrem: quem carrega o selo BOT fica de fora
   if ((message.badges || []).includes('bot')) return;
+  // 🎁 v0.195: presente sem dizer de que canal veio contaria a mesma pessoa duas vezes
+  if (message.presente && !message.authorId && !message.authorLogin) return;
   // 📨/💬 Telegram e WhatsApp so concorrem se o seletor do sorteio estiver ligado
   const confSorteio = state.settings.raffle || {};
   if (message.platform === 'telegram' && confSorteio.telegramSorteio !== true) return;
@@ -7277,10 +7311,11 @@ function raffleWeightFor(p) {
 
 const LOGS_DIR = path.join(DATA_DIR, 'logs');
 
+function diaDoLog(quando = new Date()) {
+  return `${quando.getFullYear()}-${String(quando.getMonth() + 1).padStart(2, '0')}-${String(quando.getDate()).padStart(2, '0')}`;
+}
 function todayLogPath() {
-  const now = new Date();
-  const name = `chat-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.jsonl`;
-  return path.join(LOGS_DIR, name);
+  return path.join(LOGS_DIR, `chat-${diaDoLog()}.jsonl`);
 }
 
 let logErrorShown = false;
@@ -7391,6 +7426,78 @@ function lerLogDoDia(dia) {
   }
   mensagens.sort((a, b) => ((a.timestamp || 0) - (b.timestamp || 0)));
   return { dia, mensagens, total, porRede, valores, cortado: total > REVISAO_MAX };
+}
+
+// 💬 v0.195: todos os comentários, sempre. O painel abre com os últimos de cada rede; quem volta
+// páginas até o fim deles continua pelo registro do dia, lido aqui de trás para a frente, aos
+// pedaços, até o primeiro comentário da live.
+//   lista = '__all', uma rede ('kick'...) ou uma aba ('superchat', 'member')
+//   dia, ate = onde a leitura passada parou: o byte do arquivo (sem ele, começa pelo fim)
+//   primeiro = o lugar na linha do tempo do comentário mais antigo que já se conhece
+// Devolve onde parou, com { mensagens, desde, fim }: de `desde` para a frente não falta nenhum
+const ANTES_QUANTOS = 300;
+const ANTES_BYTES = 8 * 1024 * 1024;
+async function lerAntes(lista, { dia, ate, primeiro }) {
+  const mensagens = [];
+  let desde = Infinity, outroDia = false;
+  for (let lidos = 0; lidos < ANTES_BYTES && (ate === 0 || mensagens.length < ANTES_QUANTOS);) {
+    const p = ate === 0 ? null : await linhasAntesDe(path.join(LOGS_DIR, `chat-${dia}.jsonl`), ate).catch(() => null);
+    if (!p) { // este arquivo acabou, ou nem existe: segue pelo do dia anterior
+      const anterior = listarDiasDeLog().filter((d) => d.dia < dia).at(-1);
+      if (!anterior) return { mensagens, fim: true };
+      dia = anterior.dia;
+      ate = undefined;
+      outroDia = true;
+      continue;
+    }
+    lidos += p.bytes;
+    ate = p.ate;
+    for (const linha of p.linhas.reverse()) {
+      let m = null;
+      try { const entry = JSON.parse(linha); m = entry.t === 'chat' && entry.m; } catch { /* linha vazia ou estragada */ }
+      if (!m || !m.id) continue;
+      const lugar = posicaoNaLinha(m);
+      // A live passou da meia-noite? O registro da véspera acaba onde o de hoje começa. Senão, já é outra live
+      if (outroDia && primeiro - lugar > 60 * 60 * 1000) return { mensagens, fim: true };
+      outroDia = false;
+      primeiro = Math.min(primeiro, lugar);
+      // Quem entrou ao vivo tem o lugar da hora em que chegou, e tudo o que está antes dele no
+      // arquivo chegou antes; o recuperado de uma queda tem o lugar da hora em que foi escrito
+      if (lugar !== m.timestamp) desde = Math.min(desde, lugar);
+      if (daLista(m, lista) && !ehMensagemDeTeste(m) && !deOutraConta(m) && !foiTirada(m)) mensagens.push(comAvatarDoCache(m));
+    }
+  }
+  return { mensagens, dia, ate, primeiro, desde, fim: false };
+}
+// As linhas inteiras que vêm antes do byte `ate` (uns 256 KB delas), e o byte em que a primeira começa
+async function linhasAntesDe(arquivo, ate) {
+  const fh = await fs.promises.open(arquivo, 'r');
+  try {
+    ate = Math.min((await fh.stat()).size, ate ?? Infinity);
+    for (let bytes = 256 * 1024; ; bytes *= 4) {
+      const de = Math.max(0, ate - bytes), pedaco = Buffer.alloc(ate - de);
+      await fh.read(pedaco, 0, pedaco.length, de);
+      const corte = de ? pedaco.indexOf(10) + 1 : 0; // a primeira pode estar pela metade: fica para a próxima
+      if (de && corte === pedaco.length) continue; // uma linha só, maior do que o pedaço
+      return { linhas: pedaco.toString('utf8', corte).split('\n'), ate: de + corte, bytes: pedaco.length };
+    }
+  } finally {
+    await fh.close();
+  }
+}
+// O lugar do comentário mais antigo da memória (sem nenhum, agora)
+const comecoDaMemoria = () => (state.recent[0] ? posicaoNaLinha(state.recent[0]) : Date.now());
+function daLista(m, lista) {
+  if (m.platform === 'doacao') m.platform = 'pix'; // 💝→💠 v0.174: apelido dos logs antigos
+  if (lista === '__all') return true;
+  if (lista === 'superchat') return ehSuperchat(m) && !['livepix', 'pixgg', 'pix'].includes(m.platform);
+  return lista === 'member' ? ehMembro(m) : m.platform === lista;
+}
+function comAvatarDoCache(m) {
+  const cache = m.avatar || !m.authorLogin ? null : { twitch: twitchAvatarCache, kick: kickAvatarCache, bilibili: biliAvatarCache }[m.platform];
+  const foto = cache && avatarEmCache(cache, m.authorLogin);
+  if (foto) m.avatar = foto;
+  return m;
 }
 
 function logsInfo() {
@@ -8055,7 +8162,8 @@ function messageSearchText(message, papel = 'local') {
   const text = (runs || []).map((r) => (r.type === 'emote' ? (r.alt || '') : (r.text || ''))).join('');
   const nome = papel === 'local' ? message.author : pixParaRede(message, false).author;
   const autor = (semTelefone ? nomeParaFora(nome, message.platform) : nome) || '';
-  return normSearch(autor + ' ' + text);
+  // 🪙 v0.195: o nome da recompensa e o do presente também acham o comentário
+  return normSearch([autor, text, message.resgate?.titulo, message.presente?.nome].filter(Boolean).join(' '));
 }
 
 // 🔒 v0.179: a varredura era SÍNCRONA (até 40 MB lidos e analisados de uma vez
@@ -8200,6 +8308,12 @@ function pedirBusca(ws, query) {
   else rodar();
 }
 
+// 🔀 v0.172: comentário de outra @ (a rede foi trocada de conta)? Fica só no log
+function deOutraConta(message) {
+  const lembrada = message.conta && state.connections[message.platform]?.channel;
+  return !!lembrada && normalizarConta(message.platform, lembrada) !== message.conta;
+}
+
 function restoreFromLog() {
   try {
     const logPath = todayLogPath();
@@ -8233,25 +8347,25 @@ function restoreFromLog() {
       // na conta do dia (senão o que foi apagado reapareceria ao reiniciar)
       if (ehMensagemDeTeste(message)) return;
       if (message.platform === 'doacao') message.platform = 'pix'; // 💝→💠 v0.174
-      // 🔀 v0.172: de outra @ (a rede foi trocada de conta)? Fica só no log
-      if (message.conta) {
-        const lembrada = state.connections[message.platform]?.channel;
-        if (lembrada && normalizarConta(message.platform, lembrada) !== message.conta) return;
-      }
+      if (deOutraConta(message)) return;
       total += 1;
       trackParticipant(message, false);
       // Os contadores e o filtro de repetidas valem para o dia inteiro
       if (message.id) markSeen(message.id);
       platformTotals[message.platform] = (platformTotals[message.platform] || 0) + 1;
       contarCategorias(message);
-      message.seq = ++messageSeq;
-      recentes.push(message);
-      if (recentes.length > MAX_RECENT * 2) recentes.splice(0, recentes.length - MAX_RECENT);
+      message.seq = messageSeq = Math.max(messageSeq + 1, Number(message.seq) || 0); // (a mesma de quando chegou)
+      ficarComOsUltimos(recentes, message, MAX_RECENT);
       // Cada rede também guarda a própria janela, para a coluna dela nunca
       // ficar vazia por causa do volume das outras
-      const daRede = porRede[message.platform] || (porRede[message.platform] = []);
-      daRede.push(message);
-      if (daRede.length > MAX_RECENT_REDE * 2) daRede.splice(0, daRede.length - MAX_RECENT_REDE);
+      ficarComOsUltimos(porRede[message.platform] || (porRede[message.platform] = []), message, MAX_RECENT_REDE);
+    };
+    // O log guarda a ordem de CHEGADA, e o histórico recuperado com atraso fica fora do lugar:
+    // vale o lugar de cada um na linha do tempo (com a chegada como desempate)
+    const porLugar = (a, b) => (posicaoNaLinha(a) - posicaoNaLinha(b)) || (a.seq - b.seq);
+    const ficarComOsUltimos = (lista, message, teto) => {
+      lista.push(message);
+      if (lista.length > teto * 2) lista.sort(porLugar).splice(0, lista.length - teto);
     };
     try {
       while (posicao < stat.size) {
@@ -8277,17 +8391,9 @@ function restoreFromLog() {
       fs.closeSync(fd);
     }
     if (!total) return;
-    // O log guarda a ordem de CHEGADA; histórico recuperado com atraso ficava
-    // fora do lugar e o painel herdava a bagunça no init. Ordena pelo horário
-    // real (com a chegada como desempate) antes de virar memória de exibição.
-    const porHorario = (a, b) => ((a.timestamp || 0) - (b.timestamp || 0)) || ((a.seq || 0) - (b.seq || 0));
-    recentes.sort(porHorario);
-    state.recent = recentes.slice(-MAX_RECENT);
+    state.recent = recentes.sort(porLugar).slice(-MAX_RECENT);
     state.recentByPlatform = {};
-    for (const [rede, lista] of Object.entries(porRede)) {
-      lista.sort(porHorario);
-      state.recentByPlatform[rede] = lista.slice(-MAX_RECENT_REDE);
-    }
+    for (const [rede, lista] of Object.entries(porRede)) state.recentByPlatform[rede] = lista.sort(porLugar).slice(-MAX_RECENT_REDE);
     // 🌐 v0.179: frase de abertura — sai no idioma da janela preta, como o banner
     console.log('  ' + tcons('📜 Recuperei $1 comentários do log de hoje ($2).', total, path.basename(logPath)));
   } catch { /* sem log de hoje: comeco limpo */ }
@@ -8426,6 +8532,13 @@ function ehMensagemDeTeste(m) {
 // `teste` = limpeza dos comentários de mentira, pedida pelo streamer. Não é
 // moderação: por isso ela não obedece ao «espelhar o que a moderação apagou»,
 // que é sobre as redes, não sobre a nossa própria bagunça de teste.
+const tiradas = { ids: new Set(), autores: new Map(), tudo: new Map() }; // «rede:id» · «rede:pessoa» → até que hora · rede → até que hora
+function foiTirada(m) {
+  if (tiradas.ids.has(`${m.platform}:${m.id}`)) return true;
+  const ate = Math.max(tiradas.tudo.get(m.platform) || 0, ...[m.authorLogin, m.authorId, m.author]
+    .map((x) => (x && tiradas.autores.get(`${m.platform}:${String(x).toLowerCase()}`)) || 0));
+  return ate >= posicaoNaLinha(m);
+}
 function removerMensagens({ platform, ids, autor, tudo, teste }) {
   // 🙋 v0.192: os Pedidos ouvem a moderação ANTES da regra do chat (o «espelhar
   // o que a moderação apagou» é sobre o painel, não sobre a fila): mensagem
@@ -8439,6 +8552,11 @@ function removerMensagens({ platform, ids, autor, tudo, teste }) {
   if (!teste && state.settings.chat?.apagarRemovidas === false) return;
   const alvos = new Set((ids || []).map(String));
   const quem = autor ? String(autor).toLowerCase() : null;
+  if (!teste) { // 💬 v0.195: o painel que buscar o começo da live no registro não traz de volta o que saiu
+    for (const id of alvos) tiradas.ids.add(`${platform}:${id}`);
+    if (quem) tiradas.autores.set(`${platform}:${quem}`, Date.now());
+    if (tudo) tiradas.tudo.set(platform, Date.now());
+  }
   const combina = (m) => {
     if (!m || (platform && m.platform !== platform)) return false;
     if (teste) return ehMensagemDeTeste(m);
@@ -8598,7 +8716,7 @@ function feedDrip() {
 function feedFlush() {
   if (feedQueue.length) {
     feedReleasing.push(...feedQueue.splice(0));
-    if (feedReleasing.length > FEED_QUEUE_MAX) feedReleasing.splice(0, feedReleasing.length - FEED_QUEUE_MAX);
+    while (feedReleasing.length > FEED_QUEUE_MAX) feedReleaseOne(feedReleasing.shift());
     feedPendingBroadcast();
   }
   if (!feedDripTimer && feedReleasing.length) feedDrip();
@@ -8764,7 +8882,8 @@ function onChatMessage(message) {
   let posQ = feedQueue.length;
   while (posQ > 0 && depois(feedQueue[posQ - 1], message)) posQ--;
   feedQueue.splice(posQ, 0, message);
-  if (feedQueue.length > FEED_QUEUE_MAX) feedQueue.splice(0, feedQueue.length - FEED_QUEUE_MAX);
+  // 💬 v0.195: fila cheia solta os mais antigos na hora (antes eles eram descartados)
+  while (feedQueue.length > FEED_QUEUE_MAX) feedReleaseOne(feedQueue.shift());
   feedPendingBroadcast();
   // 🙋 v0.192: os Pedidos (Labs) olham a mensagem por último, depois do log e do
   // painel — com try/catch próprio: o id já está marcado como visto, e um erro
@@ -9046,6 +9165,8 @@ function raffleObservarMensagem(message) {
   if (modoUm && i !== r.vez) return;
   // ☎️ v0.194: o ganhador que responde com o telefone dele não o vê na live, nem no registro
   const texto = NOME_PUBLICO.semNumero(textoDosRuns(message.runs)).slice(0, 200);
+  // 🎁 v0.195: um resgate ou presente sem nada escrito não é o ganhador respondendo
+  if (!texto.trim() && (message.resgate || message.presente)) return;
   r.respostas[i] = { texto, em: Date.now() };
   registroSorteios.depois(r.registro, { t: 'resposta', lugar: i, texto });
   if (r.vez === i) {
@@ -9130,11 +9251,13 @@ async function fetchYouTubeStats(videoId) {
 
   let viewers = null;
   let likes = null;
+  let live = null; // 🚦 v0.195: no ar, programada, encerrada... (a mesma consulta diz)
   let lastError = null;
 
   // Espectadores: updated_metadata (o que alimenta o "watching now" da pagina)
   try {
     const text = await post('updated_metadata');
+    live = situacaoDoVideo(JSON.parse(text));
     const match = text.match(/"concurrentViewers":"(\d+)"/)
       || text.match(/([\d.,]+)\s*watching now/)
       || text.match(/"viewCount":\{"runs":\[\{"text":"([\d.,]+)"/);
@@ -9158,10 +9281,12 @@ async function fetchYouTubeStats(videoId) {
     }
   } catch (err) { lastError = err; }
 
-  if (viewers === null && likes === null) {
+  if (viewers === null && likes === null && !live) {
     throw new Error('YouTube não devolveu os números' + (lastError ? ` (${lastError.message})` : ''));
   }
-  return { viewers, likes };
+  // Fora do ar, o número é o de quem espera a live começar ou o de visualizações do vídeo
+  if (live && live !== 'no-ar') viewers = null;
+  return { viewers, likes, live };
 }
 
 let likemeterPolling = false;
@@ -9257,6 +9382,7 @@ async function fetchTwitchViewers(login) {
   });
   if (!res.ok) throw new Error(`reserva respondeu com erro ${res.status}`);
   const text = (await res.text()).trim();
+  if (/\boffline$/i.test(text)) return { count: null, online: false, since: null }; // 🚦 v0.195
   if (!/^\d+$/.test(text)) throw new Error(`reserva respondeu: "${text.slice(0, 60)}"`);
   return { count: parseInt(text, 10), online: true, since: null };
 }
@@ -9310,26 +9436,46 @@ async function fetchBilibiliViewers(roomId) {
   };
 }
 
-// Início e estado da live do YouTube: vem da página do vídeo (microformat),
-// que é pesada — busca no máximo 1x por minuto e guarda por vídeo.
-const ytLiveCache = new Map(); // videoId -> { since, online, at }
-async function fetchYouTubeLiveInfo(videoId) {
-  const cached = ytLiveCache.get(videoId);
-  if (cached && Date.now() - cached.at < 60000) return cached;
-  const novo = { since: cached?.since ?? null, online: cached?.online ?? null, at: Date.now() };
-  ytLiveCache.set(videoId, novo);
+// Início da live do YouTube: vem da página do vídeo (microformat), que é pesada.
+// 🚦 v0.195: ela já não responde se a live está no ar (quando o YouTube a troca por um
+// pedido de login, o painel dizia «sem live» com a live rolando). Achou a hora, guarda;
+// não achou, tenta de novo a cada 5 minutos
+const ytInicioCache = new Map(); // videoId -> { since, at }
+async function inicioDaLiveYouTube(videoId) {
+  const cached = ytInicioCache.get(videoId);
+  if (cached && (cached.since || Date.now() - cached.at < 5 * 60000)) return cached.since;
+  if (ytInicioCache.size > 20) ytInicioCache.clear();
+  const novo = { since: null, at: Date.now() };
+  ytInicioCache.set(videoId, novo);
   try {
     const res = await youtubePedir(`watch?v=${encodeURIComponent(videoId)}`, { extra: true });
-    if (res.ok) {
-      const html = res.texto;
-      const inicio = html.match(/"startTimestamp":"([^"]+)"/);
-      if (inicio) novo.since = Date.parse(inicio[1]) || null;
-      const aoVivo = html.match(/"isLiveNow":(true|false)/);
-      if (aoVivo) novo.online = aoVivo[1] === 'true';
-      if (ytLiveCache.size > 20) ytLiveCache.clear();
-    }
-  } catch { /* extra: sem ele, fica o que já se sabia */ }
-  return novo;
+    const inicio = res.ok && res.texto.match(/"startTimestamp":"([^"]+)"/);
+    if (inicio) novo.since = Date.parse(inicio[1]) || null;
+  } catch { /* extra: sem ele, só falta o tempo de live */ }
+  return novo.since;
+}
+
+// 🚦 v0.195: a live está no ar? É outra pergunta, separada da do chat, que pode cair com a
+// live no ar ou seguir aberto depois que ela acaba. A resposta mora em status.live:
+//   'no-ar' · 'programada' · 'encerrada' (estava no ar e acabou) · 'fora' (sem live agora)
+//   nada = ainda não se sabe, e a tela diz isso, em vez de dizer que não há live
+const liveSinal = {}; // rede -> { em: quando a rede respondeu, fora: respostas seguidas dizendo que acabou, certo: quando ela mesma avisou que acabou }
+function anotarLive(platform, live, certeza) {
+  const st = state.status[platform];
+  if (!st) return;
+  const sinal = liveSinal[platform] || (liveSinal[platform] = { em: 0, fora: 0, certo: 0 });
+  if (live) {
+    sinal.em = Date.now();
+    if (live === 'fora' && (st.live === 'no-ar' || st.live === 'encerrada')) live = 'encerrada';
+    // A rede avisou que a live acabou, e a consulta seguinte ainda pode trazer o número antigo
+    if (!certeza && live === 'no-ar' && Date.now() - sinal.certo < 60000) return;
+    // O site às vezes engasga e diz por um instante que a live acabou: espera a segunda vez
+    sinal.fora = live === 'encerrada' ? sinal.fora + 1 : 0;
+    if (st.live === 'no-ar' && live === 'encerrada' && sinal.fora < 2 && !certeza) return;
+  } else if (Date.now() - sinal.em < (st.state === 'connected' ? 15 : 3) * 60000) return; // sem resposta, a última vale por um tempo
+  if ((st.live || null) === (live || null)) return;
+  st.live = live || null;
+  broadcast({ type: 'status', platform, status: st });
 }
 
 let audiencePolling = false;
@@ -9354,15 +9500,7 @@ async function pollAudience(opts = {}) {
         since: Number.isFinite(info?.since) ? info.since : null,
         updatedAt: Date.now(),
       };
-      // 🚦 A bolinha da conexão também conta a história da live: conectado
-      // SEM live no ar fica amarelo; verde é só com a live rolando. O campo
-      // aoVivo viaja junto do status normal (null = ainda não se sabe).
-      const st = state.status[platform];
-      const aoVivo = typeof info?.online === 'boolean' ? info.online : null;
-      if (st && st.aoVivo !== aoVivo) {
-        st.aoVivo = aoVivo;
-        if (st.state === 'connected') broadcast({ type: 'status', platform, status: st });
-      }
+      anotarLive(platform, info?.live || (info?.online === true ? 'no-ar' : info?.online === false ? 'fora' : null));
     };
     const watch = (platform, promise, pick = (v) => v) => {
       tasks.push(promise
@@ -9382,21 +9520,21 @@ async function pollAudience(opts = {}) {
     // Kick: a cada 30s (1 em cada 3 ciclos) — o Cloudflare deles é o mais
     // sensível a consultas frequentes, e foi o que bloqueou o streamer na live
     audiencePollTick++;
-    // 🟢 v0.169.3: com o Kick em erro (barrado, esperando a nova tentativa) não
-    // vale consultar espectadores — só somaria pedidos no Cloudflare deles
+    // 🟢 v0.169.3: com o Kick barrado, esperando a nova tentativa, não vale
+    // consultar espectadores — só somaria pedidos no Cloudflare deles
+    // (🚦 v0.195: em qualquer outra falha vale, para dizer se a live está no ar)
     // 🟢 v0.179: kickAgora = consulta pós-conexão, fora do compasso de 1 em 3
-    if (state.connectors.kick?.channel && state.status.kick?.state !== 'error' && (audiencePollTick % 3 === 0 || opts.kickAgora === true)) watch('kick', fetchKickViewers(state.connectors.kick.channel));
+    if (state.connectors.kick?.channel && !state.status.kick?.barrado && (audiencePollTick % 3 === 0 || opts.kickAgora === true)) watch('kick', fetchKickViewers(state.connectors.kick.channel));
     if (state.connectors.youtube?.videoId) {
       const videoId = state.connectors.youtube.videoId;
-      watch('youtube', Promise.all([
-        fetchYouTubeStats(videoId).catch(() => ({ viewers: null })),
-        fetchYouTubeLiveInfo(videoId),
-      ]), ([stats, live]) => ({
+      watch('youtube', fetchYouTubeStats(videoId).then(async (stats) => ({
         count: Number.isFinite(stats.viewers) ? stats.viewers : null,
-        // Números chegando = está no ar; senão vale o que a página do vídeo diz
-        online: Number.isFinite(stats.viewers) ? true : live.online,
-        since: live.since,
-      }));
+        live: stats.live,
+        online: stats.live ? stats.live === 'no-ar' : null,
+        since: stats.live === 'no-ar' ? await inicioDaLiveYouTube(videoId) : null,
+      })));
+    } else if (state.audience.platforms.youtube && !state.audience.platforms.youtube.teste) {
+      delete state.audience.platforms.youtube; // 🚦 v0.195: esperando a próxima live
     }
     if (state.connectors.bilibili?.roomId) watch('bilibili', fetchBilibiliViewers(state.connectors.bilibili.roomId));
     // Limpa plataformas que foram desconectadas.
@@ -9406,6 +9544,7 @@ async function pollAudience(opts = {}) {
       if (!state.connectors[platform]) delete state.audience.platforms[platform];
     }
     await Promise.all(tasks);
+    for (const platform of Object.keys(state.connectors)) anotarLive(platform, null); // 🚦 v0.195: vence o que ninguém confirma mais
     broadcast({ type: 'audience', audience: state.audience });
   } finally {
     audiencePolling = false;
@@ -9414,7 +9553,7 @@ async function pollAudience(opts = {}) {
 
 // 10s e o minimo seguro: mais rapido que isso as plataformas (principalmente
 // o Cloudflare do Kick e o GQL da Twitch) comecam a bloquear as consultas.
-const audienceTimer = setInterval(() => pollAudience().catch(() => {}), 10000);
+const audienceTimer = setInterval(() => pollAudience().catch(() => {}), Number(process.env.OBS_TESTE_AUDIENCIA_MS) || 10000);
 if (audienceTimer.unref) audienceTimer.unref();
 
 function setLikemeter(enabled) {
@@ -9780,8 +9919,8 @@ function connect(platform, channel, options = {}) {
   // uma @ digitada errada (canal inexistente) não pode apagar os comentários
   // da @ certa antes mesmo de falhar. Mesma @: confere na hora, como antes.
   let trocaPendente = null;
+  const contaNova = normalizarConta(platform, channel);
   {
-    const contaNova = normalizarConta(platform, channel);
     const contaAntiga = normalizarConta(platform, state.connections[platform]?.channel);
     if (contaAntiga && contaAntiga !== contaNova) trocaPendente = { contaNova, contaAntiga };
     else trocarDeConta(platform, contaNova, contaAntiga);
@@ -9814,6 +9953,14 @@ function connect(platform, channel, options = {}) {
     if (platform === 'youtube' && videoAnterior && instance.videoId && instance.videoId === videoAnterior) return;
     trocarDeConta(platform, troca.contaNova, troca.contaAntiga);
   };
+  // 💬 v0.195: todos os comentários, sempre. A conexão caiu, ou o programa reabriu no meio
+  // da live (o último comentário desta conta tem menos de 1 hora)? O leitor busca o que foi
+  // enviado depois dele. A hora é a que a própria rede deu, e não a do relógio daqui
+  const ultimoDaConta = () => Math.max(0, ...(state.recentByPlatform[platform] || [])
+    .filter((m) => (m.conta || '') === contaNova && !ehMensagemDeTeste(m)).map((m) => Number(m.timestamp) || 0));
+  const ligouEm = Date.now();
+  const antes = ultimoDaConta();
+  const retomaDe = ligouEm - antes < 60 * 60 * 1000 ? antes : 0;
   const handlers = {
     // 🔀 v0.172: só o conector ATUAL entrega — um trocado/desligado, com uma
     // consulta ainda no ar, não pode carimbar comentário com a @ nova
@@ -9824,6 +9971,11 @@ function connect(platform, channel, options = {}) {
     twitchClientId: getTwitchClientId,
     // Recuperar mensagens perdidas ao (re)conectar? (Labs, ligado por padrão)
     recoverEnabled: () => state.settings.labs?.recoverHistory === true,
+    // 💬 v0.195: a partir de que hora faltam comentários (jaLeu: este leitor já esteve
+    // conectado). Na primeira vez, sem nenhum de antes, não falta nada
+    // nenhum ainda? Desde o clique em conectar: a rede pode demorar a responder, e a live, a começar
+    desde: () => Math.max(ultimoDaConta(), retomaDe || ligouEm),
+    moeda: moedaLigada, // 🪙 v0.195
     // 👥 v0.141: aceitar mensagens de grupo, canal e comunidade? Perguntado
     // a CADA mensagem — virar o seletor vale na hora, sem reconectar nada.
     // A conversa direta com o número/bot da live entra sempre, de qualquer jeito.
@@ -9847,12 +9999,20 @@ function connect(platform, channel, options = {}) {
       // 🟢 v0.169.3: «erro, mas vou tentar de novo sozinho» (Kick barrado
       // pelo Cloudflare) deixa o conector vivo — antes ele era desligado
       // aqui e a «nova tentativa sozinha em 30s» prometida nunca acontecia
-      if (statusState === 'error' && !(extra && extra.insiste === true)) {
+      if (extra?.fim || (statusState === 'error' && !(extra && extra.insiste === true))) {
+        instance.entregarPendentes?.(); // 🎁 v0.195: o presente à espera da sequência não se perde
         delete state.connectors[platform];
         instance.stop();
       }
       if (statusState === 'connected') confirmarTroca(); // 🔀 v0.179
-      setStatus(platform, statusState, detail, !!(extra && extra.insiste === true));
+      if (statusState === 'connected' && platform === 'youtube') setTimeout(() => pollAudience().catch(() => {}), 100); // 🚦 v0.195: pode ser outra live
+      setStatus(platform, statusState, detail, extra);
+    },
+    liveAtual: () => state.status[platform]?.live, // 🚦 v0.195
+    onLive: (live) => {
+      if (state.connectors[platform] !== instance) return;
+      anotarLive(platform, live, true);
+      liveSinal[platform].certo = live === 'no-ar' ? 0 : Date.now();
     },
   };
   // 🔑 v0.70.1: o token digitado da última vez fica guardado (data/) — se o
@@ -9898,6 +10058,7 @@ function connect(platform, channel, options = {}) {
   if (waModo) state.connections[platform].modo = waModo;
   persistConnections();
   state.status[platform] = { state: 'connecting', detail: '', channel: String(channel) };
+  liveSinal[platform] = { em: 0, fora: 0, certo: 0 }; // 🚦 v0.195: o que se sabia era da live do canal anterior
   broadcast({ type: 'status', platform, status: state.status[platform] });
   Promise.resolve(instance.start()).catch((err) => {
     if (state.connectors[platform] === instance) {
@@ -9915,6 +10076,7 @@ function disconnect(platform, silent = false) {
   if (!Object.prototype.hasOwnProperty.call(CONNECTORS, platform)) return; // 🔒 v0.177
   const instance = state.connectors[platform];
   if (instance) {
+    try { instance.entregarPendentes?.(); } catch {} // 🎁 v0.195
     delete state.connectors[platform];
     try { instance.stop(); } catch {}
   }
@@ -10047,6 +10209,11 @@ const TEST_SAMPLES = [
     superchat: { amount: 'R$ 5,00', color: '#1de9b6', headerColor: '#00bfa5', textColor: '#000000', figurinha: true },
     badges: ['superchat R$ 5,00'],
   },
+  // 🪙 v0.195: presente com joias (só com as moedas ligadas no Labs, como os outros `presente`)
+  {
+    platform: 'youtube', author: 'Fã Presenteiro', presente: { tipo: 'joias', nome: 'Gold coin', quantidade: 50, vezes: 5, cor: '#a900ff' }, badges: ['presente joias'],
+    runs: [{ type: 'emote', alt: 'Gold coin', url: '/amostras/presente.png', figurinha: true }],
+  },
   // ---------------- 🟣 Twitch ----------------
   {
     platform: 'twitch', author: 'maria_gamer', authorLogin: 'maria_gamer', authorColor: '#ff69b4',
@@ -10093,7 +10260,13 @@ const TEST_SAMPLES = [
     selos: [{ id: 'twitch:partner', cargo: null, nome: 'Parceiro verificado', img: SELO_VERIFICADO_TWITCH }],
   },
   { platform: 'twitch', author: 'Nightbot', authorLogin: 'nightbot', text: 'Siga o canal nas redes sociais! 🤖', badges: ['bot'] },
+  { platform: 'twitch', author: 'Bitzeira', authorLogin: 'bitzeira', authorColor: '#ff69b4', text: 'Toma uns Bits pra animar! 🎉', presente: { tipo: 'bits', nome: '', quantidade: 500, vezes: 1, cor: '#9c3ee8' }, badges: ['presente Bits'] },
+  {
+    platform: 'twitch', author: 'EmoteGigante', authorLogin: 'emotegigante', authorColor: '#1e90ff', presente: { tipo: 'powerup', nome: 'Emote gigante', quantidade: null, vezes: 1, cor: '#9147ff' }, badges: ['presente Bits'],
+    runs: [{ type: 'emote', alt: 'Kappa', url: EMOTE_KAPPA, figurinha: true }],
+  },
   // ---------------- 🟢 Kick ----------------
+  { platform: 'kick', author: 'KickPresenteiro', authorLogin: 'kickpresenteiro', authorColor: '#ff9f1c', text: 'Bora pra cima! 💚', presente: { tipo: 'kicks', nome: 'Rage Quit', quantidade: 500, vezes: 1, cor: '#53fc18' }, badges: ['presente KICKs'] },
   { platform: 'kick', author: 'pedrinho77', authorLogin: 'pedrinho77', authorColor: '#53fc18', text: 'kkkkk melhor momento da live' },
   // 🎁 v0.178: resgate de recompensa sem texto (só o aviso do resgate)
   { platform: 'kick', author: 'Resgatadora', authorLogin: 'resgatadora', text: '', resgate: { titulo: 'Beba água!', custo: null, cor: '#53fc18', entrada: false }, badges: ['resgate Beba água!'] },
@@ -10133,6 +10306,7 @@ const TEST_SAMPLES = [
   { platform: 'twitch', author: 'Resgatador', authorLogin: 'resgatador', authorColor: '#ff7eb6', text: 'Bebe água aí! 💧', resgate: { titulo: 'Beba água!', custo: 50, cor: '#9147ff', entrada: true }, badges: ['resgate Beba água!'] },
   // ---------------- 🩵 Bilibili ----------------
   { platform: 'bilibili', author: '小明', authorLogin: '4521', text: '主播好棒！' },
+  { platform: 'bilibili', author: '小刚', authorLogin: '7788', text: '', presente: { tipo: 'bilibili', nome: '辣条', quantidade: null, vezes: 10, cor: '#00a1d6' }, badges: ['presente Bilibili'] },
   {
     platform: 'bilibili', author: '小红', authorLogin: '9876', text: '来自上海的支持！🇨🇳',
     superchat: { amount: 'CN¥ 30', color: '#00a1d6', headerColor: '#00a1d6', textColor: '#000000' }, badges: ['superchat CN¥ 30'],
@@ -10152,6 +10326,7 @@ const TEST_SAMPLES = [
   },
   // ---------------- 📨 Telegram ----------------
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Mandei um salve pelo Telegram! 📨' },
+  { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Essa aqui foi com estrelas! ✨', presente: { tipo: 'estrelas', nome: '', quantidade: 50, vezes: 1, cor: '#ffb300' }, badges: ['presente estrelas'] },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Olha a foto que tirei da tela 📸', midia: { tipo: 'imagem', nome: 'foto', arquivo: 'foto.png' } },
   { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', midia: { tipo: 'audio', nome: 'mensagem de voz', arquivo: 'voz.ogg', duracao: 2 } },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Gravei esse vídeo pra vocês 🎬', midia: { tipo: 'video', nome: 'video.mp4', arquivo: 'video.mp4', duracao: 2 } },
@@ -10203,7 +10378,8 @@ function sendTestMessage(atrasMs = 0) {
       || (sample.platform === 'pixgg' && !state.connections.pixgg)
       || (sample.platform === 'bilibili' && state.settings.labs?.bilibili !== true)
       || (sample.platform === 'telegram' && state.settings.labs?.telegram !== true)
-      || (sample.platform === 'whatsapp' && state.settings.labs?.whatsapp !== true);
+      || (sample.platform === 'whatsapp' && state.settings.labs?.whatsapp !== true)
+      || (sample.presente && !moedaLigada(sample.presente.tipo === 'powerup' ? 'bits' : sample.presente.tipo));
     if (!desligada) break;
     sample = TEST_SAMPLES[testCounter++ % TEST_SAMPLES.length];
   }
@@ -10231,6 +10407,7 @@ function sendTestMessage(atrasMs = 0) {
     memberLevel: sample.memberLevel || null,
     superchat: sample.superchat || null,
     ...(sample.resgate ? { resgate: { ...sample.resgate } } : {}), // 🎁 v0.178
+    ...(sample.presente ? { presente: { ...sample.presente } } : {}), // 🪙 v0.195
     membroMeses: Number.isFinite(sample.membroMeses) ? sample.membroMeses : null, // 🕒 v0.118
     runs: Array.isArray(sample.runs) ? sample.runs : [{ type: 'text', text: String(texto || '') || (midia ? `[${midia.nome}]` : '') }],
     midia: midia || undefined,
@@ -10241,7 +10418,7 @@ function sendTestMessage(atrasMs = 0) {
   // 🎟️ v0.119: a amostra de Super Sticker faz o mesmo caminho da figurinha
   // real — baixa para a quarentena local e vai para a tela como mídia
   const fig = mensagem.runs[0];
-  if (fig && fig.figurinha === true && typeof baixarFigurinhaYouTube === 'function') {
+  if (fig && fig.figurinha === true && !sample.presente && typeof baixarFigurinhaYouTube === 'function') {
     baixarFigurinhaYouTube(fig.url, salvarMidiaInscrito).then((midiaFig) => {
       if (midiaFig) { mensagem.midia = midiaFig; mensagem.runs = [{ type: 'text', text: '' }]; }
       onChatMessage(mensagem);
@@ -13644,6 +13821,7 @@ wss.on('connection', (ws, req) => {
     status: ws.role === 'viewer' && state.status.whatsapp ? { ...state.status, whatsapp: { ...state.status.whatsapp, channel: canalWaSemTelefone(state.status.whatsapp.channel) } } : state.status,
     recent: state.recent,
     recentPorRede: recentesPorRede(),
+    vespera: state.vespera === true, // 💬 v0.195
     feedPending: feedQueue.length + feedReleasing.length,
     feedPendingBy: feedPendingByPlatform(),
     feedTotals: { ...platformTotals },
@@ -13893,6 +14071,22 @@ function tratarMensagem(ws, raw) {
         ? state.recent
         : (state.recentByPlatform[rede] || []);
       enviarAo(ws, { type: 'recarga', platform: rede, messages: lista }); // 📱 v0.179: sem telefone para o viewer
+      break;
+    }
+    case 'antes': {
+      // 💬 v0.195: o pedaço anterior do registro do dia (ver lerAntes). Um por vez em cada tela
+      const lista = String(msg.lista || '__all'); // («aba:» = para uma aba do painel, que tem a própria conta)
+      if (ws.lendoAntes || !/^(aba:)?\w{2,20}$/.test(lista)) break;
+      ws.lendoAntes = true;
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(String(msg.dia)) ? msg.dia : diaDoLog();
+      const ate = Number.isSafeInteger(msg.ate) && msg.ate >= 0 ? msg.ate : undefined;
+      const primeiro = Math.min(Number(msg.primeiro) || Infinity, comecoDaMemoria());
+      const respiro = new Promise((r) => setTimeout(r, ws.role === 'local' ? 0 : 400));
+      lerAntes(lista.replace('aba:', ''), { dia, ate, primeiro }).catch(() => ({ mensagens: [], fim: true })).then(async (r) => {
+        await respiro;
+        ws.lendoAntes = false;
+        if (ws.readyState === 1) enviarAo(ws, { type: 'antes', lista, ...r });
+      }).catch(() => { ws.lendoAntes = false; });
       break;
     }
     case 'kickNavegador': {
@@ -14370,6 +14564,7 @@ function tratarMensagem(ws, raw) {
           ocultos: { ...state.settings.panel.ocultos, ...((incoming.panel || {}).ocultos || {}) },
         },
         labs: { ...state.settings.labs, ...(incoming.labs || {}) },
+        moedas: { ...state.settings.moedas, ...(incoming.moedas || {}) }, // 🪙 v0.195 (o mergeSettings confere)
         // 🙋 v0.192: cada sub-objeto dos Pedidos se funde chave a chave (mexer num
         // seletor não ressuscita os outros no padrão) e o todo passa pelo
         // sanitizador; no preço por moeda, a moeda com null sai
@@ -16872,6 +17067,9 @@ currency.init(DATA_DIR);
 loadClimaChaves(); // 🌤️ v0.167
 sincronizarClima(); // 🌤️ v0.168.3: com cidade cadastrada, já busca no boot (o painel mostra o tempo mesmo fora da tela)
 restoreFromLog();
+// 💬 v0.195: a live do registro de hoje começou antes da meia-noite? O painel também volta até lá
+lerAntes('__all', { dia: diaDoLog(), ate: 0, primeiro: comecoDaMemoria() })
+  .then((r) => { state.vespera = r.mensagens.length > 0; }).catch(() => {});
 cleanOldLogs();
 const logCleanTimer = setInterval(cleanOldLogs, 6 * 60 * 60 * 1000);
 if (logCleanTimer.unref) logCleanTimer.unref();

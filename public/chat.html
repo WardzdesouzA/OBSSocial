@@ -81,6 +81,7 @@
   .msg .sc-amount {
     font-size: 0.8em; font-weight: 800; border-radius: 0.35em; padding: 0.05em 0.4em;
     margin-right: 0.3em; color: #000; vertical-align: 0.05em;
+    display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.25; /* 🪙 v0.195: a etiqueta não se parte entre duas linhas */
   }
   /* 🏷️ Distintivos com a arte original da plataforma */
   .msg .badge-img {
@@ -447,8 +448,7 @@ function montar(item, original) {
   } else if (isResgate(message)) {
     const amount = document.createElement('span');
     amount.className = 'sc-amount';
-    amount.textContent = resgateRotulo(message);
-    amount.style.background = resgateCor(message);
+    vestirPilula(amount, message);
     content.appendChild(amount);
   } else if (chat.showBadges) {
     badgeRow(message, (el) => content.appendChild(el));
@@ -456,13 +456,13 @@ function montar(item, original) {
   const author = document.createElement('span');
   author.className = 'author';
   author.textContent = message.author;
-  author.style.color = chat.nameColorMode === 'custom' ? nameColorFor(message) : corDoNomeNoTema(nameColorFor(message), item);
+  author.style.color = chat.nameColorMode === 'custom' ? nameColorFor(message)
+    : corDoNomeNoTema(nameColorFor(message), item, isResgate(message) && item.classList.contains('superchat-colored') && chat.bgColor);
   content.appendChild(author);
   // Os dois-pontos ficam separados para sumirem quando o texto vai embaixo
   const sep = document.createElement('span');
   sep.className = 'author-sep';
   sep.textContent = ': ';
-  content.appendChild(sep);
   // O texto do comentário mora no próprio .msg-text: assim o tradutor de
   // idiomas nunca mexe no que o público escreveu, e dá para colocá-lo
   // embaixo do nome só trocando o display
@@ -480,6 +480,8 @@ function montar(item, original) {
     fig.loading = 'lazy';
     corpo.appendChild(fig);
   }
+  // 🎁 v0.195: resgate ou presente sem nada escrito não deixa um «:» solto
+  if (corpo.textContent.trim() || corpo.querySelector('img')) content.appendChild(sep);
   content.appendChild(corpo);
   item.appendChild(content);
 }

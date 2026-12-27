@@ -3,6 +3,8 @@
 // e fica consultando as mensagens novas. Nao precisa de chave de API.
 
 const { criarCaminhos } = require('./caminhos');
+const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
+const { novaEspera, passageiro, desdeQuando } = require('./retomada');
 
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -18,17 +20,13 @@ const BROWSER_HEADERS = {
 // OBS_TESTE_YOUTUBE_BASE troca o www.youtube.com por um de mentira.
 const YT_BASE = (process.env.OBS_TESTE_YOUTUBE_BASE || 'https://www.youtube.com/').replace(/\/?$/, '/');
 const caminhos = criarCaminhos({ rede: 'youtube', rotulo: 'YouTube', headers: BROWSER_HEADERS, referer: 'https://www.youtube.com/', tempoMs: 15000 });
-// youtubePedir(caminho, { method, headers, body, extra, sinal }) → { status, ok, texto, json, via }
+// youtubePedir(caminho, { method, headers, body, extra, sinal, tempoMs }) → { status, ok, texto, json, via }
 function youtubePedir(caminho, opcoes = {}) {
   const url = /^https?:\/\//.test(caminho) ? caminho : YT_BASE + caminho.replace(/^\//, '');
   return caminhos.pedir(url, opcoes);
 }
-// Erro passageiro (barrado, rede fora, tempo esgotado)? Vale insistir sozinho.
-const erroPassageiro = (err) => !!(err && (err.barrado || err.redeFora || err.status === 0));
-// A espera entre as tentativas sozinhas começa em 15s e dobra até 5 minutos
-// (gancho de teste: OBS_TESTE_ESPERA_MS encurta a base)
+// A base das esperas entre as tentativas (gancho de teste: OBS_TESTE_ESPERA_MS)
 const ESPERA_BASE_MS = Number(process.env.OBS_TESTE_ESPERA_MS) || 15000;
-const ESPERA_MAX_MS = Math.max(ESPERA_BASE_MS * 4, 300000 * (ESPERA_BASE_MS / 15000));
 
 // Versao de reserva quando a pagina nao traz a versao do cliente.
 // O YouTube aceita versoes antigas sem problema.
@@ -91,15 +89,13 @@ async function resolveHandleToVideoId(input) {
   }
   const res = await youtubePedir(`${handle}/live`);
   if (res.status === 404) { const e = new Error(`Não achei o canal "${handle}" no YouTube (erro 404).`); e.definitivo = true; throw e; }
-  if (!res.ok) throw new Error(`O YouTube respondeu com erro ${res.status} ao abrir o canal "${handle}".`);
+  if (!res.ok) throw Object.assign(new Error(`O YouTube respondeu com erro ${res.status} ao abrir o canal "${handle}".`), { status: res.status });
   const html = res.texto;
   const canonical = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})"/);
   if (canonical) return canonical[1];
   const anyId = html.match(/"videoId":"([A-Za-z0-9_-]{11})"/);
   if (anyId) return anyId[1];
-  const e = new Error(`O canal "${handle}" não parece estar ao vivo agora.`);
-  e.semLive = true;
-  throw e;
+  throw Object.assign(new Error(`O canal "${handle}" não parece estar ao vivo agora.`), { live: 'fora' });
 }
 
 function findFirstContinuation(obj) {
@@ -113,6 +109,52 @@ function findFirstContinuation(obj) {
     }
   }
   return null;
+}
+
+// 🚦 v0.195: como está a live deste vídeo? Quem responde é a consulta leve dos números
+// (com hl 'en'), e não a página do vídeo, que o YouTube às vezes troca por um pedido de
+// login. 'no-ar', 'programada', 'encerrada', 'fora' (nunca foi live) ou null (não disse)
+function situacaoDoVideo(json) {
+  const acoes = Array.isArray(json?.actions) ? json.actions : [];
+  const texto = (o) => String(o?.simpleText || (o?.runs || []).map((r) => r.text).join('') || '');
+  const v = acoes.find((a) => a.updateViewershipAction)?.updateViewershipAction.viewCount?.videoViewCountRenderer;
+  const data = texto(acoes.find((a) => a.updateDateTextAction)?.updateDateTextAction.dateText);
+  if (!v && !data) return null;
+  if (/waiting/i.test(texto(v?.viewCount)) || /^(scheduled|premieres)\b/i.test(data)) return 'programada';
+  if (v?.isLive || /^(started|premiere in)\b/i.test(data)) return 'no-ar';
+  return /^(streamed|premiered)\b/i.test(data) ? 'encerrada' : 'fora';
+}
+function numerosDoVideo(videoId, clientVersion = FALLBACK_CLIENT_VERSION, chave = '') {
+  return youtubePedir(`youtubei/v1/updated_metadata?${chave ? `key=${chave}&` : ''}prettyPrint=false`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion, hl: 'en', gl: 'US' } }, videoId }),
+    extra: true,
+  });
+}
+
+// 👁️ v0.195: a página abre na visão «Principais mensagens», que esconde o que o YouTube
+// acha que pode ser spam. A outra do menu é a que traz TODAS, e é ela que o programa lê.
+function continuacaoDeTodas(initialData) {
+  const visoes = initialData?.contents?.liveChatRenderer?.header?.liveChatHeaderRenderer
+    ?.viewSelector?.sortFilterSubMenuRenderer?.subMenuItems;
+  return (Array.isArray(visoes) && visoes[1]?.continuation?.reloadContinuationData?.continuation) || null;
+}
+
+// 🎁 v0.195: presente com joias. Chega como mensagem («sent Gold coin») e como um aviso por
+// cima do chat; quem toca de novo só aumenta a conta do aviso. O preço em joias só vem
+// quando o YouTube escreve («comboed x2 Gold coin for 20 Jewels»).
+const TEXTO_DO_PRESENTE = /^(?:comboed x([\d,.]+)|sent) (.+?)(?: for ([\d,.]+) Jewels?)?$/i;
+const avisoDePresente = (a) => (a?.updateOrAddInteractivityWidgetAction || a?.addInteractivityWidgetAction)
+  ?.widgetRenderer?.interactivityWidgetRenderer?.content || null;
+const maiorImagem = (img) => String((img?.sources || []).at(-1)?.url || '').replace(/^\/\//, 'https://');
+// «gold_coin_v2_320x320.png»: o mesmo arquivo na mensagem e no aviso, em tamanhos diferentes
+const arquivoDaImagem = (img) => maiorImagem(img).split('/').pop().split('=')[0];
+
+// A hora em que o comentário foi escrito, em ms (0: a mensagem de presente não diz)
+function horaDaAcao(action) {
+  const item = action?.addChatItemAction?.item || action?.replaceChatItemAction?.replacementItem || {};
+  return Math.max(0, ...Object.values(item).map((r) => Number(r?.timestampUsec) / 1000 || 0));
 }
 
 // O YouTube manda as cores do Super Chat como um inteiro ARGB.
@@ -198,6 +240,16 @@ class YouTubeConnector {
     this.continuation = null;
     this.timer = null;
     this.seen = new Set();
+    this.intervaloMs = 2000;
+    this.falhas = 0;     // 🔁 v0.195: consultas seguidas que deram errado
+    this.faltaDesde = Infinity; // ...e de que hora em diante pode ter ficado algo para trás
+    this.folgaMs = 0;    // o YouTube barrou: o mínimo entre as consultas sobe por um tempo
+    this.barradoEm = 0;
+    this.desde = 0;      // do histórico, interessa o que veio depois desta hora
+    this.lendoHistorico = false;
+    this.ultimaHora = 0; // a da última mensagem comum: o presente não traz a dele
+    this.combos = []; // presentes recentes, do mais novo para o mais velho
+    this.presentes = criarSequencias((combo, vezes) => this.entregarPresente(combo, vezes));
     this.emErro = false; // 🔁 v0.179: avisou «Perdi a conexão…» e ainda não voltou
     // 🔒 v0.127.1: o stop() aborta a consulta em andamento — um conector
     // trocado não pode continuar consultando o YouTube (o sinal viaja com
@@ -206,11 +258,13 @@ class YouTubeConnector {
   }
 
   async start() {
-    this.handlers.onStatus('connecting', 'Procurando a live no YouTube...');
+    if (!this.esperandoLive) this.handlers.onStatus('connecting', 'Procurando a live no YouTube...');
+    const link = extractVideoId(this.input);
     try {
-      this.videoId = extractVideoId(this.input) || await resolveHandleToVideoId(this.input);
+      this.videoId = link || await resolveHandleToVideoId(this.input);
       await this.initChat();
       this.connectRetryMs = 0; // conectou: zera a espera
+      this.esperandoLive = false;
     } catch (err) {
       if (this.stopped) return;
       // 🛡️ v0.172: canal inexistente é definitivo; o resto (site barrado, rede
@@ -218,14 +272,29 @@ class YouTubeConnector {
       // espera crescente, sem o apresentador precisar clicar em 🔄. «insiste»
       // avisa o servidor para não desligar este conector.
       if (err.definitivo) { this.handlers.onStatus('error', err.message); return; }
-      const semLive = !!err.semLive || /não tem chat ao vivo|não consegui ler os dados/i.test(String(err.message));
-      if (!erroPassageiro(err) && !semLive) { this.handlers.onStatus('error', err.message); return; }
-      // Sem live ainda: olha de novo a cada minuto (a live pode começar a
-      // qualquer momento); barrado: espera crescente até 5 minutos
-      this.connectRetryMs = semLive ? ESPERA_BASE_MS * 4 : Math.min((this.connectRetryMs || ESPERA_BASE_MS) * 2, ESPERA_MAX_MS);
+      // 🚦 v0.195: não há live para ler, e isso não é falha. Pelo canal, olha de novo a
+      // cada minuto (ela pode começar a qualquer momento); a do link que acabou não volta
+      if (err.live === 'encerrada' || err.live === 'fora') {
+        if (link && err.live === 'fora') { this.handlers.onStatus('error', 'Este vídeo não é uma live. Cole o link da live ou o @ do canal.'); return; }
+        if (link) { this.handlers.onStatus('disconnected', 'Cole o link da próxima live, ou use o @ do canal: assim o programa acha cada live nova sozinho.', { live: 'encerrada', fim: true }); return; }
+        this.esperandoLive = true;
+        this.videoId = null;
+        this.handlers.onStatus('connecting', 'Confiro de novo a cada minuto e entro no chat assim que a live começar.', { live: 'fora', espera: true });
+        this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, ESPERA_BASE_MS * 4);
+        return;
+      }
+      this.esperandoLive = err.live === 'programada';
+      if (this.esperandoLive) {
+        this.handlers.onStatus('connecting', 'O chat desta live ainda não abriu. Confiro de novo a cada minuto.', { live: err.live, espera: true });
+        this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, ESPERA_BASE_MS * 4);
+        return;
+      }
+      if (!passageiro(err) && !err.insiste) { this.handlers.onStatus('error', err.message); return; }
+      // Chat fechado: 5 s, 10 s... até 1 minuto; barrado: espera crescente até 5 minutos
+      this.connectRetryMs = err.insiste ? Math.min((this.connectRetryMs || ESPERA_BASE_MS / 6) * 2, ESPERA_BASE_MS * 4) : novaEspera(this.connectRetryMs, err.barrado);
       const s = Math.round(this.connectRetryMs / 1000);
       const explicacao = err.barrado ? ' ' + caminhos.explicacaoBarrado(err) : '';
-      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true });
+      this.handlers.onStatus('error', `${err.message}${explicacao} Nova tentativa sozinha em ${s}s.`, { insiste: true, live: err.live, motivo: err.motivo });
       this.connectTimer = setTimeout(() => { this.connectTimer = null; if (!this.stopped) this.start(); }, this.connectRetryMs);
       return;
     }
@@ -236,7 +305,7 @@ class YouTubeConnector {
 
   async initChat() {
     const res = await youtubePedir(`live_chat?is_popout=1&v=${this.videoId}`, { sinal: this.abortCtl.signal });
-    if (!res.ok) throw new Error(`O YouTube respondeu com erro ${res.status} ao abrir o chat.`);
+    if (!res.ok) throw Object.assign(new Error(`O YouTube respondeu com erro ${res.status} ao abrir o chat.`), { status: res.status });
     const html = res.texto;
 
     // A chave interna sumiu de algumas paginas do YouTube — os endpoints
@@ -248,26 +317,68 @@ class YouTubeConnector {
     this.clientVersion = versionMatch ? versionMatch[1] : FALLBACK_CLIENT_VERSION;
 
     const initialData = extractJsonAfter(html, ['window["ytInitialData"]', 'var ytInitialData', 'ytInitialData =']);
-    if (!initialData) throw new Error('Não consegui ler os dados do chat. O vídeo está ao vivo e com chat ativado?');
-
     const cont = findFirstContinuation(initialData);
-    if (!cont) throw new Error('Este vídeo não tem chat ao vivo disponível (a live acabou ou o chat está desativado).');
-    this.continuation = cont.continuation;
+    if (!cont) throw await this.semChat();
+    const todas = continuacaoDeTodas(initialData);
+    this.continuation = todas || cont.continuation;
+    // A primeira resposta da visão «todas» repete as últimas mensagens da live
+    this.primeiraDeTodas = !!todas;
 
     // A pagina inicial do chat ja traz as ultimas dezenas de mensagens — e o
     // que o YouTube disponibiliza do que foi enviado enquanto estavamos fora.
     // O conjunto "seen" garante que nada entre duas vezes nas reconexoes.
-    if (!this.handlers.recoverEnabled || this.handlers.recoverEnabled()) {
-      const backlog = initialData?.contents?.liveChatRenderer?.actions || [];
-      for (const action of backlog) {
-        try { this.handleAction(action.replayChatItemAction?.actions?.[0] || action); } catch { /* item fora do padrao */ }
-      }
+    // (v0.195: na primeira conexao, o que falta e o que vier depois da mais nova delas)
+    const acoes = initialData.contents?.liveChatRenderer?.actions || [];
+    this.desde = Math.min(desdeQuando(this.handlers, this.jaLeu), this.faltaDesde, Math.max(0, ...acoes.map(horaDaAcao)));
+    this.jaLeu = true;
+    this.lerHistorico(acoes);
+  }
+
+  // 🚦 v0.195: a página veio sem chat. Não há live, ou é só o chat dela que está fechado?
+  async semChat() {
+    const res = await numerosDoVideo(this.videoId, this.clientVersion, this.apiKey).catch(() => null);
+    const live = situacaoDoVideo(res?.json);
+    return Object.assign(new Error(live === 'no-ar'
+      ? 'A live está no ar, mas o YouTube não está liberando o chat dela (desativado, só para membros ou com restrição de idade).'
+      : 'Não consegui ler os dados do chat. O vídeo está ao vivo e com chat ativado?'), { live, insiste: true });
+  }
+
+  // 🚦 v0.195: pelo canal, a live lida pode ser uma programada (a sala de espera dela já tem
+  // chat) ou uma que acabou de acabar. Se o canal abrir outra, o programa passa para ela
+  async passarParaOutra() {
+    this.procurouEm = Date.now();
+    const id = await resolveHandleToVideoId(this.input).catch(() => null);
+    if (this.stopped || !id || id === this.videoId) return;
+    const res = await numerosDoVideo(id, this.clientVersion, this.apiKey).catch(() => null);
+    if (this.stopped || situacaoDoVideo(res?.json) !== 'no-ar') return;
+    this.videoId = id;
+    await this.initChat();
+    if (!this.stopped) this.handlers.onStatus('connected', `Lendo o chat da live ${this.videoId}`);
+  }
+
+  // Só entra o que falta. Sem hora própria (presente), vale a da mensagem de antes
+  lerHistorico(acoes) {
+    this.lendoHistorico = true;
+    for (const bruta of acoes) {
+      const action = bruta.replayChatItemAction?.actions?.[0] || bruta;
+      this.ultimaHora = horaDaAcao(action) || this.ultimaHora;
+      const troca = action.replaceChatItemAction;
+      const comentario = action.addChatItemAction || (troca && !troca.replacementItem?.liveChatPlaceholderItemRenderer);
+      if (comentario && this.desde && !(this.ultimaHora > this.desde)) continue;
+      try { this.handleAction(action); } catch { /* item fora do padrao */ }
     }
+    this.lendoHistorico = false;
   }
 
   async poll() {
     if (this.stopped) return;
-    let timeoutMs = 2000;
+    let timeoutMs;
+    // 🔁 v0.195: internet «pendurada» não dá erro, só não responde: a tela avisa mesmo assim
+    const calado = setTimeout(() => {
+      if (this.stopped || this.emErro) return;
+      this.emErro = true;
+      this.handlers.onStatus('connecting', 'Conexão caiu, reconectando...');
+    }, ESPERA_BASE_MS);
     try {
       const keyParam = this.apiKey ? `key=${this.apiKey}&` : '';
       const res = await youtubePedir(`youtubei/v1/live_chat/get_live_chat?${keyParam}prettyPrint=false`, {
@@ -278,48 +389,81 @@ class YouTubeConnector {
           continuation: this.continuation,
         }),
         sinal: this.abortCtl.signal,
+        tempoMs: this.falhas ? 0 : 8000, // a resposta normal leva menos de 1 s; se falhou, espera o tempo de sempre
       });
       if (this.stopped) return;
       if (!res.ok) throw new Error(`erro ${res.status}`);
       const data = res.json;
       if (!data) throw new Error('resposta fora do padrão');
       const chat = data?.continuationContents?.liveChatContinuation;
-      if (!chat) {
-        this.handlers.onStatus('error', 'O chat ao vivo terminou (a live acabou?).');
-        return;
-      }
+      // 🔁 v0.195: sem o chat na resposta, a página confere se a live acabou mesmo
+      if (!chat) throw Object.assign(new Error('sem chat'), { semChat: true });
+      this.falhas = 0;
+      const voltou = this.emErro;
+      if (this.folgaMs && Date.now() - this.barradoEm > ESPERA_BASE_MS * 20) this.folgaMs = 0; // 5 min sem reclamar
       // 🔁 v0.179: depois de um bloqueio passageiro o status ficava em «erro» para
       // sempre — as mensagens voltavam (a continuation guardada volta a responder)
       // sem passar pelo initChat, e ninguém recolocava «connected»
       this.reconectou();
       const cont = findFirstContinuation(data);
-      if (cont) {
-        this.continuation = cont.continuation;
-        // Piso de 1s: mais rapido que isso o YouTube pode bloquear o acesso.
-        timeoutMs = Math.max(1000, Math.min(cont.timeoutMs || 2000, 10000));
-      }
-      for (const action of chat.actions || []) {
+      if (cont) this.continuation = cont.continuation;
+      // Piso de 1s: mais rapido que isso o YouTube pode bloquear o acesso.
+      // ⏱️ v0.195: o YouTube passou a pedir 10 s entre as consultas, porque avisa a
+      // página dele quando há novidade. Aqui esse aviso não chega, e o comentário
+      // aparecia até 10 s atrasado: agora são 3 s com o chat andando e 5 s parado
+      timeoutMs = Math.max(1000, this.folgaMs, Math.min(cont?.timeoutMs || 2000, (chat.actions || []).length ? 3000 : 5000));
+      this.intervaloMs = timeoutMs;
+      // Os avisos por cima do chat vêm antes da mensagem do presente que eles contam
+      const acoes = chat.actions || [];
+      const emOrdem = [...acoes.filter((a) => !avisoDePresente(a)), ...acoes.filter(avisoDePresente)];
+      const primeira = this.primeiraDeTodas;
+      this.primeiraDeTodas = false;
+      if (primeira) this.lerHistorico(emOrdem);
+      else for (const action of emOrdem) {
         // 🔒 v0.127.1: um item fora do padrão não derruba a consulta inteira
         try { this.handleAction(action); } catch { /* item fora do padrao */ }
       }
+      if (!cont) throw Object.assign(new Error('sem chat'), { semChat: true }); // foi a última resposta desta live
+      // O ponto guardado pode não trazer tudo o que foi escrito numa queda longa: a página completa
+      if (voltou) await this.initChat();
+      this.faltaDesde = Infinity;
+      const live = this.handlers.liveAtual && this.handlers.liveAtual();
+      if (live && live !== 'no-ar' && !extractVideoId(this.input) && Date.now() - (this.procurouEm || 0) > ESPERA_BASE_MS * 4) await this.passarParaOutra();
     } catch (err) {
       if (this.stopped) return;
-      // Tenta reabrir o chat do zero; se falhar, reporta e tenta de novo depois.
-      try {
-        await this.initChat();
-        if (this.stopped) return;
-        this.reconectou(); // 🔁 v0.179: o chat reaberto do zero também volta a «connected»
-      } catch (reinitErr) {
-        if (this.stopped) return;
-        // 🛡️ v0.172: «insiste» — o conector continua vivo e tenta de novo
-        // sozinho (antes o servidor o desligava aqui e o poll seguinte nunca vinha)
-        const explicacao = reinitErr.barrado ? ' ' + caminhos.explicacaoBarrado(reinitErr) : '';
-        this.emErro = true; // 🔁 v0.179: o próximo poll que der certo avisa que voltou
-        this.handlers.onStatus('error', `Perdi a conexão com o chat do YouTube: ${reinitErr.message}${explicacao} Nova tentativa sozinha em 15s.`, { insiste: true });
-        timeoutMs = 15000;
-      }
+      timeoutMs = await this.recuperar(err);
+    } finally {
+      clearTimeout(calado);
     }
-    if (!this.stopped) this.timer = setTimeout(() => this.poll(), timeoutMs);
+    if (!this.stopped && timeoutMs) this.timer = setTimeout(() => this.poll(), timeoutMs);
+  }
+
+  // 🔁 v0.195: a consulta falhou. Nas duas primeiras vezes ela se repete do mesmo ponto, e
+  // nada se perde; depois o chat é reaberto do zero, e o que faltou vem pelo histórico.
+  // Devolve a espera até a próxima consulta (0: a leitura desta live parou)
+  async recuperar(err) {
+    this.falhas += 1;
+    if (this.handlers.desde) this.faltaDesde = Math.min(this.faltaDesde, this.handlers.desde());
+    if (err.barrado) {
+      // O ritmo de 3 s incomodou? Passa a 6 s e, se ainda assim barrar, a 10 s
+      this.folgaMs = this.folgaMs ? 10000 : 6000;
+      this.barradoEm = Date.now();
+    } else if (!err.semChat && this.falhas <= 2) return this.falhas * ESPERA_BASE_MS / 10;
+    try {
+      await this.initChat();
+      this.reconectou(); // 🔁 v0.179: o chat reaberto do zero também volta a «connected»
+      return Math.max(1000, this.folgaMs, Math.min(this.falhas, 10) * ESPERA_BASE_MS / 10);
+    } catch (reinitErr) {
+      if (this.stopped) return 0;
+      // 🚦 Esta live não tem mais chat: volta à partida, que diz por quê e procura a próxima
+      if (reinitErr.insiste) { this.start(); return 0; }
+      // 🛡️ v0.172: «insiste» — o conector continua vivo e tenta de novo
+      // sozinho (antes o servidor o desligava aqui e o poll seguinte nunca vinha)
+      const explicacao = reinitErr.barrado ? ' ' + caminhos.explicacaoBarrado(reinitErr) : '';
+      this.emErro = true; // 🔁 v0.179: o próximo poll que der certo avisa que voltou
+      this.handlers.onStatus('error', `${reinitErr.message}${explicacao} Nova tentativa sozinha em 15s.`, { insiste: true, motivo: reinitErr.motivo });
+      return ESPERA_BASE_MS;
+    }
   }
 
   // 🔁 v0.179: o chat voltou depois de um erro avisado — o status volta a
@@ -332,34 +476,37 @@ class YouTubeConnector {
 
   handleAction(action) {
     // 🗑️ Moderação: sem isto, o que o mod apagou continuava na tela da live.
+    // (v0.195: o YouTube usa também os nomes «remove…», e troca por um lugar vazio
+    // a mensagem que segurou para revisar)
+    const troca = action?.replaceChatItemAction;
     if (this.handlers.onRemove) {
-      const apagada = action?.markChatItemAsDeletedAction?.targetItemId;
+      const apagada = (action?.markChatItemAsDeletedAction || action?.removeChatItemAction
+        || (troca?.replacementItem?.liveChatPlaceholderItemRenderer && troca))?.targetItemId;
       if (apagada) {
         this.handlers.onRemove({ platform: 'youtube', ids: [String(apagada)] });
         return;
       }
-      const doAutor = action?.markChatItemsByAuthorAsDeletedAction?.externalChannelId;
+      const doAutor = (action?.markChatItemsByAuthorAsDeletedAction || action?.removeChatItemByAuthorAction)?.externalChannelId;
       if (doAutor) {
         this.handlers.onRemove({ platform: 'youtube', autor: String(doAutor) });
         return;
       }
     }
-    const item = action?.addChatItemAction?.item;
+    const aviso = avisoDePresente(action);
+    if (aviso) { this.contarPresente(aviso); return; }
+    // 💬 v0.195: a mensagem que o YouTube segurou e depois liberou chega como troca
+    const item = action?.addChatItemAction?.item || troca?.replacementItem;
     if (!item) return;
+    if (item.giftMessageViewModel) { this.receberPresente(item.giftMessageViewModel); return; }
     // 🎟️ v0.118: o Super Sticker (figurinha paga, estática ou animada) entra
     // como um Super Chat cujo "texto" é a imagem da figurinha
     const figurinha = item.liveChatPaidStickerRenderer || null;
-    const renderer = item.liveChatTextMessageRenderer || item.liveChatPaidMessageRenderer || figurinha;
+    // 💬 v0.195: e o que a pessoa escreveu ao comemorar os meses de membro
+    const marco = item.liveChatMembershipItemRenderer?.message ? item.liveChatMembershipItemRenderer : null;
+    const renderer = item.liveChatTextMessageRenderer || item.liveChatPaidMessageRenderer || figurinha || marco;
     if (!renderer) return;
     const id = renderer.id;
-    if (id && this.seen.has(id)) return;
-    if (id) {
-      this.seen.add(id);
-      if (this.seen.size > 3000) {
-        // Evita crescer sem limite em lives longas.
-        this.seen = new Set(Array.from(this.seen).slice(-1500));
-      }
-    }
+    if (id && this.jaVi(id)) return;
 
     const badges = [];
     const selos = [];
@@ -456,6 +603,7 @@ class YouTubeConnector {
       runs,
       timestamp: renderer.timestampUsec ? Math.floor(Number(renderer.timestampUsec) / 1000) : Date.now(),
     };
+    this.ultimaHora = mensagem.timestamp;
     // 🎟️ v0.119: Super Sticker — baixa a figurinha para a quarentena local e
     // só então entrega a mensagem, já com a mídia (como uma figurinha do
     // Telegram). Se o download falhar, ela segue com a figurinha em linha.
@@ -470,6 +618,80 @@ class YouTubeConnector {
       return;
     }
     this.handlers.onMessage(mensagem);
+  }
+
+  // Cada item entra uma vez só, mesmo com o chat relido do zero
+  jaVi(id) {
+    if (this.seen.has(id)) return true;
+    this.seen.add(id);
+    // Evita crescer sem limite em lives longas.
+    if (this.seen.size > 3000) this.seen = new Set(Array.from(this.seen).slice(-1500));
+    return false;
+  }
+
+  // 🎁 v0.195 (Labs): o presente espera a sequência de toques acabar e vira um cartão só
+  receberPresente(g) {
+    const id = String(g.id || '');
+    if (!id || !this.handlers.moeda?.('joias') || this.jaVi(id)) return;
+    const [, conta, nome, joias] = TEXTO_DO_PRESENTE.exec(umaLinha(g.text?.content, 200)) || [];
+    const vezes = quantia(conta) || 1;
+    const combo = {
+      id,
+      autor: umaLinha(g.authorName?.content, 100) || 'anônimo',
+      canal: null,
+      avatar: maiorImagem(g.authorAvatar?.avatarViewModel?.image) || null,
+      nome: nome || umaLinha(String(g.giftImageA11yLabel || '').split('sent a gift, ')[1], 80) || 'Presente',
+      imagem: maiorImagem(g.giftImage),
+      arquivo: arquivoDaImagem(g.giftImage),
+      joiasDeUm: (quantia(joias) || 0) / vezes,
+      entregues: 0,
+      aviso: null,
+      hora: (this.lendoHistorico && this.ultimaHora) || Date.now(),
+    };
+    this.combos = [combo, ...this.combos].slice(0, 100);
+    if (this.lendoHistorico) this.entregarPresente(combo, vezes);
+    else this.presentes.somar(id, combo, vezes, this.intervaloMs + 1500, true);
+  }
+
+  // O aviso por cima do chat: diz quantos já foram e o canal de quem mandou
+  contarPresente(aviso) {
+    const p = aviso.giftAttributionItemViewModel;
+    if (!p?.id) return;
+    const autor = umaLinha(p.authorName?.content, 100);
+    const arquivo = arquivoDaImagem(p.attributionImage);
+    const combo = this.combos.find((c) => c.aviso === p.id)
+      || this.combos.find((c) => !c.aviso && c.autor === autor && c.arquivo === arquivo);
+    if (!combo) return;
+    combo.aviso = p.id;
+    combo.canal = aviso.elementRenderer?.compatibilityOptions?.liveChatAuthorExternalChannelId || combo.canal;
+    const novos = (quantia(p.comboCount) || 1) - combo.entregues;
+    if (novos > 0) this.presentes.somar(combo.id, combo, novos, this.intervaloMs + 1500, true);
+  }
+
+  entregarPresente(combo, vezes) {
+    const antes = combo.entregues;
+    combo.entregues += vezes;
+    this.handlers.onMessage({
+      presente: presente('joias', { nome: combo.nome, vezes, quantidade: combo.joiasDeUm * vezes }),
+      platform: 'youtube',
+      channel: this.videoId,
+      id: antes ? `${combo.id}-${antes}` : combo.id,
+      author: combo.autor,
+      authorColor: null,
+      avatar: combo.avatar,
+      authorId: combo.canal,
+      badges: ['presente joias'],
+      selos: [],
+      subTier: null,
+      superchat: null,
+      runs: combo.imagem ? [{ type: 'emote', alt: combo.nome, url: combo.imagem, figurinha: true }] : [],
+      timestamp: combo.hora,
+    });
+  }
+
+  // O programa vai desligar este leitor: o que ainda esperava a sequência entra agora
+  entregarPendentes() {
+    this.presentes.soltarTudo();
   }
 
   // 🛡️ v0.172: apareceu um jeito novo de consultar (ou o apresentador clicou
@@ -489,4 +711,4 @@ class YouTubeConnector {
   }
 }
 
-module.exports = { YouTubeConnector, mesesDeMembro, baixarFigurinha, youtubePedir, youtubeCaminhos: caminhos, YT_BASE };
+module.exports = { YouTubeConnector, mesesDeMembro, baixarFigurinha, youtubePedir, situacaoDoVideo, youtubeCaminhos: caminhos, YT_BASE };

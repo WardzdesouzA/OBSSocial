@@ -1,4 +1,16 @@
 {
+  "0.195.0": {
+    "titulo": "💬 Todos los comentarios, siempre. Y las monedas y los regalos en el chat",
+    "itens": [
+      "💬 Todos los comentarios entran, siempre. En YouTube, el programa leía la vista «Top chat», que esconde una parte del chat: ahora lo lee entero, y el mensaje llega en unos 3 segundos, en vez de hasta 10. También entran los que la moderación retuvo y después aprobó, los hitos de miembro y las renovaciones y los anuncios de Twitch que vienen con texto.",
+      "🛟 Un corte de internet ya no se lleva comentarios. El programa nota solo la conexión que dejó de responder (en hasta 45 segundos), vuelve y busca lo que se escribió en ese rato, en el orden correcto y sin repetir. Vale también cuando estuvo cerrado menos de 1 hora. El límite es lo que guarda cada red: YouTube, por ejemplo, solo guarda las últimas decenas. Los canjes y los KICKs de Kick y las donaciones de PixGG no tienen historial para buscar.",
+      "🚦 El estado de la transmisión aparece bien en el panel y en 🔌 Conexiones: 🟢 en vivo; ⚠️ hay transmisión en vivo, pero el chat no se está leyendo, con el motivo y los segundos hasta el próximo intento; ⚫ transmisión terminada, que no es un error. La transmisión programada y la falta de transmisión también tienen su indicación.",
+      "📖 En el panel, volver páginas ahora llega hasta el primer comentario de la transmisión, incluso de antes de la medianoche o con el programa reabierto: antes paraba en los últimos 300 de cada red. Las otras pestañas, como 💰 Super Chats y 👑 Miembros, ganaron «Mostrar más», y una red con mucho movimiento ya no empuja hacia afuera los comentarios de las otras.",
+      "🎁 Los canjes de puntos de Kick ahora llegan de verdad: era un fallo nuestro. En Twitch, la tarjeta en 🔌 Conexiones dice qué recompensas de tu canal no aparecen en el chat y abre el lugar donde se cambia: por el chat, Twitch solo manda el canje que viene con un texto. Sin iniciar sesión.",
+      "🪙 Nuevo en 🧪 Labs, apagado de fábrica: Monedas y regalos en el chat. Los Bits y Power-ups de Twitch, los regalos con gemas de YouTube, los KICKs, los regalos de Bilibili y las estrellas de Telegram entran en el chat como una tarjeta de color. Sin iniciar sesión, y sin sumar en lo recaudado.",
+      "🧹 En el celular, las conexiones caben en la parte de arriba del panel. Y los mensajes de error de las conexiones son más simples y salen en el idioma elegido."
+    ]
+  },
   "0.194.0": {
     "titulo": "📜 Registro de los sorteos: quién participó y quién ganó, ronda por ronda",
     "itens": [

@@ -21,6 +21,7 @@ const formato = require('./formato.js');
 
 const https = require('https');
 const http = require('http');
+const { novaEspera } = require('./retomada');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
@@ -82,8 +83,9 @@ class WhatsAppConnector {
     this.intervaloMs = intervaloTeste > 0 ? intervaloTeste : Math.max(1000, Number(options.intervaloMs) || 6000);
     this.parado = false;
     this.vistos = new Set();
-    // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição)
-    this.desde = Math.floor(Date.now() / 1000) - 5;
+    // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição) ou,
+    // se o programa caiu no meio da live, do último comentário que entrou (v0.195)
+    this.desde = Math.floor(Math.min(Date.now(), this.handlers.desde ? this.handlers.desde() : Infinity) / 1000) - 5;
     // chat de cada autor (para responder/moderar sem redescobrir)
     this.chatDoAutor = new Map();
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
@@ -331,8 +333,16 @@ class WhatsAppConnector {
   async loop() {
     while (!this.parado) {
       try {
-        const lista = await this.api(`/messages/list?count=100&time_from=${this.desde}`);
-        const mensagens = Array.isArray(lista?.messages) ? lista.messages.slice() : [];
+        // (v0.195: depois de uma queda pode haver mais de uma página)
+        const mensagens = [];
+        const juntas = new Set();
+        for (let pulo = 0; pulo < 2000 && !this.parado; pulo += 100) {
+          const lista = await this.api(`/messages/list?count=100&time_from=${this.desde}${pulo ? `&offset=${pulo}` : ''}`);
+          const pagina = Array.isArray(lista?.messages) ? lista.messages : [];
+          const novas = pagina.filter((m) => m && !juntas.has(m.id));
+          for (const m of novas) { juntas.add(m.id); mensagens.push(m); }
+          if (pagina.length < 100 || !novas.length) break;
+        }
         // A lista vem do mais novo para o mais velho: processa em ordem real
         mensagens.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
         let maisNova = this.desde;
@@ -351,7 +361,7 @@ class WhatsAppConnector {
           return;
         }
         this.errou = true;
-        this.handlers.onStatus?.('connecting', 'Sem resposta do WhatsApp (gateway) — tentando de novo... (' + texto.slice(0, 80) + ')');
+        this.handlers.onStatus?.('connecting', 'Conexão caiu, reconectando...', { motivo: texto.slice(0, 80) });
       }
       // Polling educado: uma consulta a cada poucos segundos
       await new Promise((r) => setTimeout(r, this.intervaloMs));
@@ -367,10 +377,13 @@ class WhatsAppConnector {
       await this.api('/health?wakeup=true');
       this.handlers.onStatus?.('connected', '');
     } catch (err) {
+      if (this.parado) return;
       const texto = String(err.message || err);
-      this.handlers.onStatus?.('error', texto === 'TOKEN_RECUSADO'
-        ? 'O gateway recusou o token — confira o token do canal no painel do Whapi.'
-        : 'Não consegui falar com o gateway do WhatsApp: ' + texto.slice(0, 120));
+      if (texto === 'TOKEN_RECUSADO') { this.handlers.onStatus?.('error', 'O gateway recusou o token — confira o token do canal no painel do Whapi.'); return; }
+      // 🔁 v0.195: internet fora (o computador acabou de ligar?) passa — insiste sozinho
+      this.esperaMs = novaEspera(this.esperaMs);
+      this.handlers.onStatus?.('error', `O gateway do WhatsApp não respondeu. Confira a internet deste computador. Nova tentativa sozinha em ${Math.round(this.esperaMs / 1000)}s.`, { insiste: true, motivo: texto.slice(0, 120) });
+      setTimeout(() => { if (!this.parado) this.start(); }, this.esperaMs);
       return;
     }
     this.loop();
