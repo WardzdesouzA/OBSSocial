@@ -1,4 +1,16 @@
 {
+  "0.196.0": {
+    "titulo": "🗂️ Settings tidied up: everything in its place",
+    "itens": [
+      "🗂️ The settings are now arranged in six groups: 🚀 Get started, 📺 On stream, 🖥️ On the dashboard, 🧰 Tools, ⚙️ Program and 🛟 Help. What your audience sees is now separate from what only you see, and the 🎨 Themes page, which mixed almost everything, became smaller pages, one for each subject.",
+      "📂 Open one and the other closes. This goes for the cards, for the parts of each card, for 🧪 Labs and for the questions in 🛟 Help. When you come back, the page is just as you left it.",
+      "🔎 Can’t find an option? Type its name at the top of the menu: the program opens the right page, right at the spot.",
+      "🔌 In Connections, the status of each platform stays in view even with its card closed.",
+      "📱 On a phone, the menu sits behind a button, and no page runs past the width of the screen anymore.",
+      "🌐 The stream overlays and the pinned chat always stay in the language you chose. Before, on a slow computer, they could show up in the browser’s language.",
+      "✅ Nothing was lost: every setting is still there, with what you had already chosen, and the old addresses still open the right place."
+    ]
+  },
   "0.195.0": {
     "titulo": "💬 Every comment, always. Plus coins and gifts in the chat",
     "itens": [

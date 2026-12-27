@@ -1,4 +1,16 @@
 {
+  "0.196.0": {
+    "titulo": "🗂️ Réglages réorganisés : chaque chose à sa place",
+    "itens": [
+      "🗂️ Les réglages sont maintenant rangés en six groupes : 🚀 Commencer, 📺 Dans le live, 🖥️ Dans le panneau, 🧰 Outils, ⚙️ Programme et 🛟 Aide. Ce que voit le public est séparé de ce que vous seul voyez, et la page 🎨 Thèmes, qui mélangeait presque tout, est devenue des pages plus petites, une par sujet.",
+      "📂 On en ouvre un, l’autre se ferme. C’est vrai pour les cartes, pour les parties de chaque carte, pour 🧪 Labs et pour les questions de 🛟 Aide. À votre retour, la page est comme vous l’avez laissée.",
+      "🔎 Une option introuvable ? Écrivez son nom en haut du menu : le programme ouvre la bonne page, au bon endroit.",
+      "🔌 Dans Connexions, l’état de chaque réseau reste visible même quand sa carte est fermée.",
+      "📱 Sur téléphone, le menu se trouve derrière un bouton, et aucune page ne dépasse plus la largeur de l’écran.",
+      "🌐 Les overlays du live et le chat fixe restent toujours dans la langue que vous avez choisie. Avant, sur un ordinateur lent, ils pouvaient s’afficher dans la langue du navigateur.",
+      "✅ Rien n’a été perdu : tous les réglages sont toujours là, avec ce que vous aviez déjà choisi, et les anciennes adresses ouvrent encore le bon endroit."
+    ]
+  },
   "0.195.0": {
     "titulo": "💬 Tous les commentaires, toujours. Et les pièces et cadeaux dans le chat",
     "itens": [

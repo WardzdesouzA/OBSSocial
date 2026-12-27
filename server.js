@@ -12921,7 +12921,7 @@ async function obsExecutarAcao(acao, alvo, quem) {
     // Antes isso era um silêncio total: a tecla piscava e nada acontecia
     obsAviso(false, obsRt.erro
       ? 'o OBS não está conectado: ' + obsRt.erro
-      : 'o OBS não está conectado — confira o card 🎬 em Configurações → 🧪 Labs');
+      : 'o OBS não está conectado — confira em Configurações → 🎬 OBS Studio Remoto');
     return;
   }
   const a = alvo || {};
@@ -13717,7 +13717,7 @@ async function vmixExecutarAcao(acao, alvo, quem) {
   if (!vmixRt.conectado || !vmixRt.cliente) {
     vmixAviso(false, vmixRt.erro
       ? 'o vMix não está conectado: ' + vmixRt.erro
-      : 'o vMix não está conectado — confira o card 🎛️ em Configurações → 🧪 Labs');
+      : 'o vMix não está conectado — confira em Configurações → 🎛️ vMix Remoto');
     return;
   }
   const a = alvo || {};
@@ -16802,7 +16802,7 @@ const CONTROLE_ACOES = [
   { id: 'tela/limpar', grupo: 'tela', nome: 'Limpar a tela', desc: 'Tira tudo da tela de uma vez (menos o QR code)', msg: () => ({ type: 'clearOverlays' }) },
   { id: 'destaque/ultimo', grupo: 'tela', nome: 'Destacar o último comentário', desc: 'Manda para a tela o comentário mais recente — de qualquer rede ou só da rede escolhida', params: [CP.rede],
     msg: (p) => { const m = controleUltimaMensagem(p.rede); return m ? { type: 'feature', message: m } : { erro: 'Nenhum comentário recebido ainda.' }; } },
-  { id: 'destaque/salvo', grupo: 'tela', nome: 'Destacar um comentário salvo', desc: 'Manda para a tela o comentário da posição N da aba ⭐ Salvos (1 = o primeiro)', params: [{ nome: 'n', desc: 'posição na lista de salvos', ex: '1' }],
+  { id: 'destaque/salvo', grupo: 'tela', nome: 'Destacar um comentário salvo', desc: 'Manda para a tela o comentário da posição N da aba 📥 Fila (1 = o primeiro)', params: [{ nome: 'n', desc: 'posição na lista de salvos', ex: '1' }],
     msg: (p) => { const n = Math.max(1, Math.floor(Number(p.n) || 1)); const m = state.saved[n - 1]; return m ? { type: 'feature', message: m } : { erro: 'Não há comentário salvo nessa posição.' }; } },
   { id: 'destaque/tirar', grupo: 'tela', nome: 'Tirar o destaque da tela', desc: 'Some com o comentário em destaque', msg: () => ({ type: 'unfeature' }) },
   { id: 'fila/soltar', grupo: 'tela', nome: 'Soltar a fila de comentários', desc: 'O botão 🔃 do painel: libera agora o que está esperando na fila', msg: () => ({ type: 'feedFlush' }) },
