@@ -28,8 +28,8 @@
 
   // Abas (data-tab de cada botão .tab do painel)
   // 💜💠 v0.174: a aba Apoios virou duas — LivePix e Pix, cada uma a sua
-  // 🙋 v0.192: a aba dos Pedidos (Labs) entra no fim
-  const ABAS = ['live', 'saved', 'superchat', 'member', 'whatsapp', 'telegram', 'livepix', 'pix', 'pixgg', 'pedidos'];
+  // 🙋 v0.192: a aba dos Pedidos (Labs) entra no fim; 🔨 v0.197: a da Moderação (Labs), depois dela
+  const ABAS = ['live', 'saved', 'superchat', 'member', 'whatsapp', 'telegram', 'livepix', 'pix', 'pixgg', 'pedidos', 'moderacao'];
 
   // Colunas do modo «por rede» (a coluna sintética «__all» é do painel e é
   // aceita à parte, porque não é uma rede)

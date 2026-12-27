@@ -1,4 +1,15 @@
 {
+  "0.197.0": {
+    "titulo": "🔨 Moderación en el panel: qué se hizo y quién lo hizo",
+    "itens": [
+      "🔨 Moderación en el panel (experimental, apagada de fábrica): actívala en 🧪 Labs, y el panel gana la pestaña 🔨 Moderación, con los comentarios borrados, los timeouts, los baneos, los comentarios fijados y los cambios en las reglas del chat. El nombre de quien lo hizo aparece cuando la plataforma lo dice, y el ℹ️ de la pestaña explica qué cuenta cada una. No hace falta iniciar sesión.",
+      "🗑️ Con ella activada, el comentario borrado se queda en su lugar en la lista del panel, con el motivo. En «Borrados» eliges cómo aparece: solo el motivo, con el botón «Ver»; el texto tachado; o nada. En el directo, sigue desapareciendo.",
+      "🔒 Quien entra por la red solo para mirar no ve la moderación ni los borrados, a menos que lo permitas en 🔗 URLs para OBS. Los borrados tampoco les aparecen ya en la búsqueda ni en la revisión de un día.",
+      "💬 En WhatsApp, el mensaje eliminado para todos ahora también desaparece del panel y del directo.",
+      "📺 Un comentario que ya fue borrado no va más a la pantalla ni a la cola, aunque su menú ya estuviera abierto.",
+      "📱 En el celular, la parte de arriba del panel ahora se desplaza, y la lista de comentarios se queda con casi toda la pantalla. Antes solo cabían uno o dos."
+    ]
+  },
   "0.196.0": {
     "titulo": "🗂️ Configuración ordenada: cada cosa en su lugar",
     "itens": [

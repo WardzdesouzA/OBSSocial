@@ -1,4 +1,15 @@
 {
+  "0.197.0": {
+    "titulo": "🔨 Panelde moderasyon: ne yapıldı ve kim yaptı",
+    "itens": [
+      "🔨 Panelde moderasyon (deneysel, başlangıçta kapalı): 🧪 Labs’ta açın, panele 🔨 Moderasyon sekmesi gelir: silinen yorumlar, zaman aşımları, yasaklar, sabitlenen yorumlar ve sohbet kurallarındaki değişiklikler orada olur. Yapanın adı, platform söylüyorsa görünür; sekmedeki ℹ️ her birinin neleri bildirdiğini anlatır. Oturum açmak gerekmez.",
+      "🗑️ Açıkken, silinen yorum panel listesinde nedeniyle birlikte yerinde kalır. «Silinenler» bölümünde nasıl görüneceğini seçersiniz: «Göster» düğmesiyle yalnızca nedeni; üstü çizili metin; ya da hiçbir şey. Yayında yine kaybolur.",
+      "🔒 Ağdan yalnızca izlemek için girenler moderasyonu ve silinenleri görmez; 🔗 OBS için URL’ler sayfasında izin verirseniz görürler. Silinenler artık aramada ve bir günün incelemesinde de onlara görünmez.",
+      "💬 WhatsApp’ta herkesten silinen mesaj artık panelden ve yayından da kaybolur.",
+      "📺 Zaten silinmiş bir yorum, menüsü önceden açık olsa bile artık ekrana ya da kuyruğa gitmez.",
+      "📱 Telefonda panelin üst kısmı artık kaydırılıyor ve yorum listesi neredeyse tüm ekranı kaplıyor. Önceden yalnızca bir iki yoruma yer kalıyordu."
+    ]
+  },
   "0.196.0": {
     "titulo": "🗂️ Ayarlar düzenlendi: her şey yerli yerinde",
     "itens": [

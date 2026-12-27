@@ -4,6 +4,7 @@
 const { criarCaminhos } = require('./caminhos');
 const { presente, quantia, umaLinha, corDosBits } = require('./moedas');
 const { ligar, criarRetomada } = require('./retomada');
+const { feito, pessoa, modosQueMudaram } = require('./moderacao');
 
 const IRC_URL = process.env.OBS_TESTE_TWITCH_IRC || 'wss://irc-ws.chat.twitch.tv:443';
 // 🛡️ v0.172: as consultas HTTP da Twitch (catálogo de selos, histórico,
@@ -291,7 +292,21 @@ class TwitchConnector {
     this.recompensasEm = 0;
     this.leuRecompensas = false;
     this.pontos = null; // 🎁 v0.195: o que os Pontos do Canal dizem (lerPontos)
+    this.modos = null; // 🔨 v0.197: os modos do chat, como a Twitch disse por último
     this.retomar = criarRetomada(this, (desde) => this.fetchHistory(desde));
+  }
+
+  // 🔨 v0.197: ao entrar, a Twitch manda todos os modos do chat; quando a moderação muda
+  // um, manda só ele (seguidores: -1 é desligado; 0, qualquer seguidor; o número é em minutos)
+  verModos(tags) {
+    const agora = {};
+    for (const [tag, qual] of [['slow', 'lento'], ['followers-only', 'seguidores'], ['subs-only', 'inscritos'], ['emote-only', 'emotes'], ['r9k', 'unicos']]) {
+      if (!/^-?\d+$/.test(tags[tag] || '')) continue;
+      const v = Number(tags[tag]);
+      agora[qual] = qual === 'seguidores' ? { ligado: v >= 0, valor: v * 60 } : { ligado: v > 0, valor: qual === 'lento' ? v : 0 };
+    }
+    for (const modo of modosQueMudaram(this.modos, agora)) this.handlers.onModeracao?.({ platform: 'twitch', feito: feito('modo', { modo }) });
+    this.modos = { ...this.modos, ...agora };
   }
 
   async carregarSelos() {
@@ -390,18 +405,22 @@ class TwitchConnector {
     // 🛡️ v0.195: o que a moderação já apagou não volta pelo histórico, e o que ela apagou
     // enquanto a conexão estava fora sai da tela
     const apagada = (l) => /[@;]rm-deleted=1[; ]/.test(l);
-    const ids = linhas.filter(apagada).map((l) => /[@;]id=([^; ]+)/.exec(l)?.[1]).filter(Boolean);
-    if (ids.length && !this.stopped) this.handlers.onRemove?.({ platform: 'twitch', ids });
+    const nova = (l) => (Number(/[@;]tmi-sent-ts=(\d+)/.exec(l)?.[1]) || 0) >= desde;
+    // 🔨 v0.197: com a moderação no painel, os apagados deste meio-tempo também vêm, já marcados.
+    // Os de antes, só se passaram por aqui
+    const mostra = this.handlers.moderacao?.() === true;
+    const ids = linhas.filter(apagada).map((l) => ({ id: /[@;]id=([^; ]+)/.exec(l)?.[1], l }))
+      .filter((x) => x.id && ((mostra && nova(x.l)) || !this.handlers.conhece || this.handlers.conhece(x.id))).map((x) => x.id);
+    if (ids.length && !this.stopped) this.handlers.onRemove?.({ platform: 'twitch', ids, feito: feito('apagou') });
     for (const line of linhas) {
       if (this.stopped) return true;
-      if (apagada(line)) continue;
-      if ((Number(/[@;]tmi-sent-ts=(\d+)/.exec(line)?.[1]) || 0) < desde) continue;
-      this.handleLine(line, true);
+      if (!nova(line) || (apagada(line) && !mostra)) continue;
+      this.handleLine(line, true, apagada(line));
     }
     return true;
   }
 
-  handleLine(line, fromHistory = false) {
+  handleLine(line, fromHistory = false, jaApagada = false) {
     if (line.startsWith('PING')) {
       this.ws.send('PONG :tmi.twitch.tv');
       return;
@@ -434,20 +453,23 @@ class TwitchConnector {
 
     // 🗑️ Moderação: sem isto, o que o mod apagou continuava na tela da live.
     if (this.handlers.onRemove) {
+      const em = Number(tags['tmi-sent-ts']) || 0; // 🔨 v0.197: (a Twitch não conta quem fez a quem não entrou na conta)
       // CLEARMSG: uma mensagem específica foi apagada
       if (/\sCLEARMSG\s/.test(rest)) {
         const alvo = tags['target-msg-id'];
-        if (alvo) this.handlers.onRemove({ platform: 'twitch', ids: [String(alvo)] });
+        if (alvo) this.handlers.onRemove({ platform: 'twitch', ids: [String(alvo)], feito: feito('apagou', { alvo: pessoa(tags.login), em }) });
         return;
       }
       // CLEARCHAT: com nome = pessoa banida/silenciada; sem nome = chat limpo
       const limpeza = rest.match(/\sCLEARCHAT\s#\S+(?:\s:(\S+))?/);
       if (limpeza) {
-        if (limpeza[1]) this.handlers.onRemove({ platform: 'twitch', autor: limpeza[1] });
-        else this.handlers.onRemove({ platform: 'twitch', tudo: true });
+        const segundos = Number(tags['ban-duration']) || 0; // (sem ele, é banimento)
+        if (limpeza[1]) this.handlers.onRemove({ platform: 'twitch', autor: limpeza[1], feito: feito(segundos ? 'castigo' : 'baniu', { alvo: pessoa(limpeza[1], tags['target-user-id']), segundos, em }) });
+        else this.handlers.onRemove({ platform: 'twitch', tudo: true, feito: feito('limpou', { em }) });
         return;
       }
     }
+    if (/\sROOMSTATE\s/.test(rest)) { this.verModos(tags); return; } // 🔨 v0.197
 
     // 💬 v0.195: o que a pessoa escreve ao renovar a inscrição, num anúncio ou ao mostrar
     // a sequência dela vem num aviso (USERNOTICE): é comentário como os outros. No
@@ -567,6 +589,7 @@ class TwitchConnector {
       runs,
       timestamp: sentTs,
       ...(fromHistory ? { fromHistory: true } : {}),
+      ...(jaApagada ? { jaApagada: true } : {}),
     });
   }
 

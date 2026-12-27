@@ -271,6 +271,8 @@ const { gravarAtomico: gravarAtomicoPedidos } = require('./pedidos-arquivos');
 // num lugar só (nunca mais um botão novo sumindo da ordem salva)
 const PAINEL_ORDEM = require('./public/painel-ordem');
 const NOME_PUBLICO = require('./public/nome-publico'); // ☎️ v0.194: a mesma regra que as telas usam
+const REGISTRO_MOD = require('./moderacao-registro'); // 🔨 v0.197
+const { feito: atoDaRede } = require('./connectors/moderacao');
 
 const { TwitchConnector, twitchPedir, TWITCH_GQL } = require('./connectors/twitch');
 const { KickConnector, kickApi, kickApiConfigurar } = require('./connectors/kick');
@@ -510,6 +512,9 @@ const DEFAULT_SETTINGS = {
     // 🪙 v0.195: Bits, joias, KICKs, presentes do Bilibili e estrelas do Telegram
     // no fluxo do chat, com o cartão do resgate. Nenhum pede login
     moedas: false,
+    // 🔨 v0.197: o painel mostra o que a moderação fez em cada rede, quem fez (quando a
+    // rede conta) e os comentários apagados. As telas de quem assiste não mudam
+    moderacao: false,
   },
   // 🪙 v0.195: quais delas entram (com o Labs ligado). Os Power-ups da Twitch são
   // pagos com Bits e seguem o seletor dos Bits
@@ -5632,6 +5637,7 @@ const NET_PERM_DEFAULTS = {
   // 🙋 v0.192: mexer na fila dos Pedidos (abrir/fechar, próximo, partidas,
   // revisar). Sem ele, quem só assiste vê a fila em leitura
   pedidos: false,
+  moderacao: false,  // 🔨 v0.197: ver o que a moderação fez e os comentários apagados
 };
 
 function sanitizePerms(raw) {
@@ -5881,6 +5887,7 @@ function roleFor(req) {
 const OP_CATEGORY = {
   clipboard: 'clipboard', clipboardApagar: 'clipboard', clipboardLimpar: 'clipboard',
   search: 'search', antes: 'search', // 💬 v0.195
+  moderacaoAntes: 'moderacao', // 🔨 v0.197
   feature: 'screen', unfeature: 'screen', clearOverlays: 'screen', feedFlush: 'screen', feedJump: 'screen',
   midiaPlayer: 'screen',
   avatarShow: 'screen', avatarHide: 'screen', avatarSize: 'screen',
@@ -6498,6 +6505,7 @@ function broadcastSecurity() {
     // saber na hora se os seletores 🧰/🎬 abriram ou fecharam para ele
     // (👀 v0.179: e o painel do espectador recebe junto o mapa dos seletores)
     else client.send(JSON.stringify({ type: 'deckPode', mesa: security.permissions.tools === true, obs: security.permissions.obs === true, podeRede: { ...security.permissions } }));
+    if (client.role === 'viewer') enviarModerados(client); // 🔨 v0.197: quem só assiste passou a ver, ou deixou
   }
 }
 
@@ -7404,7 +7412,9 @@ function diasParaRever() {
 // 📅 v0.171: o log de UM dia, inteiro, para rever no painel — não mexe em
 // nada do dia de hoje (contadores, participantes, memória de exibição)
 const REVISAO_MAX = 50000;
-function lerLogDoDia(dia) {
+// 🔨 v0.197: `apagados` = o que fazer com o que a moderação tirou: «marcar» (vai com o ato),
+// «esconder» (não vai) ou nada (vai como os outros)
+function lerLogDoDia(dia, apagados) {
   const arquivo = path.join(LOGS_DIR, `chat-${dia}.jsonl`);
   const mensagens = [];
   const porRede = {};
@@ -7412,13 +7422,24 @@ function lerLogDoDia(dia) {
   let total = 0;
   let texto = '';
   try { texto = fs.readFileSync(arquivo, 'utf8'); } catch { return null; }
-  for (const linha of texto.split('\n')) {
+  const linhas = texto.split('\n');
+  const saidas = REGISTRO_MOD.criarTiradas(veioDepois);
+  if (apagados) {
+    // (a live que passa da meia-noite: o que foi apagado depois está no registro do dia seguinte)
+    const seguinte = listarDiasDeLog().find((d) => d.dia > dia);
+    if (seguinte) anotarSaidas(saidas, comecoDoArquivo(path.join(LOGS_DIR, `chat-${seguinte.dia}.jsonl`)).split('\n'), seguinte.dia);
+    anotarSaidas(saidas, linhas, dia);
+  }
+  for (const linha of linhas) {
     if (!linha) continue;
     let entry;
     try { entry = JSON.parse(linha); } catch { continue; }
     if (!entry || entry.t !== 'chat' || !entry.m) continue;
-    const m = entry.m;
+    let m = entry.m;
     if (ehMensagemDeTeste(m)) continue;
+    const ato = apagados && (saidas.quemTirou(m, dia) || (entry.tirada && { ...entry.tirada, nunca: true }));
+    if (ato && apagados === 'marcar') m = comMarca(m, ato);
+    else if (ato && foiTirada(m, ato)) continue;
     total += 1;
     porRede[m.platform] = (porRede[m.platform] || 0) + 1;
     if (m.platform === 'livepix') valores.livepix = Math.round(((valores.livepix || 0) + valorDaMensagem(m)) * 100) / 100;
@@ -7430,6 +7451,23 @@ function lerLogDoDia(dia) {
   mensagens.sort((a, b) => ((a.timestamp || 0) - (b.timestamp || 0)));
   return { dia, mensagens, total, porRede, valores, cortado: total > REVISAO_MAX };
 }
+// Os avisos da moderação de um registro, para saber o que cada um tirou
+function anotarSaidas(saidas, linhas, dia) {
+  for (const linha of linhas) {
+    if (!linha.includes('"t":"apagou"')) continue;
+    try {
+      const e = JSON.parse(linha);
+      if (e.t === 'apagou') saidas.anotar(e, lerMarco(e), atosMod.novo(e), dia);
+    } catch { /* linha estragada */ }
+  }
+}
+function comecoDoArquivo(arquivo, bytes = 1024 * 1024) {
+  try {
+    const fd = fs.openSync(arquivo, 'r');
+    const pedaco = Buffer.alloc(bytes);
+    try { return pedaco.toString('utf8', 0, fs.readSync(fd, pedaco, 0, bytes, 0)); } finally { fs.closeSync(fd); }
+  } catch { return ''; }
+}
 
 // 💬 v0.195: todos os comentários, sempre. O painel abre com os últimos de cada rede; quem volta
 // páginas até o fim deles continua pelo registro do dia, lido aqui de trás para a frente, aos
@@ -7440,7 +7478,7 @@ function lerLogDoDia(dia) {
 // Devolve onde parou, com { mensagens, desde, fim }: de `desde` para a frente não falta nenhum
 const ANTES_QUANTOS = 300;
 const ANTES_BYTES = 8 * 1024 * 1024;
-async function lerAntes(lista, { dia, ate, primeiro }) {
+async function lerAntes(lista, { dia, ate, primeiro }, comApagados = false) {
   const mensagens = [];
   let desde = Infinity, outroDia = false;
   for (let lidos = 0; lidos < ANTES_BYTES && (ate === 0 || mensagens.length < ANTES_QUANTOS);) {
@@ -7461,7 +7499,7 @@ async function lerAntes(lista, { dia, ate, primeiro }) {
         const entry = JSON.parse(linha);
         if (entry.t === 'apagou') anotarTiradas(entry);
         m = entry.t === 'chat' && entry.m;
-        if (m && entry.tirada) tiradas.ids.add(`${m.platform}:${m.id}`);
+        if (m && entry.tirada) tiradas.chegou(m, tiradas.quemTirou(m) || entry.tirada);
       } catch { /* linha vazia ou estragada */ }
       if (!m || !m.id) continue;
       const lugar = posicaoNaLinha(m);
@@ -7472,7 +7510,11 @@ async function lerAntes(lista, { dia, ate, primeiro }) {
       // Quem entrou ao vivo tem o lugar da hora em que chegou, e tudo o que está antes dele no
       // arquivo chegou antes; o recuperado de uma queda tem o lugar da hora em que foi escrito
       if (!m.fromHistory && lugar !== m.timestamp) desde = Math.min(desde, lugar);
-      if (daLista(m, lista) && !ehMensagemDeTeste(m) && !deOutraConta(m) && !foiTirada(m)) mensagens.push(comAvatarDoCache(m));
+      if (!daLista(m, lista) || ehMensagemDeTeste(m) || deOutraConta(m)) continue;
+      const ato = tiradas.quemTirou(m);
+      comAvatarDoCache(m);
+      if (comApagados && ato) mensagens.push(comMarca(m, ato));
+      else if (!foiTirada(m, ato)) mensagens.push(m);
     }
   }
   return { mensagens, dia, ate, primeiro, desde, fim: false };
@@ -7614,6 +7656,9 @@ function limparDados(escopo) {
     for (const k of Object.keys(valorTotais)) valorTotais[k] = 0; // 💰 v0.170
     state.recent = [];
     state.recentByPlatform = {};
+    atosMod.zerar(); // 🔨 v0.197
+    apagadasMod = [];
+    broadcastModerados();
     feedPendingBroadcast();
     broadcast({ type: 'init-totais', feedTotals: { ...platformTotals }, categoryTotals: { ...categoryTotals }, valorTotais: { ...valorTotais } });
     feito.push('logs');
@@ -8094,6 +8139,7 @@ function restaurarBackup(item, marcaBruta) {
       // 🙋 v0.192: o restauro troca o Labs sem passar pelos ganchos do 'settings':
       // os Pedidos acompanham aqui (ligados, desligados, regras e visual de volta)
       sincronizarPedidosComLabs();
+      broadcastModerados(); // 🔨 v0.197
       // 🎭 Perfis de overlay: o arquivo já voltou para o lugar; relê e avisa.
       // Backup de uma época SEM perfis (o arquivo não existe lá): a restauração
       // volta para "nenhum perfil" — senão o usuário ficava com um híbrido de
@@ -8203,17 +8249,21 @@ async function searchLogs(query, opts = {}) {
   let truncated = false;
   let cortado = false; // estourou o tempo de processamento
   let gasto = 0; // ms de processamento acumulados nesta busca
+  // 🔨 v0.197: do dia mais novo para o mais antigo, o que cada aviso da moderação tirou
+  const saidas = REGISTRO_MOD.criarTiradas(veioDepois);
   const respirar = () => new Promise((r) => setImmediate(r));
 
   const olharLinha = (line, dayMatches) => {
     if (!line) return;
     try {
       const entry = JSON.parse(line);
+      if (opts.apagados && entry.t === 'apagou') saidas.anotar(entry, lerMarco(entry), atosMod.novo(entry), dayMatches.dia);
       // (v0.177: comentários de TESTE não voltam pela busca — o 🧹 os tirou de tudo)
       if (entry.t === 'chat' && entry.m && entry.m.id && !seen.has(entry.m.id)
           && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.papel).includes(q)) {
         seen.add(entry.m.id);
         dayMatches.push(entry.m);
+        if (entry.tirada) saidas.chegou(entry.m, entry.tirada);
       }
     } catch {}
   };
@@ -8222,6 +8272,7 @@ async function searchLogs(query, opts = {}) {
     if (ctrl.cancelado || cortado) break;
     if (results.length >= SEARCH_MAX_RESULTS || bytesLeft <= 0) { truncated = true; break; }
     const dayMatches = [];
+    dayMatches.dia = file.slice(5, 15);
     let fh = null;
     try {
       const filePath = path.join(LOGS_DIR, file);
@@ -8263,7 +8314,9 @@ async function searchLogs(query, opts = {}) {
     // Dentro do dia o log e cronologico; invertendo, os mais novos vem primeiro
     for (let i = dayMatches.length - 1; i >= 0; i--) {
       if (results.length >= SEARCH_MAX_RESULTS) { truncated = true; break; }
-      results.push(dayMatches[i]);
+      const m = dayMatches[i], ato = opts.apagados && saidas.quemTirou(m, dayMatches.dia);
+      if (ato && opts.apagados === 'marcar') results.push(comMarca(m, ato));
+      else if (!ato || !foiTirada(m, ato)) results.push(m);
     }
   }
   return { results, truncated, cortado };
@@ -8302,6 +8355,7 @@ function pedirBusca(ws, query) {
       if (ctrl.cancelado || ws.readyState !== 1) return;
       const r = await searchLogs(q, {
         papel: ws.role,
+        apagados: apagadosPara(ws),
         maxBytes: local ? SEARCH_MAX_BYTES : SEARCH_MAX_BYTES_REDE,
         cpuMs: local ? SEARCH_CPU_MS_LOCAL : SEARCH_CPU_MS_REDE,
         ctrl,
@@ -8345,7 +8399,11 @@ function restoreFromLog() {
     // que veio de um backup também continua valendo
     const olhar = (entry) => {
       if (entry.t === 'chat' && entry.m) guardar(entry.m, entry.tirada);
-      else if (entry.t === 'apagou') anotarTiradas(entry);
+      else if (entry.t === 'apagou') {
+        // (a linha de antes da v0.197 não diz quantos deles tinham chegado aqui)
+        const ids = entry.ids || [], quantas = ids.filter((id) => seenMessageIds.has(String(id))).length;
+        anotarTiradas(entry, atosMod.guardar(atosMod.novo({ quantas, semChegar: ids.length - quantas, ...entry })));
+      } else if (entry.t === 'mod') atosMod.guardar(atosMod.novo(entry));
       else if (entry.t === 'zerou') {
         state.participants.clear();
         listaDesde = lerMarco(entry);
@@ -8361,7 +8419,7 @@ function restoreFromLog() {
       if (ehMensagemDeTeste(message)) return;
       if (message.platform === 'doacao') message.platform = 'pix'; // 💝→💠 v0.174
       if (deOutraConta(message)) return;
-      if (tirada) tiradas.ids.add(`${message.platform}:${message.id}`); // (chegou já apagada: só conta)
+      if (tirada) tiradas.chegou(message, tiradas.quemTirou(message) || tirada); // (chegou já apagada: só conta)
       total += 1;
       trackParticipant(message, false);
       // Os contadores e o filtro de repetidas valem para o dia inteiro
@@ -8405,6 +8463,10 @@ function restoreFromLog() {
       fs.closeSync(fd);
     }
     if (!total) return;
+    guardarApagadas([...recentes, ...Object.values(porRede).flat()].flatMap((m) => {
+      const ato = tiradas.quemTirou(m);
+      return ato ? [comMarca(m, ato)] : [];
+    }));
     const naTela = (lista, teto) => lista.filter((m) => !foiTirada(m)).sort(porLugar).slice(-teto);
     state.recent = naTela(recentes, MAX_RECENT);
     state.recentByPlatform = {};
@@ -8549,42 +8611,92 @@ function ehMensagemDeTeste(m) {
 // que é sobre as redes, não sobre a nossa própria bagunça de teste.
 // 💬 v0.195: o que já saiu não volta — nem pelo começo da live lido do registro, nem pelo
 // histórico de depois de uma queda, nem ao reabrir o programa (o registro do dia guarda os avisos)
-const tiradas = { ids: new Set(), autores: new Map(), tudo: new Map() }; // «rede:id» · «rede:pessoa» → até onde · rede → até onde
-function anotarTiradas({ platform, ids, autor, tudo, ...momento }) {
-  const ate = lerMarco(momento);
-  const marcar = (mapa, chave) => { if (!(mapa.get(chave)?.ordem > ate.ordem)) mapa.set(chave, ate); };
-  for (const id of ids || []) tiradas.ids.add(`${platform}:${id}`);
-  if (autor) marcar(tiradas.autores, `${platform}:${autor}`);
-  if (tudo) marcar(tiradas.tudo, platform);
+// 🔨 v0.197: cada aviso desses é um «ato» da moderação. A lista dos atos e os comentários que
+// saíram vão para o painel de quem pode ver (🧪 Labs → 🔨 Moderação no painel), e só para ele
+const atosMod = REGISTRO_MOD.criarAtos(nomeParaFora);
+const tiradas = REGISTRO_MOD.criarTiradas((m, x) => veioDepois(m, x));
+const espelhaModeracao = () => state.settings.chat?.apagarRemovidas !== false;
+function anotarTiradas(linha, ato = atosMod.novo(linha)) {
+  tiradas.anotar(linha, lerMarco(linha), ato);
+  return ato;
 }
-function foiTirada(m) {
-  if (state.settings.chat?.apagarRemovidas === false) return false;
-  if (tiradas.ids.has(`${m.platform}:${m.id}`)) return true;
-  return [tiradas.tudo.get(m.platform), ...[m.authorLogin, m.authorId, m.author]
-    .map((x) => x && tiradas.autores.get(`${m.platform}:${String(x).toLowerCase()}`))].some((ate) => ate && !veioDepois(m, ate));
+function foiTirada(m, ato = tiradas.quemTirou(m)) {
+  return !!ato && (ato.nunca === true || espelhaModeracao());
 }
-function removerMensagens({ platform, ids, autor, tudo, teste }) {
+// A cópia do comentário que vai ao painel, com a marca do ato que o tirou (`fica`: a tela de quem
+// assiste segue mostrando). A marca nunca vai no comentário que as outras telas recebem
+const comMarca = (m, ato) => ({ ...m, tirada: { ...REGISTRO_MOD.resumo(ato), fica: !foiTirada(m, ato) } });
+const APAGADAS_MAX = 1000;
+let apagadasMod = [];
+function guardarApagadas(novas) {
+  const chave = (m) => `${m.platform}:${m.id}`;
+  apagadasMod = [...new Map([...apagadasMod, ...novas].map((m) => [chave(m), m])).values()];
+  if (apagadasMod.length > APAGADAS_MAX) apagadasMod = apagadasMod.sort((a, b) => posicaoNaLinha(a) - posicaoNaLinha(b)).slice(-APAGADAS_MAX);
+}
+// O comentário que uma tela devolve (para o destaque ou para a fila) vai sem a marca. O apagado não
+// vai para a tela de quem assiste, nem de um menu que já estava aberto quando a moderação o tirou
+function podeIrParaATela(m) {
+  if (!m || typeof m !== 'object') return true; // (vazio = tirar do ar)
+  const fica = !m.tirada || m.tirada.fica === true;
+  delete m.tirada;
+  const deHoje = new Date(Number(m.timestamp) || 0).toDateString() === new Date(horaDaRede()).toDateString();
+  return fica && !foiTirada(m, tiradas.quemTirou(m, deHoje ? '' : 'outro'));
+}
+const moderacaoLigada = () => state.settings.labs?.moderacao === true;
+const veModeracao = (ws) => moderacaoLigada() && (ws.role !== 'viewer' || security.permissions.moderacao === true);
+// O que a busca e a revisão de um dia fazem com os apagados, para esta tela
+const apagadosPara = (ws) => (veModeracao(ws) ? 'marcar' : ws.role === 'viewer' ? 'esconder' : undefined);
+function avisarModeracao(quadro) {
+  if (!moderacaoLigada()) return;
+  for (const c of wss.clients) {
+    if (c.readyState !== 1 || !c.querModeracao || !veModeracao(c)) continue;
+    try { enviarAo(c, quadro); } catch { /* caiu */ }
+  }
+}
+// O retrato de agora, para o painel que acabou de abrir ou quando a permissão muda
+const ATOS_POR_VEZ = 100;
+function enviarModerados(ws) {
+  if (ws.readyState !== 1 || !ws.querModeracao) return;
+  const quadro = { type: 'moderados', ligado: veModeracao(ws) };
+  if (quadro.ligado) Object.assign(quadro, atosMod.pagina(ATOS_POR_VEZ), { total: atosMod.total(), apagadas: apagadasMod });
+  try { enviarAo(ws, quadro); } catch { /* caiu */ }
+}
+function broadcastModerados() { for (const c of wss.clients) enviarModerados(c); }
+// Os nomes do ato, prontos para a tela (telefone nunca). O nome de quem escreveu vem do próprio
+// comentário, quando ele está aqui: o aviso da Twitch, por exemplo, só traz o login
+function feitoComNomes(feito, platform, dele = []) {
+  const nome = (x) => { const n = x && typeof x === 'object' ? x.nome : x; return n ? nomeParaFora(String(n), platform) : ''; };
+  const autores = new Set(dele.map((m) => m.author));
+  return { ...feito, quem: nome(feito?.quem), alvo: nome(autores.size === 1 ? dele[0].author : feito?.alvo) };
+}
+// O que a moderação fez sem tirar comentário (fixou, liberou alguém, mudou uma regra do chat…)
+function anotarModeracao({ platform, feito }) {
+  if (!feito || !moderacaoLigada()) return;
+  const linha = { ...marco(), platform, feito: feitoComNomes(feito, platform) };
+  appendLog({ t: 'mod', ...linha });
+  const ato = atosMod.guardar(atosMod.novo(linha));
+  avisarModeracao({ type: 'moderado', ato, total: atosMod.total() });
+}
+// O comentário que só chegou depois de apagado (uma queda, o histórico): conta, fica no registro e
+// no painel de quem pode ver os apagados. Em outra tela, nunca entrou
+function chegouApagada(message) {
+  const ato = tiradas.quemTirou(message) || atosMod.novo({ platform: message.platform, hora: horaDaRede() });
+  delete message.jaApagada;
+  if (ato.semChegar > 0 && tiradas.porId(message.platform, message.id)) { ato.semChegar--; ato.quantas++; }
+  tiradas.chegou(message, ato);
+  appendLog({ t: 'chat', m: message, tirada: REGISTRO_MOD.resumo(ato) });
+  feedPendingBroadcast();
+  const marcada = comMarca(message, tiradas.quemTirou(message));
+  guardarApagadas([marcada]);
+  avisarModeracao({ type: 'moderado', ato, total: atosMod.total(), mensagens: [marcada] });
+}
+function removerMensagens({ platform, ids, autor, tudo, teste, feito }) {
   const alvos = new Set((ids || []).map(String));
   const quem = autor ? String(autor).toLowerCase() : null;
-  if (!teste) {
-    // (o histórico da Twitch conta de novo, a cada volta, os que já se sabia apagados)
-    for (const id of alvos) if (tiradas.ids.has(`${platform}:${id}`)) alvos.delete(id);
-    if (!alvos.size && !quem && !tudo) return;
-    ids = [...alvos];
-    const saiu = { ...marco(), platform, ids, autor: quem, tudo: !!tudo };
-    anotarTiradas(saiu);
-    appendLog({ t: 'apagou', ...saiu });
-  }
-  // 🙋 v0.192: os Pedidos ouvem a moderação ANTES da regra do chat (o «espelhar
-  // o que a moderação apagou» é sobre o painel, não sobre a fila): mensagem
-  // apagada ou autor banido ganha a marca no pedido (pago nunca é recusado
-  // sozinho) e a limpeza geral («tudo») não tira pedido nenhum. Os 🧪 saem
-  // pelo testLimpar, que chama o limparTestes() dos pedidos.
-  if (!teste && pedidosLigado() && pedidosProntos()) {
-    try { pedidosNucleo.remocao({ platform, ids, autor, tudo }); }
-    catch (err) { console.error('  ⚠️ 🙋 Pedidos: o aviso da moderação não chegou aos pedidos:', (err && err.message) || err); }
-  }
-  if (!teste && state.settings.chat?.apagarRemovidas === false) return;
+  // (o histórico da Twitch conta de novo, a cada volta, os que já se sabia apagados)
+  if (!teste) for (const id of alvos) if (tiradas.porId(platform, id)) alvos.delete(id);
+  if (!teste && !alvos.size && !quem && !tudo) return;
+  ids = [...alvos];
   const combina = (m) => {
     if (!m || (platform && m.platform !== platform)) return false;
     if (teste) return ehMensagemDeTeste(m);
@@ -8598,6 +8710,31 @@ function removerMensagens({ platform, ids, autor, tudo, teste }) {
     }
     return false;
   };
+  if (!teste) {
+    const daqui = new Map(); // os que estão na memória, uma vez cada
+    for (const l of [state.recent, state.recentByPlatform[platform] || [], feedQueue, feedReleasing]) for (const m of l) if (combina(m)) daqui.set(String(m.id), m);
+    const deles = [...daqui.values()], soAgora = deles.filter((m) => !tiradas.quemTirou(m)); // (com «deixar na tela», o já apagado continua na memória)
+    const quantas = ids.filter((id) => daqui.has(id) || seenMessageIds.has(id)).length;
+    const linha = { ...marco(), platform, ids, autor: quem, tudo: !!tudo, feito: feitoComNomes(feito, platform, tudo ? [] : deles), quantas, semChegar: ids.length - quantas };
+    const ato = anotarTiradas(linha, atosMod.guardar(atosMod.novo(linha)));
+    appendLog({ t: 'apagou', ...linha });
+    const mensagens = soAgora.map((m) => comMarca(m, ato));
+    if (espelhaModeracao()) for (const m of apagadasMod) if (m.tirada.fica && combina(m)) m.tirada.fica = false; // (agora saiu de vez)
+    guardarApagadas(mensagens);
+    // (o painel pode ter comentários mais antigos do que a memória daqui: acha os dele pelo aviso.
+    // ☎️ No WhatsApp, o «autor» é o telefone)
+    avisarModeracao({ type: 'moderado', ato, total: atosMod.total(), mensagens, platform, ids, autor: platform === 'whatsapp' ? null : quem, tudo: !!tudo, marca: { ...REGISTRO_MOD.resumo(ato), fica: !espelhaModeracao() } });
+  }
+  // 🙋 v0.192: os Pedidos ouvem a moderação ANTES da regra do chat (o «espelhar
+  // o que a moderação apagou» é sobre o painel, não sobre a fila): mensagem
+  // apagada ou autor banido ganha a marca no pedido (pago nunca é recusado
+  // sozinho) e a limpeza geral («tudo») não tira pedido nenhum. Os 🧪 saem
+  // pelo testLimpar, que chama o limparTestes() dos pedidos.
+  if (!teste && pedidosLigado() && pedidosProntos()) {
+    try { pedidosNucleo.remocao({ platform, ids, autor, tudo }); }
+    catch (err) { console.error('  ⚠️ 🙋 Pedidos: o aviso da moderação não chegou aos pedidos:', (err && err.message) || err); }
+  }
+  if (!teste && !espelhaModeracao()) return;
 
   const saíram = [];
   const descontadas = new Map(); // 🧪 v0.158.2: cada teste apagado desconta UMA vez dos totais
@@ -8620,6 +8757,7 @@ function removerMensagens({ platform, ids, autor, tudo, teste }) {
   limpar(feedQueue, true);
   limpar(feedReleasing, true);
   limpar(state.saved, false);
+  if (teste) limpar(apagadasMod, false); // 🔨 v0.197: o 🧹 leva também os de teste já apagados
   for (const m of descontadas.values()) descontarDosTotais(m);
 
   if (!saíram.length && !tudo) return;
@@ -8631,7 +8769,7 @@ function removerMensagens({ platform, ids, autor, tudo, teste }) {
   persistSaved();
   broadcast({ type: 'saved', saved: state.saved });
   // ☎️ v0.177: no WhatsApp o «autor» é o telefone — as telas removem pelos ids
-  broadcast({ type: 'apagadas', platform: platform || null, ids: idsFora, autor: platform === 'whatsapp' ? null : quem, tudo: !!tudo });
+  broadcast({ type: 'apagadas', platform: platform || null, ids: idsFora, autor: platform === 'whatsapp' ? null : quem, tudo: !!tudo, ...(teste ? { teste: true } : {}) });
   feedPendingBroadcast();
   const motivo = teste ? 'comentários de teste apagados' : tudo ? 'o chat foi limpo' : quem ? `alguém foi banido/silenciado` : 'apagada pela moderação';
   console.log(`  🗑️ ${platform || 'chat'}: ${idsFora.length} mensagem(ns) fora da tela (${motivo}).`);
@@ -8877,6 +9015,11 @@ function trocarDeConta(platform, contaNova, contaAntiga) {
   for (const lista of Object.values(state.recentByPlatform)) limpar(lista, true);
   limpar(feedQueue, true);
   limpar(feedReleasing, true);
+  const apagadasDela = apagadasMod.filter(combina); // 🔨 v0.197: os apagados da @ anterior saem do painel junto
+  if (apagadasDela.length) {
+    apagadasMod = apagadasMod.filter((m) => !combina(m));
+    avisarModeracao({ type: 'apagadas', platform, ids: apagadasDela.map((m) => String(m.id)), autor: null, tudo: false, marcadas: true });
+  }
   if (!foram.size && !trocou) return 0;
   for (const m of foram.values()) descontarDosTotais(m);
   if (state.featured && combina(state.featured)) {
@@ -8943,7 +9086,7 @@ function onChatMessage(message) {
   }
   trackParticipant(message);
   // 🛡️ v0.195: recuperada depois de uma queda, mas a moderação já tinha apagado? Fica só no registro
-  if (foiTirada(message)) { appendLog({ t: 'chat', m: message, tirada: true }); feedPendingBroadcast(); return; }
+  if (message.jaApagada || foiTirada(message)) { chegouApagada(message); return; }
   raffleObservarMensagem(message); // 🎁 1ª resposta de ganhador pós-sorteio
   if (message.midia) transcreverMidia(message.midia); // 🎙️ rascunho no cartão (Labs)
   appendLog({ t: 'chat', m: message }); // o log e a busca não esperam a fila
@@ -10109,6 +10252,11 @@ function connect(platform, channel, options = {}) {
     onMessage: (m) => { if (state.connectors[platform] === instance) { confirmarTroca(); onChatMessage(m); } },
     // 🗑️ A plataforma avisou que uma mensagem (ou tudo de alguém) foi apagada
     onRemove: (aviso) => removerMensagens({ ...aviso, platform: aviso.platform || platform }),
+    // 🔨 v0.197: o que a moderação fez sem apagar nada; se é para contar; e se o comentário já
+    // esteve aqui (o histórico da Twitch traz apagados de antes de conectar)
+    onModeracao: (aviso) => { if (state.connectors[platform] === instance) anotarModeracao(aviso); },
+    moderacao: moderacaoLigada,
+    conhece: (id) => seenMessageIds.has(String(id)),
     // A Twitch precisa do Client-ID público para buscar o catálogo de selos
     twitchClientId: getTwitchClientId,
     // Recuperar mensagens perdidas ao (re)conectar? (Labs, ligado por padrão)
@@ -14154,6 +14302,14 @@ function tratarMensagem(ws, raw) {
     return;
   }
 
+  // 🔨 v0.197: o painel quer os atos da moderação e os comentários apagados (vem o retrato de
+  // agora e, daí em diante, cada ato novo). Quem não pode ver fica sabendo que não pode
+  if (msg.type === 'moderacaoAssinar') {
+    ws.querModeracao = true;
+    enviarModerados(ws);
+    return;
+  }
+
   // ---------- 🔐 Portão de operações ----------
   // Operações de segurança: SÓ do computador local — nem com senha.
   // 🔒 v0.169.5: antes o pedido era descartado em silêncio, e quem abria as
@@ -14223,9 +14379,8 @@ function tratarMensagem(ws, raw) {
       // recuperava nunca — o servidor os tem, mas o histórico buscado de novo
       // é descartado como repetido (pelo id), então nada chegava de volta.
       const rede = String(msg.platform || '');
-      const lista = rede === '__all'
-        ? state.recent
-        : (state.recentByPlatform[rede] || []);
+      const lista = [...(rede === '__all' ? state.recent : state.recentByPlatform[rede] || [])];
+      if (veModeracao(ws)) lista.push(...apagadasMod.filter((m) => rede === '__all' || m.platform === rede)); // 🔨 v0.197
       enviarAo(ws, { type: 'recarga', platform: rede, messages: lista }); // 📱 v0.179: sem telefone para o viewer
       break;
     }
@@ -14243,7 +14398,7 @@ function tratarMensagem(ws, raw) {
       const ate = Number.isSafeInteger(de.ate) && de.ate >= 0 ? de.ate : undefined;
       const primeiro = Math.min(Number(de.primeiro) || Infinity, comecoDaMemoria());
       const respiro = new Promise((r) => setTimeout(r, ws.role === 'local' ? 0 : 400));
-      lerAntes(lista.replace('aba:', ''), { dia, ate, primeiro }).catch(() => ({ mensagens: [], fim: true })).then(async (r) => {
+      lerAntes(lista.replace('aba:', ''), { dia, ate, primeiro }, veModeracao(ws)).catch(() => ({ mensagens: [], fim: true })).then(async (r) => {
         await respiro;
         ws.lendoAntes = false;
         dados.add(ponto(r));
@@ -14251,6 +14406,9 @@ function tratarMensagem(ws, raw) {
       }).catch(() => { ws.lendoAntes = false; });
       break;
     }
+    case 'moderacaoAntes': // 🔨 v0.197: os atos anteriores ao mais antigo que a tela já tem
+      if (veModeracao(ws)) enviarAo(ws, { type: 'moderadosAntes', total: atosMod.total(), ...atosMod.pagina(ATOS_POR_VEZ, Number(msg.id) || 1) });
+      break;
     case 'kickNavegador': {
       // 🟢 v0.169.3 (LOCAL_ONLY_OPS): a página se apresenta como ponte
       // («pronto») ou devolve a resposta de uma consulta pedida a ela
@@ -14304,7 +14462,7 @@ function tratarMensagem(ws, raw) {
       // 📅 v0.171: o log inteiro de um dia, para rever no painel
       const dia = String(msg.dia || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) break;
-      const lido = lerLogDoDia(dia);
+      const lido = lerLogDoDia(dia, apagadosPara(ws));
       try { enviarAo(ws, lido ? { type: 'logDia', ...lido } : { type: 'logDia', dia, erro: 'Não há log desse dia.' }); } catch { /* já caiu */ }
       break;
     }
@@ -14486,6 +14644,7 @@ function tratarMensagem(ws, raw) {
       break;
     }
     case 'feature': {
+      if (!podeIrParaATela(msg.message)) break; // 🔨 v0.197
       // O comentário em destaque vai para todas as telas: só entra se for do
       // tamanho de um comentário mesmo.
       // 🔒 v0.177: um comentário de verdade tem objeto e id de texto curto (o id vai
@@ -15224,6 +15383,7 @@ function tratarMensagem(ws, raw) {
       // 🎬🎵 O interruptor do Labs liga/desliga a conexão com o OBS na hora
       if (incoming.labs) sincronizarObsComLabs();
       if (incoming.labs) broadcastControle(); // 🕹️ v0.126: a página do controle acompanha o seletor
+      if ((settingsAntes.labs || {}).moderacao !== state.settings.labs.moderacao) broadcastModerados(); // 🔨 v0.197
       // 💠 E o do Pix (re)arranca ou para a consulta ao banco na hora
       if (incoming.labs && 'pix' in incoming.labs) arrancarPix();
       // 🙋 v0.192: ligou/desligou os Pedidos → as telas recebem a fila (ou
@@ -15652,8 +15812,9 @@ function tratarMensagem(ws, raw) {
       if (!rede || !autorId || /^(__proto__|constructor|prototype)$/.test(autorId)) break;
       const nome = String(msg.nome || '').slice(0, 80);
       const modo = String(msg.modo || '');
+      const prazoS = Math.max(5, Math.min(30 * 86400, Number(msg.prazoSegundos) || 300));
+      const antigo = moderacao[rede].bans[autorId] || moderacao[rede].timeouts[autorId];
       if (modo === 'timeout') {
-        const prazoS = Math.max(5, Math.min(30 * 86400, Number(msg.prazoSegundos) || 300));
         moderacao[rede].timeouts[autorId] = { nome, em: Date.now(), ate: Date.now() + prazoS * 1000 };
         const con = state.connectors[rede];
         if (con?.silenciar) con.silenciar(autorId, Math.floor(Date.now() / 1000) + prazoS).catch((err) => {
@@ -15674,7 +15835,9 @@ function tratarMensagem(ws, raw) {
       } else break;
       // Mensagens da pessoa saem das colunas na hora (menos ao liberar) —
       // o casamento é pelo authorId, que o conector sempre manda
-      if (modo !== 'liberar') removerMensagens({ platform: rede, ids: [], autor: autorId });
+      const feito = { como: 'painel', alvo: nome || antigo?.nome };
+      if (modo === 'liberar') { if (antigo) anotarModeracao({ platform: rede, feito: { ...feito, acao: 'liberou' } }); }
+      else removerMensagens({ platform: rede, ids: [], autor: autorId, feito: modo === 'ban' ? { ...feito, acao: 'baniu' } : { ...feito, acao: 'castigo', segundos: prazoS } });
       saveModeracao();
       broadcastModeracao();
       break;
@@ -15981,6 +16144,7 @@ function tratarMensagem(ws, raw) {
       break;
     }
     case 'save':
+      if (!podeIrParaATela(msg.message)) break; // 🔨 v0.197
       // 🔒 v0.127.1: do tamanho de um comentário, como no destaque — a fila
       // inteira vai para o disco e para todas as telas a cada mudança
       // 🔒 v0.177: pela rede, um respiro entre salvamentos; e a fila inteira tem
@@ -16055,7 +16219,10 @@ function tratarMensagem(ws, raw) {
       // moderador de verdade apagando algo no meio da live.
       const plataformas = ['youtube', 'twitch', 'kick', 'bilibili', 'livepix', 'pix', 'pixgg', 'doacao', 'telegram', 'whatsapp'];
       const plataforma = plataformas.includes(msg.platform) ? msg.platform : null;
+      const feito = msg.feito && typeof msg.feito === 'object' ? atoDaRede(msg.feito.acao, msg.feito) : null; // 🔨 v0.197
+      if (feito && !msg.ids && !msg.autor && !msg.tudo) { anotarModeracao({ platform: plataforma, feito }); break; }
       removerMensagens({
+        feito,
         platform: plataforma,
         ids: Array.isArray(msg.ids) ? msg.ids.slice(0, 500).map(String) : [],
         autor: msg.autor ? String(msg.autor).slice(0, 120) : null,

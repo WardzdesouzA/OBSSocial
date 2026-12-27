@@ -602,6 +602,14 @@
   .list { flex: 1; overflow-y: auto; padding: 12px 20px; display: none; flex-direction: column; gap: 6px; }
   .list.active { display: flex; }
   .list .placeholder { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; line-height: 1.6; }
+  /* 📱 v0.197: no celular, a faixa, as ferramentas, as abas e os filtros somam mais que a tela: a
+     lista ficava com dois comentários à vista ou, num telefone baixo, com nenhum, e não dava para
+     rolar. Agora o alto do painel rola, e a lista fica com quase a janela toda */
+  @media (max-width: 600px), (max-height: 480px) {
+    main { overflow: hidden auto; padding-bottom: 0; margin-bottom: calc(var(--faixas-altura, 0px) + var(--pers-chao, 0px)); }
+    main > * { flex-shrink: 0; }
+    main > .list { flex: 1 0 calc(100% - 64px); }
+  }
   .aba-mais { align-self: center; padding: 6px 14px; font-size: 13px; }
 
   .chat-item {
@@ -684,11 +692,44 @@
   .ap-onda i { flex: 1 1 auto; min-width: 2px; border-radius: 2px; background: rgba(127, 127, 127, 0.45); }
   .ap-onda i.tocada { background: var(--accent); }
   .ap-tempo { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  /* 🔨 v0.197: o comentário que saiu do chat da rede (🧪 Labs → Moderação no painel) */
+  .apagada-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--muted); flex: 1 1 100%; min-width: 0; }
+  .apagada-motivo { font-weight: 600; }
+  .mod-quem, .mod-motivo { min-width: 0; overflow-wrap: anywhere; }
+  .mod-ver { background: transparent; color: inherit; border: 1px solid var(--border); border-radius: 6px; padding: 1px 9px; font-size: 12px; }
+  .mod-ver:hover, .mod-ver:focus-visible { color: var(--text); border-color: var(--accent); filter: none; }
+  .chat-item.apagada:not(.apagada-fica) { border-style: dashed; border-left-style: solid; }
+  .chat-item.apagada:not(.apagada-fica) :is(.author, .badge, .badge-extra, .badge-role) { opacity: 0.75; }
+  .chat-item.apagada:not(.apagada-fica) > .actions { display: none; }
+  .chat-item.apagada:not(.apagada-fica) .msg-text { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); }
+  .chat-item.apagada:not(.apagada-fica):not(.aberta) :is(.msg-text, .msg-midia, .msg-transcricao, .anexo-erro) { display: none; }
+  body.apagados-texto .chat-item.apagada:not(.apagada-fica) :is(.msg-text, .msg-midia, .msg-transcricao:not([hidden]), .anexo-erro) { display: revert; }
+  body.apagados-texto .chat-item.apagada:not(.apagada-fica) .apagada-ver, #comentarioModal .apagada-ver { display: none; }
+  body.apagados-sumir :is(#list-superchat, #list-member, #list-whatsapp, #list-telegram, #list-livepix, #list-pix, #list-pixgg) .chat-item.apagada:not(.apagada-fica) { display: none !important; }
+  .apagados-sel, .mod-sel { font-size: 12px; padding: 2px 6px; min-width: 0; }
+  #moderacaoBarra .check > span { white-space: nowrap; }
+  .mod-ato.achado { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* 🔨 a aba da moderação: um cartão por ato */
+  .mod-dia { align-self: center; font-size: 12px; color: var(--muted); padding: 6px 0 2px; }
+  .mod-ato { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; background: var(--panel2); border: 1px solid var(--border); border-left: 3px solid var(--platform-color, var(--muted)); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .mod-icone { flex: 0 0 auto; }
+  .mod-corpo { flex: 1 1 180px; min-width: 0; }
+  .mod-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+  .mod-titulo > * { min-width: 0; overflow-wrap: anywhere; }
+  .mod-conta, .mod-pedaco { font-size: 11px; border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 0 7px; } /* só o contorno: há tema em que a cor da borda é a do texto */
+  .mod-alvo { font-weight: 600; }
+  .mod-alvo::before { content: '👤 '; }
+  .mod-linha { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .mod-linha b { color: var(--text); }
+  .mod-lado { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 11px; color: var(--muted); }
+  .mod-deles { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--coment-gap, 1px); min-width: 0; }
+  .mod-deles .apagada-faixa { display: none; }
   /* 🛡️ v0.76: Modo de Segurança — borra os comentários de TODAS as colunas
      (texto, mídia e foto do autor) para mostrar o painel na live sem sustos.
      Só neste navegador; o público e as telas não mudam. */
   body.modoSeguranca .chat-item .body,
   body.modoSeguranca .chat-item .avatar,
+  body.modoSeguranca :is(.mod-alvo, .mod-motivo), /* 🔨 v0.197 */
   /* 🙋 v0.192: no cartão de pedido, quem pediu, a frase e o trecho em dúvida */
   body.modoSeguranca .pedido-card .author,
   body.modoSeguranca .ped-de-quem .author, /* 🧾 v0.192.1: e na janela que diz de quem é o pedido */
@@ -2044,6 +2085,8 @@
     <button class="tab" data-tab="pixgg" style="display:none">💚 PixGG <span class="count" id="count-pixgg">0</span></button>
     <!-- 🙋 v0.192: a aba dos Pedidos (🧪 Labs) — aparece conforme «onde mostrar» (aba, coluna, os dois ou automático) -->
     <button class="tab" data-tab="pedidos" style="display:none">🙋 Pedidos <span class="count" id="count-pedidos">0</span></button>
+    <!-- 🔨 v0.197: o que a moderação de cada rede fez (🧪 Labs) -->
+    <button class="tab" data-tab="moderacao" style="display:none">🔨 Moderação <span class="count" id="count-moderacao">0</span></button>
     <input type="search" id="searchBox" placeholder="🔎 Buscar (nome ou palavra)"
       title="Busca comentários pelo nome de quem escreveu ou por palavras da mensagem — vale para todas as abas">
   </div>
@@ -2064,6 +2107,7 @@
     <label class="check"><input type="checkbox" checked data-filter="livepix" class="sw"> LivePix</label>
     <label class="check"><input type="checkbox" checked data-filter="pix" class="sw"> Pix</label>
     <label class="check"><input type="checkbox" checked data-filter="pixgg" class="sw"> PixGG</label>
+    <label class="check apagados-wrap" style="display:none" title="Como ficam, só neste painel, os comentários que saíram do chat da rede. A tela de quem assiste não muda.">🗑️ <span>Apagados:</span> <select class="apagados-sel"><option value="linha">Só o motivo e o botão «Ver»</option><option value="texto">Texto riscado</option><option value="sumir">Não mostrar</option></select></label>
     <span style="margin-left:auto"></span>
     <div id="pager" style="display:flex;align-items:center;gap:6px">
       <button id="pageNewest" class="icon-btn" title="Ir para os mais novos" style="width:28px;height:28px;font-size:12px">⏮</button>
@@ -2110,6 +2154,22 @@
   <div class="list" id="list-pixgg"><div class="placeholder">As doações recebidas pela PixGG vão aparecer aqui, com nome, valor, mensagem e o áudio quando houver. Clique com o botão direito para mandar para a tela (destaque) ou para a fila.</div></div>
   <!-- 🙋 v0.192: a barra e a lista da aba dos Pedidos (o vazio é desenhado pelo próprio montador) -->
   <div id="pedidosBarra" class="tab-barra pedidos-barra" style="display:none"></div>
+  <!-- 🔨 v0.197: a aba da moderação -->
+  <div id="moderacaoBarra" class="tab-barra" style="display:none">
+    <label class="check" style="margin:0"><span>Mostrar:</span> <select id="modGrupo" class="mod-sel"><option value="tudo">Tudo</option><option value="comentarios">Comentários apagados</option><option value="pessoas">Timeouts e banimentos</option><option value="chat">Regras e fixados</option></select></label>
+    <span style="margin-left:auto"></span>
+    <button class="icon-btn pop-toggle tip-left" data-pop="modInfoPop" title="O que cada rede conta">ℹ️</button>
+    <div class="popover" id="modInfoPop" style="right:0;left:auto;max-width:min(560px,92vw)">
+      <div class="pop-title">🔨 O que cada rede conta</div>
+      <div class="hint"><b data-no-i18n>Kick:</b> <span>diz quem baniu, quem deu timeout e quem fixou. Quando um comentário é apagado, não diz quem apagou.</span></div>
+      <div class="hint"><b data-no-i18n>Twitch:</b> <span>avisa os comentários apagados, os timeouts, os banimentos e as mudanças nas regras, mas nunca diz quem fez.</span></div>
+      <div class="hint"><b data-no-i18n>YouTube:</b> <span>avisa o que saiu do chat, sem dizer quem tirou. Diz quem fixou e, às vezes, quem mudou uma regra.</span></div>
+      <div class="hint"><b data-no-i18n>WhatsApp:</b> <span>diz quem apagou, quem removeu alguém do grupo, quem fixou e quem fechou o grupo.</span></div>
+      <div class="hint"><b data-no-i18n>Telegram:</b> <span>diz quem baniu ou restringiu alguém, se o bot for administrador do grupo. Mensagem apagada o Telegram nunca avisa.</span></div>
+      <div class="hint"><b data-no-i18n>Bilibili:</b> <span>por enquanto, nada.</span></div>
+    </div>
+  </div>
+  <div class="list" id="list-moderacao"><div class="placeholder">O que a moderação fizer nos chats aparece aqui, com quem fez quando a rede conta.</div></div>
   <div class="list" id="list-pedidos"></div>
 </main>
 
@@ -2120,6 +2180,7 @@
 <script src="/nome-publico.js"></script>
 <script src="/render.js"></script>
 <script src="/sorteios.js"></script>
+<script src="/moderacao-tela.js"></script>
 <script src="/temas-motor.js"></script>
 <script>
 'use strict';
@@ -2305,6 +2366,7 @@ const lists = {
   pix: document.getElementById('list-pix'),         // 💠 v0.174
   pixgg: document.getElementById('list-pixgg'),     // 💚 v0.175
   pedidos: document.getElementById('list-pedidos'), // 🙋 v0.192 (Labs)
+  moderacao: document.getElementById('list-moderacao'), // 🔨 v0.197 (Labs)
 };
 const MAX_LIST_ITEMS = 300;
 const filters = { youtube: true, twitch: true, kick: true, bilibili: true, telegram: true, whatsapp: true, livepix: true, pix: true, pixgg: true };
@@ -2322,6 +2384,17 @@ let pedidosEstado = null;
 let pedidosCatalogos = [];
 let podeRedeAtual = null;
 let pedidosConhecidos = null; // os ids já vistos (para o recado «Pedido novo na fila»)
+// 🔨 v0.197: a moderação (🧪 Labs). `modLigado`: o servidor disse que esta tela pode ver
+let modLigado = false;
+let modAtos = [];         // do mais antigo para o mais novo
+let modMais = false;      // o servidor tem mais antigos
+let modTotal = 0;
+let modQuantos = 100;     // quantos cartões a aba mostra
+let modPedindo = false;
+let modProcura = 0;       // o ato que «Ver na aba Moderação» procura
+let modQuadro = 0;
+let modoApagados = 'linha'; // linha (faixa com «Ver») | texto (riscado) | sumir — deste navegador
+try { const v = localStorage.getItem('obsApagados'); if (v === 'texto' || v === 'sumir') modoApagados = v; } catch { /* sem armazenamento */ }
 
 const featuredView = document.getElementById('featuredView');
 const hideBtn = document.getElementById('hideBtn');
@@ -2497,6 +2570,7 @@ const hub = connectHub((event) => {
       // o init traz só o resumo dos Pedidos: a fila inteira (e cada mudança dela) vem
       // porque esta tela pede — o chat e a tela do OBS não recebem a fila
       hub.send({ type: 'pedidosAssinar', quer: 'fila' });
+      hub.send({ type: 'moderacaoAssinar' }); // 🔨 v0.197: a resposta diz se esta tela pode ver
       applyPanel();
       for (const [platform, status] of Object.entries(event.status || {})) updateStatus(platform, status);
       liveMessages.length = 0;
@@ -2643,6 +2717,21 @@ const hub = connectHub((event) => {
     case 'livepixControle': // resposta de um controle pedido por este painel
       if (event.ok === false) mostrarRecadoObs(false, event.erro || 'A LivePix não aceitou o comando.');
       else if (event.controles) { livepixDados = { ...(livepixDados || {}), controles: event.controles }; pintarLivepix(); }
+      break;
+    // 🔨 v0.197: a moderação (🧪 Labs)
+    case 'moderados':
+      receberModerados(event);
+      break;
+    case 'moderado':
+      receberModerado(event);
+      break;
+    case 'moderadosAntes':
+      modPedindo = false;
+      modAtos = [...(event.atos || []), ...modAtos];
+      modMais = event.mais === true;
+      modTotal = Number(event.total) || modTotal;
+      if (modProcura) irParaAto(modProcura);
+      agendarModeracao();
       break;
     case 'apagadas':
       apagarMensagens(event);
@@ -2912,6 +3001,7 @@ const hub = connectHub((event) => {
       let entraram = 0;
       for (const m of event.messages || []) {
         if (!liveIndex.has(m.id)) { addMessage(m, false); entraram++; }
+        else if (m.tirada && !liveIndex.get(m.id).tirada) marcarApagados([m]); // 🔨 v0.197
       }
       if (entraram) agendarRenderLive();
       break;
@@ -3046,6 +3136,8 @@ for (const tab of document.querySelectorAll('.tab')) {
     tab.classList.add('active');
     for (const list of Object.values(lists)) list.classList.remove('active');
     lists[tab.dataset.tab].classList.add('active');
+    document.getElementById('moderacaoBarra').style.display = tab.dataset.tab === 'moderacao' ? '' : 'none'; // 🔨 v0.197
+    if (tab.dataset.tab === 'moderacao') pintarModeracao();
     document.getElementById('liveFilters').style.display = tab.dataset.tab === 'live' ? '' : 'none';
     document.getElementById('livepixBarra').style.display = tab.dataset.tab === 'livepix' ? '' : 'none'; // 💜 v0.174
     document.getElementById('pixggBarra').style.display = tab.dataset.tab === 'pixgg' ? '' : 'none'; // 💚 v0.175
@@ -3316,6 +3408,12 @@ function buildItem(message, inSavedTab) {
   time.textContent = new Date(message.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   meta.appendChild(time);
   body.appendChild(meta);
+  // 🔨 v0.197: saiu do chat da rede. A faixa diz por quê e quem tirou, e guarda o que ele dizia
+  if (message.tirada) {
+    item.classList.add('apagada');
+    item.classList.toggle('apagada-fica', message.tirada.fica === true);
+    body.appendChild(OBS_MODERACAO.faixa(message.tirada));
+  }
 
   const text = document.createElement('div');
   text.className = 'msg-text';
@@ -3725,13 +3823,15 @@ function abrirComentarioModal(message, inFila) {
   // título com ícone, como nas outras janelas do programa
   const titulo = document.createElement('div');
   titulo.className = 'cmt-titulo';
-  titulo.textContent = '💬 ' + OBS_I18N.t('Comentário');
+  const saiu = saiuDoChat(message); // 🔨 v0.197: o apagado não vai para a tela nem para a fila
+  titulo.textContent = saiu ? '🗑️ ' + OBS_I18N.t('Comentário apagado') : '💬 ' + OBS_I18N.t('Comentário');
   card.appendChild(titulo);
 
   // 🖱️ v0.130.2: o comentário é a PRÓPRIA linha do painel — a mesma que
   // está na lista, com a faixa da rede, o avatar, o ícone, os distintivos,
   // as cores do Super Chat e a mídia. Nada de um cartão parecido: é o mesmo.
   const linha = buildItem(message, !!inFila);
+  if (saiu) linha.classList.add('aberta');
   card.appendChild(linha);
 
   const meta = document.createElement('div');
@@ -3765,7 +3865,9 @@ function abrirComentarioModal(message, inFila) {
     return x;
   };
   const naFila = !!inFila || savedIds.has(message.id);
-  if (naFila) {
+  if (saiu) {
+    if (modAbaVisivel()) botao('cmt-ato', 'Ver na aba Moderação', () => { fecharComentarioModal(); irParaAto(message.tirada.ato); });
+  } else if (naFila) {
     // na fila o principal é o caminho completo: vai para a tela e sai da fila
     botao('cmt-telaFila', 'Enviar para a tela e remover da fila', () => {
       hub.send({ type: 'feature', message });
@@ -3793,7 +3895,7 @@ function abrirComentarioModal(message, inFila) {
     });
   }
   // 🙋 v0.192: ➕ Virar pedido (Labs), o mesmo do menu do botão direito
-  if (pedidosVirarDisponivel() && !pedidoDaMensagem(message)) {
+  if (!saiu && pedidosVirarDisponivel() && !pedidoDaMensagem(message)) {
     const virar = botao('secondary cmt-pedido virar-pedido', 'Virar pedido', () => { if (virarPedidoDaMensagem(message)) fecharComentarioModal(); });
     virar.textContent = '➕ ' + virar.textContent;
   }
@@ -3827,15 +3929,19 @@ function openCtxMenu(event, message, inFila) {
     ctxMenu.appendChild(option);
   };
 
-  addOption('📺', 'Enviar para a tela', false, () => hub.send({ type: 'feature', message }));
+  const saiu = saiuDoChat(message); // 🔨 v0.197: no apagado, só o que ainda faz sentido
+  if (saiu) {
+    addOption('👁️', 'Ver o comentário', false, () => abrirComentarioModal(message, false));
+    if (modAbaVisivel()) addOption('🔨', 'Ver na aba Moderação', false, () => irParaAto(message.tirada.ato));
+  } else addOption('📺', 'Enviar para a tela', false, () => hub.send({ type: 'feature', message }));
   // 🔍 v0.130: ampliar o avatar também pelo menu (o botão direito em cima da
   // foto continua ampliando direto, como sempre)
-  addOption('🔍', 'Ampliar avatar', false, () => hub.send({
+  if (!saiu) addOption('🔍', 'Ampliar avatar', false, () => hub.send({
     type: 'avatarShow', author: message.author, rede: message.platform, url: message.avatar || null, origem: JANELA_ORIGEM,
   }));
   // 📨 v0.65: inscritos do Telegram/WhatsApp — responder e moderar dali mesmo
   if ((message.platform === 'telegram' || message.platform === 'whatsapp') && message.authorId) {
-    addOption('💬', 'Responder', false, () => abrirResposta(message));
+    if (!saiu) addOption('💬', 'Responder', false, () => abrirResposta(message));
     const moderar = (modo, prazoSegundos) => hub.send({
       type: 'moderarInscrito', platform: message.platform,
       autorId: message.authorId, nome: message.author, modo, prazoSegundos,
@@ -3846,7 +3952,9 @@ function openCtxMenu(event, message, inFila) {
     addOption('⏳', 'Timeout de 1 dia', false, () => moderar('timeout', 86400));
     addOption('🚫', 'Banir para sempre', true, () => moderar('ban'));
   }
-  if (inFila) {
+  if (saiu) {
+    // (nada de fila nem de pedido)
+  } else if (inFila) {
     addOption('📺✔️', 'Enviar para a tela e remover da fila', false, () => {
       hub.send({ type: 'feature', message });
       hub.send({ type: 'unsave', id: message.id });
@@ -3861,7 +3969,7 @@ function openCtxMenu(event, message, inFila) {
   // 🙋 v0.192: ➕ Virar pedido (Labs) — vai só o id e a rede: o servidor acha a
   // mensagem que ELE guardou (a hora é a dele; nada do navegador vira dado do pedido).
   // A mensagem que já é pedido troca a opção por «Ver o pedido».
-  if (pedidosVirarDisponivel()) {
+  if (!saiu && pedidosVirarDisponivel()) {
     const ja = pedidoDaMensagem(message);
     if (ja) addOption('🙋', 'Ver o pedido', false, () => mostrarPedidoNaTela(ja.id));
     else addOption('➕', 'Virar pedido', false, () => { virarPedidoDaMensagem(message); });
@@ -3913,8 +4021,8 @@ for (const [nome, el] of Object.entries(lists)) { const ph = el && el.querySelec
 function restorePlaceholders() {
   for (const [nome, el] of Object.entries(lists)) {
     // 🙋 v0.192: a lista dos pedidos não tem .chat-item — o montador dela desenha o próprio vazio
-    if (nome === 'live' || nome === 'saved' || nome === 'pedidos' || !el || !PLACEHOLDERS[nome]) continue;
-    if (el.querySelector('.chat-item') || el.querySelector('.placeholder')) continue;
+    if (nome === 'live' || nome === 'saved' || nome === 'pedidos' || nome === 'moderacao' || !el || !PLACEHOLDERS[nome]) continue;
+    if ([...el.querySelectorAll('.chat-item')].some((x) => !apagadoSumido(x.__mensagem)) || el.querySelector('.placeholder')) continue;
     const ph = document.createElement('div');
     ph.className = 'placeholder';
     ph.innerHTML = PLACEHOLDERS[nome];
@@ -4027,6 +4135,15 @@ const temMais = (lista) => completaDesde(lista) > 0;
 function incompletaAntesDe(lista, m) {
   antes[lista] = { desde: Math.max(antes[lista]?.desde || 0, posicaoNaLinha(m) + 1) };
 }
+// 🔨 v0.197: com os apagados na memória, a conta pode fechar com a do servidor: não falta buscar nada
+function talvezInteira() {
+  if (temVespera) return;
+  for (const lista of ['__all', ...Object.keys(colTotals)]) {
+    const l = lista === '__all' ? liveMessages : liveMessages.filter((m) => m.platform === lista);
+    const total = lista === '__all' ? Object.values(colTotals).reduce((a, b) => a + (Number(b) || 0), 0) : Number(colTotals[lista]) || 0;
+    if (antes[lista] && !antes[lista].dia && l.length >= total) delete antes[lista];
+  }
+}
 function buscarAntes(pedido) {
   antesPedido = pedido;
   if (antesIndo) return;
@@ -4054,7 +4171,7 @@ function chegaramAntigas(e) {
 // Os comentários que o unificado ('__all') ou a coluna de uma rede mostra
 function visiveisDaLista(lista) {
   const desde = completaDesde(lista);
-  return liveMessages.filter((m) => posicaoNaLinha(m) >= desde
+  return liveMessages.filter((m) => posicaoNaLinha(m) >= desde && !apagadoSumido(m)
     && (lista === '__all' ? !m.pendingRelease && filters[m.platform] !== false : m.platform === lista && !m.colHold));
 }
 // Vai para uma página; se ela ainda não está na memória, busca antes o que falta
@@ -4724,7 +4841,7 @@ function renderLivePage() {
   const rolagemLista = captureScroll(list);
   // Sem busca, o unificado respeita o fluxo suave (só mensagens liberadas);
   // os resultados de busca vêm dos logs e não esperam
-  const msgs = searchQuery ? (searchResults || liveMessages).filter((m) => filters[m.platform] !== false && matchesSearch(m)) : visiveisDaLista('__all');
+  const msgs = searchQuery ? (searchResults || liveMessages).filter((m) => filters[m.platform] !== false && !apagadoSumido(m) && matchesSearch(m)) : visiveisDaLista('__all');
   const totalPages = Math.max(1, Math.ceil(msgs.length / size));
   if (livePage > totalPages - 1) livePage = totalPages - 1;
   if (livePage < 0) livePage = 0;
@@ -4853,11 +4970,11 @@ function repintarSelos() {
 
 // 🗑️ A moderação apagou comentários (ou baniu/silenciou alguém, ou limpou o
 // chat): eles somem do painel na hora, como somem no site da plataforma.
-function apagarMensagens(aviso) {
+function daRemocao(aviso) {
   const rede = aviso.platform || null;
   const ids = new Set((aviso.ids || []).map(String));
   const quem = aviso.autor ? String(aviso.autor).toLowerCase() : null;
-  const combina = (m) => {
+  return (m) => {
     if (!m || (rede && m.platform !== rede)) return false;
     if (aviso.tudo) return true;
     if (ids.has(String(m.id))) return true;
@@ -4869,14 +4986,24 @@ function apagarMensagens(aviso) {
     }
     return false;
   };
+}
+function apagarMensagens(aviso) {
+  const combina = daRemocao(aviso), sairam = new Map();
   const foram = new Set();
   for (let i = liveMessages.length - 1; i >= 0; i--) {
     const m = liveMessages[i];
     if (!combina(m)) continue;
+    // 🔨 v0.197: o que a moderação tirou fica no painel, com a faixa (o aviso «moderado» chegou antes
+    // deste). Só saem ao limpar os testes, ao trocar o @ da rede ou quando esta tela não pode mais ver
+    if (m.tirada && !aviso.teste && !aviso.marcadas) {
+      if (m.tirada.fica) { m.tirada = { ...m.tirada, fica: false }; sairam.set(String(m.id), m); }
+      continue;
+    }
     foram.add(String(m.id));
     liveIndex.delete(m.id);
     liveMessages.splice(i, 1);
   }
+  vestirDeNovo(sairam); // 🔨 v0.197
   if (!foram.size) return;
   // Tira também da fila do fluxo suave de cada coluna
   for (const chave of Object.keys(colHoldQueues)) {
@@ -4891,9 +5018,201 @@ function apagarMensagens(aviso) {
   agendarRenderLive();
 }
 
+// ---------- 🔨 v0.197: a moderação no painel (🧪 Labs → Moderação no painel) ----------
+// Cada «ato» vira um cartão na aba 🔨, e o comentário que saiu do chat da rede fica na lista com a
+// marca `tirada` (por que saiu e quem tirou). O servidor só manda a quem pode ver. `tirada.fica`:
+// a tela de quem assiste segue mostrando, como a pessoa pediu em 💬 Chat ao vivo
+function saiuDoChat(m) { return !!m?.tirada && m.tirada.fica !== true; }
+function apagadoSumido(m) { return modoApagados === 'sumir' && saiuDoChat(m); }
+
+// O cartão já montado renasce no mesmo lugar, com a faixa (ou sem ela). `mudaram`: id → comentário
+function vestirDeNovo(mudaram) {
+  if (!mudaram.size) return;
+  for (const velho of document.querySelectorAll('.chat-item')) {
+    const m = mudaram.get(String(velho.dataset.id));
+    if (!m || velho.closest('#comentarioModal, #revisaoModal, .mod-deles')) continue;
+    const novo = buildItem(m, !!velho.closest('#list-saved'));
+    novo.__msg = velho.__msg;
+    novo.style.display = velho.style.display;
+    velho.replaceWith(novo);
+  }
+  const aberto = comentarioModalMsg && mudaram.get(String(comentarioModalMsg.id));
+  if (aberto) abrirComentarioModal(aberto, false);
+  if (featuredComMidia && mudaram.has(String(featuredComMidia.id))) setFeatured(featuredComMidia);
+  restorePlaceholders();
+  updateColBadges();
+  agendarRenderLive();
+}
+// Põe a marca nos comentários que o painel tem e traz, já marcados, os que ele não tem
+function marcarApagados(mensagens) {
+  const mudaram = new Map();
+  for (const m of mensagens) {
+    const daqui = liveIndex.get(m.id);
+    if (!daqui) { addMessage(m, false); agendarRenderLive(); continue; }
+    daqui.tirada = m.tirada;
+    if (saiuDoChat(m)) daqui.pendingRelease = daqui.colHold = false; // (não espera mais a vez de aparecer)
+    mudaram.set(String(m.id), daqui);
+  }
+  for (const [rede, fila] of Object.entries(colHoldQueues)) colHoldQueues[rede] = fila.filter((id) => !saiuDoChat(mudaram.get(String(id))));
+  vestirDeNovo(mudaram);
+}
+function receberModerados(e) {
+  const antes = modLigado;
+  modLigado = e.ligado === true;
+  modAtos = modLigado ? e.atos || [] : [];
+  modMais = modLigado && e.mais === true;
+  modTotal = modLigado ? Number(e.total) || 0 : 0;
+  modPedindo = false;
+  modProcura = 0;
+  if (modLigado) {
+    marcarApagados(e.apagadas || []);
+    talvezInteira();
+  } else if (antes) { // esta tela não pode mais ver: os apagados saem, e os que ficaram na live perdem a marca
+    apagarMensagens({ ids: liveMessages.filter(saiuDoChat).map((m) => m.id), marcadas: true });
+    const ficam = liveMessages.filter((m) => m.tirada);
+    for (const m of ficam) delete m.tirada;
+    vestirDeNovo(new Map(ficam.map((m) => [String(m.id), m])));
+  }
+  aplicarModeracaoNoPainel();
+}
+function receberModerado(e) {
+  if (!modLigado || !e.ato) return;
+  const i = modAtos.findIndex((a) => a.id === e.ato.id);
+  if (i >= 0) modAtos[i] = e.ato; else modAtos.push(e.ato);
+  modTotal = Number(e.total) || modTotal;
+  marcarApagados(e.mensagens || []);
+  if (e.marca) { // os mais antigos que a memória do servidor, que só este painel tem
+    const combina = daRemocao(e), dele = (l) => (l || []).filter((m) => !m.tirada && combina(m));
+    const antigos = dele(liveMessages);
+    for (const m of [...antigos, ...dele(searchResults)]) m.tirada = e.marca;
+    vestirDeNovo(new Map(antigos.map((m) => [String(m.id), m])));
+  }
+  agendarModeracao();
+}
+
+// A aba, a escolha de como ficam os apagados e a barra
+function aplicarModeracaoNoPainel() {
+  const aba = document.querySelector('.tab[data-tab="moderacao"]');
+  aba.style.display = modLigado ? '' : 'none';
+  if (!modLigado && aba.classList.contains('active')) document.querySelector('.tab[data-tab="live"]').click();
+  for (const x of document.querySelectorAll('.apagados-wrap')) x.style.display = modLigado ? '' : 'none';
+  for (const x of document.querySelectorAll('.apagados-sel')) x.value = modoApagados;
+  for (const modo of ['texto', 'sumir']) document.body.classList.toggle('apagados-' + modo, modoApagados === modo);
+  agendarModeracao();
+}
+for (const x of document.querySelectorAll('.apagados-sel')) {
+  x.onchange = () => {
+    modoApagados = x.value;
+    try { localStorage.setItem('obsApagados', modoApagados); } catch { /* sem armazenamento */ }
+    aplicarModeracaoNoPainel();
+    for (const lista of document.querySelectorAll('.list .placeholder')) if (lista.parentElement.querySelector('.chat-item') && modoApagados !== 'sumir') lista.remove();
+    restorePlaceholders();
+    renderLivePage();
+  };
+}
+document.getElementById('modGrupo').onchange = () => { modQuantos = 100; pintarModeracao(); };
+if (window.OBS_I18N) OBS_I18N.aoMudar(() => { // «10 minutos» e o dia da semana seguem o idioma
+  for (const x of document.querySelectorAll('.mod-ato')) x.__ato = null;
+  agendarModeracao();
+  vestirDeNovo(new Map(liveMessages.filter((m) => m.tirada?.segundos).map((m) => [String(m.id), m])));
+});
+
+function agendarModeracao() {
+  if (!modQuadro) modQuadro = requestAnimationFrame(() => { modQuadro = 0; pintarModeracao(); });
+}
+function pintarModeracao() {
+  updateCount('moderacao', modTotal);
+  const list = lists.moderacao;
+  if (!modLigado || !list.classList.contains('active')) return;
+  const deles = new Map(); // ato → os comentários que ele tirou e que o painel tem
+  for (const m of liveMessages) if (m.tirada) { const l = deles.get(m.tirada.ato); if (l) l.push(m); else deles.set(m.tirada.ato, [m]); }
+  const grupo = document.getElementById('modGrupo').value;
+  const combina = (a) => (grupo === 'tudo' || OBS_MODERACAO.grupo(a) === grupo)
+    && (!searchQuery || normText([a.alvo, a.quem, a.motivo].join(' ')).includes(searchQuery) || (deles.get(a.id) || []).some(matchesSearch));
+  const atos = modAtos.filter(combina).reverse();
+  const velhos = new Map([...list.querySelectorAll('.mod-ato')].map((x) => [x.dataset.id, x]));
+  for (const x of list.querySelectorAll('.mod-dia, .aba-mais, .placeholder')) x.remove();
+  let anterior = null, dia = '';
+  const por = (x) => {
+    const lugar = anterior ? anterior.nextSibling : list.firstChild;
+    if (x !== lugar) list.insertBefore(x, lugar);
+    anterior = x;
+  };
+  for (const a of atos.slice(0, modQuantos)) {
+    const quando = new Date(a.hora), n = (deles.get(a.id) || []).length;
+    if (quando.toDateString() !== dia) {
+      dia = quando.toDateString();
+      const separa = document.createElement('div');
+      separa.className = 'mod-dia';
+      separa.dataset.noI18n = '1';
+      separa.textContent = quando.toLocaleDateString(OBS_I18N.atual === 'pt' ? 'pt-BR' : OBS_I18N.atual, { weekday: 'long', day: 'numeric', month: 'long' });
+      por(separa);
+    }
+    let x = velhos.get(String(a.id));
+    if (!x || x.__ato !== a || x.__n !== n) {
+      const aberto = !!x?.querySelector('.mod-deles');
+      x?.remove();
+      x = OBS_MODERACAO.cartao(a, { icone: (rede) => platformIcon(rede, 14), deles: n, abrir: mostrarDoAto });
+      x.style.setProperty('--platform-color', platformColor(a.platform));
+      x.__ato = a;
+      x.__n = n;
+      if (aberto && n) x.querySelector('.mod-ver').click();
+    }
+    por(x);
+  }
+  while (anterior ? anterior.nextSibling : list.firstChild) (anterior ? anterior.nextSibling : list.firstChild).remove();
+  if (!atos.length) {
+    const vazio = document.createElement('div');
+    vazio.className = 'placeholder';
+    vazio.textContent = modAtos.length ? 'Nada aqui com essa escolha.' : 'O que a moderação fizer nos chats aparece aqui, com quem fez quando a rede conta.';
+    list.appendChild(vazio);
+  }
+  if (atos.length > modQuantos || modMais) {
+    const mais = document.createElement('button');
+    mais.className = 'aba-mais';
+    mais.textContent = 'Mostrar mais';
+    mais.onclick = () => { modQuantos += 100; if (atos.length < modQuantos) pedirAtosAntigos(); pintarModeracao(); };
+    list.appendChild(mais);
+  }
+}
+function pedirAtosAntigos() {
+  if (!modMais || modPedindo) return;
+  modPedindo = true;
+  hub.send({ type: 'moderacaoAntes', id: modAtos[0]?.id });
+}
+function mostrarDoAto(ato, caixa) {
+  for (const m of liveMessages.filter((x) => x.tirada?.ato === ato.id)) {
+    const item = buildItem(m, false);
+    item.classList.add('aberta');
+    caixa.appendChild(item);
+  }
+}
+const modAbaVisivel = () => modLigado && !ocultosDoPainel()['aba-moderacao'];
+// «Ver na aba Moderação»: abre a aba já no cartão daquele ato
+function irParaAto(id) {
+  const tab = document.querySelector('.tab[data-tab="moderacao"]');
+  if (!tab.classList.contains('active')) tab.click();
+  if (searchBox.value) { searchBox.value = ''; searchBox.dispatchEvent(new Event('input')); } // (a busca pode não ter achado o ato)
+  document.getElementById('modGrupo').value = 'tudo';
+  const i = modAtos.findIndex((a) => a.id === id);
+  if (i < 0) { modProcura = modMais ? id : 0; pedirAtosAntigos(); return; }
+  modProcura = 0;
+  modQuantos = Math.max(modQuantos, modAtos.length - i);
+  pintarModeracao();
+  const x = lists.moderacao.querySelector(`.mod-ato[data-id="${id}"]`);
+  if (!x) return;
+  x.scrollIntoView({ block: 'center' });
+  x.classList.add('achado');
+  setTimeout(() => x.classList.remove('achado'), 2500);
+}
+
 function renderSaved(saved) {
   savedIds.clear();
-  for (const message of saved) savedIds.add(message.id);
+  for (const message of saved) {
+    savedIds.add(message.id);
+    const tirada = modLigado && liveIndex.get(message.id)?.tirada; // 🔨 v0.197: apagado na rede, mas a pessoa pediu para deixar
+    if (tirada) message.tirada = tirada;
+  }
   atualizarBotaoLimparTeste(); // 🧪 v0.137: um teste salvo também conta
   const list = lists.saved;
   list.innerHTML = '';
@@ -5042,9 +5361,10 @@ function revisaoMostrarDia(event) {
   rvMensagens = Array.isArray(event.mensagens) ? event.mensagens : [];
   const [a, m, d] = String(event.dia).split('-');
   const redes = Object.entries(event.porRede || {}).map(([r, n]) => `${nomeRedeRv(r)} ${n}`).join(' · ');
+  const apagados = rvMensagens.filter((m) => m.tirada).length; // 🔨 v0.197
   const val = event.valores || {};
   const dinheiro = (val.superchat || val.pix) ? ` · 💰 ${reais((val.superchat || 0) + (val.pix || 0))} (⭐ ${reais(val.superchat || 0)} + 💠 ${reais(val.pix || 0)})` : '';
-  resumo.textContent = `📅 ${d}/${m}/${a} — ${event.total} ${OBS_I18N.t(event.total === 1 ? 'comentário' : 'comentários')}${redes ? ' · ' + redes : ''}${dinheiro}${event.cortado ? ' · ' + OBS_I18N.t('(dia enorme: mostrando os primeiros 50 mil)') : ''}`;
+  resumo.textContent = `📅 ${d}/${m}/${a} — ${event.total} ${OBS_I18N.t(event.total === 1 ? 'comentário' : 'comentários')}${redes ? ' · ' + redes : ''}${dinheiro}${apagados ? ` · 🗑️ ${apagados}` : ''}${event.cortado ? ' · ' + OBS_I18N.t('(dia enorme: mostrando os primeiros 50 mil)') : ''}`;
   const busca = document.getElementById('rvBusca');
   busca.style.display = '';
   busca.value = '';
@@ -5056,8 +5376,9 @@ function nomeRedeRv(r) {
 }
 function revisaoFiltradas() {
   const q = normText(document.getElementById('rvBusca').value.trim());
-  if (!q) return rvMensagens;
-  return rvMensagens.filter((m) => searchTextOf(m).includes(q));
+  const todas = rvMensagens.filter((m) => !apagadoSumido(m)); // 🔨 v0.197
+  if (!q) return todas;
+  return todas.filter((m) => searchTextOf(m).includes(q));
 }
 function revisaoPintar(doZero) {
   const lista = document.getElementById('rvLista');
@@ -5124,6 +5445,12 @@ function setFeatured(message) {
   text.className = 'msg-text';
   text.appendChild(renderRuns(message.runs));
   featuredView.appendChild(text);
+  if (modLigado && liveIndex.get(message.id)?.tirada) { // 🔨 v0.197: apagado na rede e ainda na tela (a pessoa pediu para deixar)
+    const selo = document.createElement('span');
+    selo.className = 'mod-pedaco';
+    selo.textContent = '🗑️ apagado na rede';
+    featuredView.appendChild(selo);
+  }
   hideBtn.style.display = '';
 }
 hideBtn.onclick = () => hub.send({ type: 'unfeature' });
@@ -5315,6 +5642,7 @@ searchBox.addEventListener('input', () => {
   livePage = 0;
   renderLivePage();       // resposta instantânea com o que está na memória
   applySearchToLists();
+  agendarModeracao();
   clearTimeout(searchTimer);
   if (searchQuery) {
     searchTimer = setTimeout(() => hub.send({ type: 'search', query: searchBox.value.trim() }), 250);
@@ -8574,6 +8902,7 @@ function applyPanel() {
   refreshPlatformVisibility();
   aplicarLabsFerramentas();
   aplicarPedidosNoPainel(); // 🙋 v0.192: aba, barra e o 🙋 + Pedidos (antes do esconder)
+  aplicarModeracaoNoPainel(); // 🔨 v0.197
   aplicarOcultos(); // 👁️ v0.188: por último — a classe vence o que as funções acima mostraram
 }
 

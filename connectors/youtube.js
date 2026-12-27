@@ -5,6 +5,7 @@
 const { criarCaminhos } = require('./caminhos');
 const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
 const { novaEspera, passageiro, desdeQuando } = require('./retomada');
+const { feito, pessoa, modosQueMudaram } = require('./moderacao');
 
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -151,6 +152,19 @@ const maiorImagem = (img) => String((img?.sources || []).at(-1)?.url || '').repl
 // «gold_coin_v2_320x320.png»: o mesmo arquivo na mensagem e no aviso, em tamanhos diferentes
 const arquivoDaImagem = (img) => maiorImagem(img).split('/').pop().split('=')[0];
 
+// 🔨 v0.197: o texto de um aviso do próprio YouTube (as consultas pedem em inglês)
+const textoDe = (t) => String(t?.simpleText || (Array.isArray(t?.runs) ? t.runs.map((r) => r?.text || '').join('') : ''));
+// «Slow mode is on», «@fulano turned off subscribers-only mode»: qual regra, e quem mudou
+function modoDoAviso(r) {
+  const texto = textoDe(r.text);
+  const sub = textoDe(r.subtext);
+  const m = /^(.+?) turned (on|off)\b/i.exec(texto) || /^()(?:.+) is (on|off)\b/i.exec(texto);
+  const qual = /members-only/i.test(texto) ? 'membros' : /subscribers-only/i.test(texto) ? 'inscritos' : /slow mode/i.test(texto) ? 'lento' : null;
+  if (!m || !qual) return null;
+  const espera = /(\d+)\s*(second|minute)/i.exec(sub);
+  return { qual, ligado: m[2].toLowerCase() === 'on', valor: qual === 'lento' && espera ? Number(espera[1]) * (/minute/i.test(espera[2]) ? 60 : 1) : 0, quem: pessoa(m[1]) };
+}
+
 // A hora em que o comentário foi escrito, em ms (0: a mensagem de presente não diz)
 function horaDaAcao(action) {
   const item = action?.addChatItemAction?.item || action?.replaceChatItemAction?.replacementItem || {};
@@ -249,6 +263,8 @@ class YouTubeConnector {
     this.lendoHistorico = false;
     this.ultimaHora = 0; // a da última mensagem comum: o presente não traz a dele
     this.combos = []; // presentes recentes, do mais novo para o mais velho
+    this.modos = null;    // 🔨 v0.197: as regras do chat e o comentário fixado, como o YouTube disse por último
+    this.fixada = null;
     this.presentes = criarSequencias((combo, vezes) => this.entregarPresente(combo, vezes));
     this.emErro = false; // 🔁 v0.179: avisou «Perdi a conexão…» e ainda não voltou
     // 🔒 v0.127.1: o stop() aborta a consulta em andamento — um conector
@@ -486,24 +502,62 @@ class YouTubeConnector {
     this.handlers.onStatus('connected', `Lendo o chat da live ${this.videoId}`);
   }
 
+  // 🔨 v0.197: o que a moderação faz sem apagar nada. O YouTube repete a faixa do comentário
+  // fixado e a regra do chat a cada entrada: só o que mudou é acontecimento
+  verModeracao(action) {
+    const contar = (acao, dados) => this.handlers.onModeracao?.({ platform: 'youtube', feito: feito(acao, dados) });
+    const aviso = action?.addChatItemAction?.item?.liveChatModeChangeMessageRenderer;
+    if (aviso) {
+      const modo = modoDoAviso(aviso);
+      if (!modo) return true;
+      const { quem, ...m } = modo;
+      const agora = { [m.qual]: { ligado: m.ligado, valor: m.valor } };
+      // (a regra que nunca foi mudada nesta live não vem na entrada: ligar é novidade)
+      const antes = this.lendoHistorico ? this.modos : { [m.qual]: { ligado: !m.ligado, valor: 0 }, ...this.modos };
+      for (const mudou of modosQueMudaram(antes, agora)) contar('modo', { quem, modo: mudou, em: horaDaAcao(action) });
+      this.modos = { ...this.modos, ...agora };
+      return true;
+    }
+    const faixa = action?.addBannerToLiveChatCommand?.bannerRenderer?.liveChatBannerRenderer;
+    if (faixa) {
+      if (faixa.bannerType !== 'LIVE_CHAT_BANNER_TYPE_PINNED_MESSAGE') return true;
+      const id = String(faixa.actionId || faixa.targetId || '');
+      const nova = id !== this.fixada && (this.fixada !== null || !this.lendoHistorico);
+      this.fixada = id;
+      if (nova) {
+        const quem = textoDe(faixa.header?.liveChatBannerHeaderRenderer?.text).replace(/^Pinned by\s*/i, '');
+        const dele = Object.values(faixa.contents || {})[0];
+        contar('fixou', { quem: pessoa(quem), alvo: pessoa(dele?.authorName?.simpleText, dele?.authorExternalChannelId) });
+      }
+      return true;
+    }
+    const tirada = action?.removeBannerForLiveChatCommand;
+    if (tirada && this.fixada && String(tirada.targetActionId || '') === this.fixada) { this.fixada = ''; contar('soltou'); }
+    return !!tirada;
+  }
+
   handleAction(action) {
     // 🗑️ Moderação: sem isto, o que o mod apagou continuava na tela da live.
     // (v0.195: o YouTube usa também os nomes «remove…», e troca por um lugar vazio
     // a mensagem que segurou para revisar)
     const troca = action?.replaceChatItemAction;
     if (this.handlers.onRemove) {
-      const apagada = (action?.markChatItemAsDeletedAction || action?.removeChatItemAction
-        || (troca?.replacementItem?.liveChatPlaceholderItemRenderer && troca))?.targetItemId;
+      const segurada = troca?.replacementItem?.liveChatPlaceholderItemRenderer && troca;
+      const marcada = action?.markChatItemAsDeletedAction;
+      const apagada = (marcada || action?.removeChatItemAction || segurada)?.targetItemId;
       if (apagada) {
-        this.handlers.onRemove({ platform: 'youtube', ids: [String(apagada)] });
+        // 🔨 v0.197: o YouTube não conta quem foi (e quase nunca se foi a própria pessoa)
+        const como = segurada ? 'automatica' : /retract/i.test(textoDe(marcada?.deletedStateMessage)) ? 'propria' : 'duvida';
+        this.handlers.onRemove({ platform: 'youtube', ids: [String(apagada)], feito: feito(segurada ? 'segurou' : 'apagou', { como }) });
         return;
       }
       const doAutor = (action?.markChatItemsByAuthorAsDeletedAction || action?.removeChatItemByAuthorAction)?.externalChannelId;
       if (doAutor) {
-        this.handlers.onRemove({ platform: 'youtube', autor: String(doAutor) });
+        this.handlers.onRemove({ platform: 'youtube', autor: String(doAutor), feito: feito('calou') });
         return;
       }
     }
+    if (this.verModeracao(action)) return;
     const aviso = avisoDePresente(action);
     if (aviso) { this.contarPresente(aviso); return; }
     // 💬 v0.195: a mensagem que o YouTube segurou e depois liberou chega como troca

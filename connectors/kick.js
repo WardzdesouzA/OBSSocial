@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { criarCaminhos, UA_CHROME } = require('./caminhos');
 const { presente, umaLinha } = require('./moedas');
 const { ligar, novaEspera, criarRetomada, esperaDaBusca, TENTATIVAS } = require('./retomada');
+const { feito, pessoa, modosQueMudaram } = require('./moderacao');
 
 // Chaves publicas do Pusher usadas pelo site do Kick (a mais nova primeiro).
 // 🟢 v0.182: a Kick DESLIGOU as duas em outubro de 2026 («App key … not in
@@ -195,6 +196,7 @@ async function fetchChannelInfo(slug) {
           channelId: data?.id || data?.chatroom?.channel_id || null,
           // Os desenhos de assinante do canal (1 mês, 3 meses, 6 meses...)
           arteAssinante: arteDeAssinante(data?.subscriber_badges),
+          modos: modosDaSala(data.chatroom),
         };
       }
       lastError = new Error('Resposta do Kick não trouxe o id do chat.');
@@ -224,6 +226,31 @@ function loginDoKick(slug, nome) {
   return (slug ? String(slug) : String(nome || '').replace(/_/g, '-')).toLowerCase() || null;
 }
 
+// 🔨 v0.197: os modos do chat, do jeito que a página do canal conta e do jeito que o aviso
+// de mudança conta (o lento é em segundos; os outros, em minutos)
+function modosDaSala(s) {
+  const modos = {};
+  const por = (qual, ligado, valor) => { if (typeof ligado === 'boolean') modos[qual] = { ligado, valor: ligado ? Number(valor) || 0 : 0 }; };
+  por('lento', s.slow_mode, s.message_interval);
+  por('seguidores', s.followers_mode, s.following_min_duration * 60);
+  por('inscritos', s.subscribers_mode);
+  por('emotes', s.emotes_mode);
+  return modos;
+}
+function modosDoAviso(d) {
+  const modos = {};
+  const por = (qual, campo, valor) => { if (typeof d[campo]?.enabled === 'boolean') modos[qual] = { ligado: d[campo].enabled, valor: d[campo].enabled ? Number(valor) || 0 : 0 }; };
+  por('lento', 'slow_mode', objeto(d.slow_mode).message_interval);
+  por('seguidores', 'followers_mode', objeto(d.followers_mode).min_duration * 60);
+  por('inscritos', 'subscribers_mode');
+  por('emotes', 'emotes_mode');
+  por('conta', 'account_age', objeto(d.account_age).min_duration * 60);
+  por('robos', 'advanced_bot_protection');
+  return modos;
+}
+// (o número de quem fez vem como 0, mas o nome vem certo)
+const daKick = (u) => pessoa(objeto(u).username, objeto(u).slug);
+
 class KickConnector {
   constructor(channel, handlers) {
     this.channel = channel.trim().toLowerCase().replace(/^@/, '');
@@ -241,6 +268,17 @@ class KickConnector {
     this.geracao = 0;               // cada open() é uma geração: a anterior, se ainda rodando, desiste
     this.refreshTimer = null;
     this.avisosRecentes = new Map(); // 🎁 v0.195: resgates e KICKs dos últimos segundos
+    this.modos = null;              // 🔨 v0.197: os modos do chat, como a Kick disse por último
+  }
+
+  verModos(agora) {
+    for (const modo of modosQueMudaram(this.modos, agora)) this.contar('modo', { modo });
+    this.modos = { ...this.modos, ...agora };
+  }
+
+  // 🔨 v0.197: o que a moderação fez sem apagar nada
+  contar(acao, dados) {
+    this.handlers.onModeracao?.({ platform: 'kick', feito: feito(acao, dados) });
   }
 
   async start() {
@@ -250,6 +288,7 @@ class KickConnector {
       this.chatroomId = info.chatroomId;
       this.channelId = info.channelId;
       this.arteAssinante = info.arteAssinante || null;
+      this.verModos(info.modos);
       this.connectRetryMs = 0; // conectou: zera a espera
     } catch (err) {
       if (this.stopped) return;
@@ -539,15 +578,21 @@ class KickConnector {
     if (!this.handlers.onRemove) return null;
     let dados = null;
     try { dados = JSON.parse(packet.data); } catch { return null; }
+    if (!dados || typeof dados !== 'object') return null;
     if (packet.event === 'App\\Events\\MessageDeletedEvent') {
-      const id = dados?.message?.id || dados?.id;
-      if (id) this.handlers.onRemove({ platform: 'kick', ids: [String(id)] });
+      const id = dados.message?.id || dados.id;
+      const regras = (Array.isArray(dados.violatedRules) ? dados.violatedRules : []).filter((r) => typeof r === 'string').join(', ');
+      if (id) this.handlers.onRemove({ platform: 'kick', ids: [String(id)], feito: feito('apagou', { como: dados.aiModerated === true ? 'automatica' : '', motivo: regras }) });
     } else if (packet.event === 'App\\Events\\UserBannedEvent') {
-      const quem = dados?.user?.slug || dados?.user?.username;
-      if (quem) this.handlers.onRemove({ platform: 'kick', autor: String(quem) });
+      const quem = dados.user?.slug || dados.user?.username;
+      const porTempo = dados.permanent === false; // (a duração vem em minutos)
+      if (quem) this.handlers.onRemove({ platform: 'kick', autor: String(quem), feito: feito(porTempo ? 'castigo' : 'baniu', { quem: daKick(dados.banned_by), alvo: daKick(dados.user), segundos: porTempo ? dados.duration * 60 : 0 }) });
     } else if (packet.event === 'App\\Events\\ChatroomClearEvent') {
-      this.handlers.onRemove({ platform: 'kick', tudo: true });
-    }
+      this.handlers.onRemove({ platform: 'kick', tudo: true, feito: feito('limpou') });
+    } else if (aviso === 'UserUnbannedEvent' && dados.user) this.contar('liberou', { quem: daKick(dados.unbanned_by), alvo: daKick(dados.user) });
+    else if (aviso === 'PinnedMessageCreatedEvent') this.contar('fixou', { quem: daKick(dados.pinnedBy), alvo: daKick(objeto(dados.message).sender) });
+    else if (aviso === 'PinnedMessageDeletedEvent') this.contar('soltou');
+    else if (aviso === 'ChatroomUpdatedEvent') this.verModos(modosDoAviso(dados));
     return null;
   }
 
