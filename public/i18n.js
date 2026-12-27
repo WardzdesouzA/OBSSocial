@@ -173,12 +173,15 @@
     }
   });
 
+  let pedidoDaVez = 0;
   function setIdioma(novaEscolha) {
+    const pedido = ++pedidoDaVez;
     const valida = novaEscolha === 'auto' || novaEscolha === 'pt' || DISPONIVEIS.includes(novaEscolha);
     escolha = valida ? novaEscolha : 'auto';
     const efetivo = escolha === 'auto' ? resolveAuto() : escolha;
     // Baixa o dicionário do idioma (só o dele) e aplica quando estiver pronto
     carregarDicionario(efetivo, () => {
+      if (pedido !== pedidoDaVez) return; // a escolha mudou enquanto este dicionário vinha: vale a última
       if (efetivo !== 'pt' && !REG[efetivo]) return; // dicionário não veio: fica como está
       const mudou = efetivo !== atual;
       atual = efetivo;

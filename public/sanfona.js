@@ -23,6 +23,17 @@
     if (item.ao) { try { item.ao(aberto); } catch (e) { console.error('🪗', e); } }
   }
 
+  /* Quem rola para o título ficar no lugar: a página ou, no menu, só ele mesmo. O menu fica
+     preso na tela: rolar a página por causa dele tiraria do lugar o que a pessoa está lendo. */
+  function quemRola(el) {
+    for (let x = el.parentElement; x && x !== document.body; x = x.parentElement) {
+      const c = getComputedStyle(x);
+      if (/auto|scroll/.test(c.overflowY) && x.scrollHeight > x.clientHeight) return x;
+      if (c.position === 'sticky' || c.position === 'fixed') return null;
+    }
+    return raiz;
+  }
+
   /* Segura o título no lugar enquanto o de cima encolhe e, se o que abriu nasceu escondido
      embaixo da tela, traz o começo dele para a vista. */
   function segurando(botao, fazer, mostrar) {
@@ -30,14 +41,17 @@
     const antes = visivel() ? botao.getBoundingClientRect().top : null;
     fazer();
     if (antes === null || !visivel()) return;
+    const quem = quemRola(botao);
+    if (!quem) return;
     const dif = botao.getBoundingClientRect().top - antes;
-    if (Math.abs(dif) > 0.5) raiz.scrollBy(0, dif);
+    if (Math.abs(dif) > 0.5) quem.scrollBy(0, dif);
     if (!mostrar) return;
     const caixa = botao.closest('.aberto, details[open]');
     if (!caixa) return;
     const r = caixa.getBoundingClientRect(), b = botao.getBoundingClientRect();
-    const falta = Math.min(r.bottom, b.top + 260) - raiz.innerHeight + 12;
-    if (falta > 0) raiz.scrollBy(0, Math.min(falta, Math.max(0, b.top - 90)));
+    const borda = quem === raiz ? { top: 90, bottom: raiz.innerHeight } : quem.getBoundingClientRect();
+    const falta = Math.min(r.bottom, b.top + 260) - borda.bottom + 12;
+    if (falta > 0) quem.scrollBy(0, Math.min(falta, Math.max(0, b.top - borda.top)));
   }
 
   function abrir(item, { lembrar = true, segurar = true } = {}) {
@@ -47,6 +61,7 @@
         pintar(item, true);
       };
       if (segurar) segurando(item.botao, fazer, true); else fazer();
+      noLugar.delete(item.familia);
     }
     if (lembrar) gravar(MEMORIA + item.familia, item.id);
   }
@@ -75,22 +90,44 @@
 
   /**
    * Abre o que ficou aberto da última vez. Sem memória, vale o que a versão antiga lembrava
-   * («antigas»: id → chave antiga) e, sem nada, o «primeiro» (ou nenhum).
+   * («antigas»: item → chave antiga) e, sem nada, o «primeiro» (ou nenhum).
    */
-  function lembrar(familia, { primeiro = null, antigas = null } = {}) {
-    const itens = familias.get(familia) || [];
-    const guardado = ler(MEMORIA + familia);
-    let quem = null;
-    if (guardado !== null) quem = itens.find((x) => x.id === guardado) || null;
-    else {
-      if (antigas) quem = itens.find((x) => antigas(x.id) && ler(antigas(x.id)) === '0') || null;
-      if (!quem && primeiro !== null) quem = primeiro === true ? itens[0] : itens.find((x) => x.id === primeiro) || null;
-    }
+  const regras = new Map();  // família → { primeiro, antigas }
+  const noLugar = new Set(); // famílias em que abriu outro porque o da vez não está à vista
+  function lembrado(familia) {
+    const itens = familias.get(familia) || [], { primeiro, antigas } = regras.get(familia) || {};
+    const guardado = ler(MEMORIA + familia), achado = guardado && itens.find((x) => x.id === guardado);
+    if (guardado === '' || achado) return achado || null; // ('' = a pessoa deixou tudo fechado)
+    return (antigas && itens.find((x) => [].concat(antigas(x) || []).some((chave) => ler(chave) === '0'))) || (primeiro && itens[0]) || null;
+  }
+  function lembrar(familia, { primeiro = false, antigas = null } = {}) {
+    regras.set(familia, { primeiro, antigas });
+    const quem = lembrado(familia);
     if (quem) abrir(quem, { lembrar: false, segurar: false });
   }
 
-  /* As caixas <details>: abriu uma, a irmã (mesmo pai) fecha. */
-  function irmas(caixa) { return [...caixa.parentElement.children].filter((x) => x !== caixa && x.tagName === 'DETAILS' && x.open); }
+  /* A pessoa já abriu ou fechou alguma coisa aqui, nesta versão ou na antiga? */
+  const jaEscolheu = (familia) => ler(MEMORIA + familia) !== null || !!lembrado(familia);
+
+  /* O item aberto pode sumir da tela: a função dele foi desligada no Labs, ou o widget escolhido não
+     tem aquela parte. Abre então o primeiro à vista e, quando o lembrado volta, ele de novo. Nada
+     disso é gravado como escolha da pessoa. */
+  const some = (item) => item.caixa.hidden || item.caixa.matches('.cardOculto, .rede-off');
+  function arrumar(familia) {
+    const itens = familias.get(familia) || [], aberto = itens.find((x) => x.aberto);
+    if (!aberto || (!some(aberto) && !noLugar.has(familia))) return;
+    const quer = lembrado(familia), outro = quer && !some(quer) ? quer : some(aberto) ? itens.find((x) => !some(x)) : null;
+    if (!outro) return;
+    abrir(outro, { lembrar: false, segurar: false });
+    if (outro !== quer) noLugar.add(familia);
+  }
+
+  /* As caixas <details>: abriu uma, fecha a outra do mesmo bloco (ou do mesmo cartão), onde quer que ela more nele.
+     A caixa de fora continua aberta quando se abre uma de dentro. */
+  function irmas(caixa) {
+    const dono = caixa.closest('.bloco-corpo, .card') || caixa.parentElement;
+    return [...dono.querySelectorAll('details[open]')].filter((x) => x !== caixa && !x.contains(caixa) && !caixa.contains(x));
+  }
   document.addEventListener('click', (e) => {
     const s = e.target.closest && e.target.closest('summary');
     const caixa = s && s.parentElement;
@@ -115,5 +152,5 @@
     for (const f of fechados) f.abrir(como);
   }
 
-  raiz.OBS_SANFONA = { por, lembrar, mostrar, familia: (nome) => familias.get(nome) || [] };
+  raiz.OBS_SANFONA = { por, lembrar, arrumar, jaEscolheu, mostrar, familia: (nome) => familias.get(nome) || [] };
 })(window);

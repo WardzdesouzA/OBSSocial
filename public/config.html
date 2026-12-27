@@ -218,6 +218,8 @@
   /* Quem chegou pela busca vê onde a opção está */
   .achado { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; animation: achado 1.6s ease-out 1; }
   @keyframes achado { 0% { outline-offset: 14px; outline-color: transparent; } 35% { outline-offset: 4px; outline-color: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) { .achado { animation: none; } }
+  .foco-da-busca:focus:not(.achado) { outline: none; }
   /* o endereço da página (#sec-…) é também o id do primeiro cartão: a folga grande deixa a página no topo,
      com o nome do grupo à vista, em vez de rolar até o cartão */
   .cfg-content > .card[id^="sec-"] { scroll-margin-top: 400px; }
@@ -227,7 +229,8 @@
   .lab-cabeca > .lab-seta { border: 0; background: none; } /* a mesma setinha dos cartões e dos blocos */
   .lab-item.aberto { border-color: var(--accent); }
   .lab-desc { margin: 10px 0 0 !important; font-size: 13px !important; }
-  .alvo-edicao { white-space: nowrap; }
+  .alvo-edicao label { white-space: nowrap; }
+  .alvo-edicao[hidden] { display: none; }
   .card .hint { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.4; }
   .row { display: flex; gap: 8px; margin-bottom: 8px; }
   /* type=password incluso: senha do OBS, senhas da rede e URLs secretas —
@@ -447,15 +450,16 @@
   .buscando .nav-grupo { display: none; }
   #cfgBuscaLista { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
   #cfgBuscaLista[hidden] { display: none; }
-  .achado-item { display: block; width: 100%; text-align: left; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+  .achado-item { display: block; width: 100%; text-align: left; white-space: normal; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
   .achado-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
   .achado-item:hover, .achado-item.vez { background: var(--panel2); border-color: var(--accent); }
   .achado-nada { padding: 8px 10px; font-size: 12px; color: var(--muted); }
-  .nav-titulo { width: 100%; display: flex; align-items: center; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
+  .nav-titulo { position: relative; width: 100%; display: flex; align-items: center; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
   .cfg-nav .nav-titulo .nav-texto { margin-left: 7px; }
   .nav-titulo::after { margin-left: auto; color: var(--muted); }
   .nav-titulo:hover { background: var(--panel2); }
-  .nav-grupo.atual > .nav-titulo { color: var(--accent); }
+  /* o grupo da página aberta: uma barrinha na cor do tema (a letra nessa cor ficava apagada em alguns temas) */
+  .nav-grupo.atual > .nav-titulo::before { content: ''; position: absolute; left: 1px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--accent); }
   .nav-itens { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 8px 16px; padding-left: 8px; border-left: 2px solid var(--border); }
   .nav-grupo.recolhido > .nav-itens { display: none; }
   .cfg-nav a {
@@ -775,7 +779,7 @@
     .cfg-content :is(.row, .hist-btns, .field) > button { min-width: 0; }
     .cfg-content .row > :is(select, input) { min-width: 0; }
     .cfg-content .row > .icon-btn:not([style*="width:auto"]):not([style*="width: auto"]) { flex: none; }
-    .cfg-content .btn-link, .cfg-content :is(.camada, .subcamada) .camada-nome { white-space: normal; }
+    .cfg-content :is(.btn-link, .ped-linha > button), .cfg-content :is(.camada, .subcamada) .camada-nome { white-space: normal; }
     .cfg-content .icon-btn[style*="width:auto"], .cfg-content .icon-btn[style*="width: auto"] { white-space: normal; height: auto; min-height: 34px; }
     #pecaTexto label, .fmt-bloco .fmt-linha label, #layoutSizeWrap, .bloco-corpo label[style*="display:flex"] { flex-wrap: wrap; max-width: 100%; }
   }
@@ -996,11 +1000,14 @@
 
   /* Menu lateral só com os ícones */
   #navColapso { width: 100%; height: 24px; font-size: 12px; padding: 0; flex: none; }
+  #navLupa { display: none; }
   .cfg-nav .nav-texto { margin-left: 2px; }
   @media (min-width: 761px) {
     .cfg-nav--icones { width: 52px; }
     .cfg-nav--icones a { width: 42px; text-align: center; padding: 9px 0; box-sizing: border-box; }
     .cfg-nav--icones a .nav-texto, .cfg-nav--icones .nav-titulo, .cfg-nav--icones .cfg-busca { display: none; }
+    .cfg-nav--icones #navColapso { width: 42px; }
+    .cfg-nav--icones #navLupa { display: inline-flex; width: 42px; height: 34px; flex: none; font-size: 14px; }
     .cfg-nav--icones .nav-grupo > .nav-itens { display: flex; margin: 0; padding: 0; border: 0; }
     .cfg-nav--icones .nav-grupo + .nav-grupo { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 6px; }
   }
@@ -1242,7 +1249,7 @@
   <nav class="cfg-nav" aria-label="Páginas das configurações">
     <button type="button" id="menuCelular" aria-expanded="false" aria-controls="menuPaginas"><span id="menuAtual"></span><span class="seta" aria-hidden="true"></span></button>
     <div id="menuPaginas">
-      <div class="cfg-busca" role="search"><input type="search" id="cfgBusca" placeholder="🔎 Achar uma configuração" autocomplete="off" spellcheck="false" aria-controls="cfgBuscaLista"><div id="cfgBuscaLista" role="listbox" hidden></div></div>
+      <div class="cfg-busca" role="search"><input type="search" id="cfgBusca" placeholder="🔎 Achar uma configuração" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cfgBuscaLista"><div id="cfgBuscaLista" role="listbox" hidden></div></div>
       <section class="nav-grupo" data-grupo="comecar" data-dica="Ligue as suas redes e leve as telas para o OBS.">
         <button type="button" class="nav-titulo">🚀 Começar</button>
         <div class="nav-itens">
@@ -1253,7 +1260,7 @@
       <section class="nav-grupo" data-grupo="live" data-dica="O que o público vê na transmissão.">
         <button type="button" class="nav-titulo">📺 Na live</button>
         <div class="nav-itens">
-          <a href="#sec-destaque">🎨 Comentário em destaque</a>
+          <a href="#sec-destaque">🌟 Comentário em destaque</a>
           <a href="#sec-chat">💬 Chat ao vivo</a>
           <a href="#sec-personalizar">🧩 Widgets</a>
           <a href="#sec-widgets">🖱️ Organizar a tela</a>
@@ -1630,7 +1637,7 @@
       </div>
     </div>
     <div class="card" id="sec-destaque" data-pagina="destaque">
-      <h3>🎨 Comentário em destaque <span class="hist-btns" data-section="featured"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
+      <h3>🌟 Comentário em destaque <span class="hist-btns" data-section="featured"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
       <div class="hint aviso-festa" data-festa-em="destaque" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
       <div id="alvoDestaque" class="alvo-edicao">
         <label title="Qual visual do destaque esta aba ajusta: o visual ao vivo (sem molde) ou um molde salvo. É o mesmo seletor 🎭 Editando do 🖱️ Organizar a tela.">🎭 Editando:
@@ -2529,7 +2536,7 @@
       </label>
       <button id="cheioBtn" class="icon-btn" style="width:auto;padding:0 10px;font-size:13px" title="O editor toma a janela inteira do navegador (Esc sai). Dica: abra esta página numa aba própria e o editor vira uma tela só dele.">⛶ Tela cheia</button>
       <label title="Mostra o overlay DE VERDADE dentro do editor — o que você vê aqui é o que o OBS captura"><input type="checkbox" id="previaChk" checked> 📺 Prévia real</label>
-      <label title="Desmonta o overlay INTEIRO em peças arrastáveis — o destaque (avatar, nome, texto...) e todos os widgets (hora, números, título...). Os interruptores individuais ficam em 🎨 Comentário em destaque e em 🧩 Widgets."><input type="checkbox" id="pecasChk"> 🧩 Overlay em peças</label>
+      <label title="Desmonta o overlay INTEIRO em peças arrastáveis — o destaque (avatar, nome, texto...) e todos os widgets (hora, números, título...). Os interruptores individuais ficam em 🌟 Comentário em destaque e em 🧩 Widgets."><input type="checkbox" id="pecasChk"> 🧩 Overlay em peças</label>
       <label title="Some com todo o resto do mapa e deixa só o overlay que você está editando (com as peças dele). É só aqui no editor: a live continua mostrando tudo."><input type="checkbox" id="soEditadoChk"> 🎯 Só o que estou editando</label>
       <select id="exemploAlvo" title="Qual overlay o 🧪 põe na tela para você ajustar" style="font-size:12px;max-width:190px">
         <option value="foco">🎯 O que estou editando</option>
@@ -2676,12 +2683,17 @@
     <div class="card" id="sec-midias" data-pagina="midias">
       <h3>🖼️ Suas mídias</h3>
       <div id="artesWrap">
-          <div class="hint">Envie qualquer imagem ou vídeo e escolha <b>onde cada mídia entra na tela</b> — um seletor para cada overlay/widget. Para moldura de tela inteira, crie em 1920×1080 com fundo transparente (PNG ou WebM). O fundo do comentário em destaque se escolhe em 🖱️ Organizar a tela, na linha <b>🖼️ Arte do overlay</b> — e com um molde em edição, a arte escolhida grava DENTRO do perfil. Para um perfil novo é mais rápido pelo botão <b>🖼️ Arte deste perfil</b> na barra do 🎭: ele envia a arte já vinculada ao nome que você escreveu.</div>
+          <div class="hint">Envie qualquer imagem ou vídeo e escolha <b>onde cada mídia entra na tela</b> — um seletor para cada overlay/widget. Para moldura de tela inteira, crie em 1920×1080 com fundo transparente (PNG ou WebM). Com um molde aberto em 🖱️ Organizar a tela, a arte escolhida grava DENTRO do perfil. Para um perfil novo é mais rápido pelo botão <b>🖼️ Arte deste perfil</b> na barra do 🎭: ele envia a arte já vinculada ao nome que você escreveu.</div>
           <div class="row">
             <input type="file" id="mediaFile" accept="image/*,video/*,audio/*,.png,.jpg,.jpeg,.jpe,.jfif,.gif,.webp,.avif,.bmp,.apng,.svg,.tif,.tiff,.heic,.heif,.jxl,.mp4,.webm,.ogv,.mov,.m4v,.avi,.mkv,.mpeg,.mpg,.vob,.wmv,.asf,.flv,.f4v,.3gp,.3g2,.ts,.mts,.m2ts,.mp3,.wav,.ogg,.oga,.weba,.m4a,.aac,.flac,.opus,.aif,.aiff,.wma,.amr,.mka" style="padding:6px">
           </div>
           <div id="uploadStatus" class="hint" style="display:none"></div>
+          <div class="alvo-edicao" id="midiasMolde" hidden>
+            <span class="alvo-aviso"><span>✏️ Com um molde aberto, o fundo do destaque, a moldura e a opacidade daqui gravam nele, e não no visual ao vivo:</span> <b id="midiasMoldeNome" data-no-i18n></b></span>
+            <button type="button" class="icon-btn" id="midiasMoldeSair" style="width:auto;padding:0 10px;font-size:12px">↩️ Voltar ao visual ao vivo</button>
+          </div>
           <div class="settings-grid">
+            <div><label>💬 Fundo do comentário em destaque</label><select class="media-dest" data-dest="card"><option value="">Nenhuma</option></select></div>
             <div><label>🖼️ Moldura de tela inteira</label><select class="media-dest" data-dest="fullscreen"><option value="">Nenhuma</option></select></div>
             <div><label>📱 QR Code</label><select class="media-dest" data-dest="qr"><option value="">Nenhuma</option></select></div>
             <div><label>🎁 Sorteio</label><select class="media-dest" data-dest="raffle"><option value="">Nenhuma</option></select></div>
@@ -3304,6 +3316,7 @@
           <button type="button" id="pe-reunir" class="btn-link">📣 Chamar uma reunião agora</button>
           <button type="button" id="pe-fabrica" class="btn-link" title="Volta tudo deste bloco e o Guarda ao que veio de fábrica">↺ Como veio de fábrica</button>
         </div>
+        <div class="hint" id="pe-disse" style="margin:6px 0 0" role="status"></div>
       </div>
         </div>
       </section>
@@ -3360,6 +3373,7 @@
             <button type="button" id="pl-chamar" class="btn-link">▶ Chamar um personagem na live</button>
             <button type="button" id="pl-pedir" class="btn-link">▶ Fazer um pedido agora</button>
           </div>
+          <div class="hint" id="pl-disse" style="margin:6px 0 0" role="status"></div>
           <div class="hint" style="margin:6px 0 0">Para deixar uma fonte do OBS sem eles, ponha <code data-no-i18n>?personagens=nao</code> no fim do endereço do overlay.</div>
         </div>
       </div>
@@ -4334,7 +4348,7 @@
           <details class="faq-item"><summary>Como controlo o OBS pelo painel?</summary><div class="faq-resposta">Ligue 🧪 Labs → 🎬 OBS Studio pelo painel (experimental). Para linkar: no OBS (28+), abra Ferramentas → Configurações do Servidor WebSocket, marque Ativar servidor WebSocket, clique em Mostrar senha das conexões e copie a porta (4455) e a senha para a página 🎬 OBS Studio Remoto (que aparece no menu com o seletor ligado) — o passo a passo numerado está lá. Se o OBS estiver em OUTRO computador da rede, ponha o IP dele no campo Endereço (e libere a porta 4455 no firewall daquela máquina). A ferramenta 🎬 do painel comanda tudo: transmitir, gravar (com pausa e marcador de capítulo), câmera virtual, replay buffer, cenas, modo estúdio, transições, mostrar/esconder fontes, mixer de áudio, controle de mídia, filtros, coleções, perfis e print da tela — e cada bloco tem um liga/desliga nessa página, para a ferramenta ficar do tamanho que você usa. Tudo dentro do seu computador, sem internet.</div></details>
           <details class="faq-item"><summary>Dá para transformar as coisas do OBS em botões?</summary><div class="faq-resposta">Dá — é a tecla <b>🎬 Ação do OBS</b> na 🎵 Mesa de trilhas. Crie uma tecla, escolha o tipo 🎬 e depois a ação (trocar de cena, gravar, mudo do microfone, mostrar uma fonte, ligar um filtro, tocar uma mídia...). As listas de cenas, fontes e filtros vêm do OBS conectado; o ▶ Testar agora dispara na hora para você conferir. A tecla <b>acende sozinha</b> quando o que ela controla está ligado (gravando, no ar, fonte visível). Essas teclas também entram dentro de um 🎛️ Botão de multi ação: a fila mistura som e comando — trocar de cena, esperar 2s e tocar a vinheta, por exemplo.</div></details>
           <details class="faq-item"><summary>Como controlo o vMix pelo painel?</summary><div class="faq-resposta">Ligue 🧪 Labs → 🎛️ vMix pelo painel (experimental). O vMix já traz a API TCP ligada de fábrica, na porta 8099 e sem senha — não precisa instalar nada. Na página 🎛️ vMix Remoto, deixe 127.0.0.1 se o vMix roda na mesma máquina, ou ponha o IP do computador do vMix (e libere a porta 8099 no firewall dele) e aperte 💾. A ferramenta 🎛️ do painel comanda: transmitir, gravar, saída externa, MultiCorder, tela cheia, entradas (preview e ao vivo, com o tally), os 4 botões de transição, corte, fade, fade to black, overlays 1 a 4, mixer de áudio (master e por entrada), controle de mídia, textos dos títulos, e no bloco avançado replay, presets, scripts, tecla de atalho e qualquer função do vMix pelo nome. Cada bloco tem um liga/desliga na página 🎛️ vMix Remoto. O snapshot 📸 é salvo pelo próprio vMix, na pasta dele.</div></details>
-          <details class="faq-item"><summary>Dá para transformar as coisas do vMix em botões?</summary><div class="faq-resposta">Dá — é a tecla <b>🎛️ Ação do vMix</b> na 🎵 Mesa de trilhas, igualzinha à do OBS: crie uma tecla, escolha o tipo 🎛️ e depois a ação (mandar uma entrada ao vivo ou ao preview, transição, gravar, mudo de uma entrada, overlay, texto de um título, função livre...). As entradas vêm do vMix conectado; o ▶ Testar agora dispara na hora. A tecla <b>acende sozinha</b> quando o que ela controla está ligado (gravando, no ar, no preview, overlay no ar, entrada muda). Essas teclas entram na fila de um 🎛️ Botão de multi ação como as outras, e o criador do card 🎵 do Labs monta várias de uma vez.</div></details>
+          <details class="faq-item"><summary>Dá para transformar as coisas do vMix em botões?</summary><div class="faq-resposta">Dá — é a tecla <b>🎛️ Ação do vMix</b> na 🎵 Mesa de trilhas, igualzinha à do OBS: crie uma tecla, escolha o tipo 🎛️ e depois a ação (mandar uma entrada ao vivo ou ao preview, transição, gravar, mudo de uma entrada, overlay, texto de um título, função livre...). As entradas vêm do vMix conectado; o ▶ Testar agora dispara na hora. A tecla <b>acende sozinha</b> quando o que ela controla está ligado (gravando, no ar, no preview, overlay no ar, entrada muda). Essas teclas entram na fila de um 🎛️ Botão de multi ação como as outras, e o criador da página 🎵 Mesa de Trilhas monta várias de uma vez.</div></details>
           <details class="faq-item"><summary>Dá para usar o Stream Deck (ou outro aparelho de botões) com o OBS Social?</summary><div class="faq-resposta">Dá — é o 🕹️ Controle externo, em 🧪 Labs (experimental). Cada ação do OBS Social ganha um endereço (URL) com um token; o aparelho abre o endereço e a ação acontece. Funciona com qualquer coisa que saiba abrir um endereço: Stream Deck (com um plugin de requisição HTTP da loja da Elgato, ou a ação «Site»), Bitfocus Companion (conexão Generic: HTTP), Touch Portal, Loupedeck, Razer Stream Controller, Macro Deck, Streamer.bot, o app Atalhos do iPhone, HTTP Shortcuts no Android, Node-RED... A página 🕹️ Controle Externo lista todos os endereços prontos para copiar, com um ▶ para testar cada um antes de gravar no aparelho.</div></details>
           <details class="faq-item"><summary>O que o controle externo consegue fazer?</summary><div class="faq-resposta">Tudo o que o painel faz pela rede com senha: limpar a tela, destacar o último comentário (de qualquer rede ou de uma só) ou um salvo, tirar o destaque, soltar a fila, player da mídia, 🎞️ mídia direta (URL, mostrar, tocar, pausar, volume, tela cheia e o crédito de fonte), sortear/esconder/zerar o sorteio, likômetro, audiência, winstreak (+1, −1, zerar, mostrar), QR code, escrever e mostrar avisos (cada um pelo id), relógio, cronômetro e timer (iniciar, pausar, zerar, duração, mostrar), 🌤️ clima (mostrar, esconder, próxima cidade, atualizar e o cartão completo), os alertas da LivePix (represar, pular, repetir), ligar/desligar/reiniciar cada conexão, disparar qualquer tecla da Mesa de trilhas (pelo id ou pelo nome), qualquer ação do OBS Studio e do vMix (as mesmas das teclas), comentário de teste e 🧹 apagar os de teste, área de transferência — e, para quem programa, a operação livre («op») manda qualquer operação do painel. Fora só o que é do computador local: senha, atualizações, reiniciar, apagar dados, backups e credenciais. ⚠️ Por isso o token não é um «atalho»: quem o tem controla o painel inteiro pela rede, exatamente como quem sabe a senha — guarde-o como guarda a senha e gere outro (🔄) se ele vazar.</div></details>
           <details class="faq-item"><summary>O que é a 🎵 Mesa de trilhas?</summary><div class="faq-resposta">Uma mesa de som experimental (🧪 Labs): cada trilha vira um botão no painel. Uma toca por vez, apertar outra troca com fade, BGM pode repetir (🔁) e o ⏹ para tudo. O som pode sair na live (pelo overlay no OBS), só no painel, ou nos dois. No celular ou tablet ela abre em tela cheia pelo endereço /deck — a 📱 Mini Mesa, com QR em ⚙️ → 🎵 Mesa de Trilhas — sincronizada com o painel. As teclas 🎬 Ação do OBS e 🎛️ Ação do vMix entram na mesma Mesa, e dá até para importar os botões de som do seu Stream Deck, com um backup de perfis. Som, imagem e vídeo entram pela própria tecla: no editor dela, ⬆️ Enviar arquivo sobe o arquivo e a tecla vira tecla de som, de imagem ou de vídeo conforme o que você mandou; 🗑️ Excluir arquivo apaga o arquivo do disco. Na Mini Mesa, as laterais da tela podem mostrar os 🎚️ medidores de áudio do OBS (⚙️ dela), e a tecla 📡 Transmitir aceita uma ⏳ proteção ao encerrar: uma contagem antes de encerrar a live, que um novo toque cancela.</div></details>
@@ -4463,7 +4477,7 @@
         <div class="bloco-titulo"><button type="button" class="bloco-botao">🧩 Componentes</button> <span id="compNovas" class="hint" style="display:none;margin:0"></span></div>
         <div class="bloco-corpo">
           <div>
-        <div class="hint" style="margin-bottom:6px">Tudo o que o programa usa para funcionar, com a versão e a arquitetura em uso e de onde veio cada um. O que vem no ZIP (ws, qrcode-generator, lottie-web) atualiza junto com o OBS Social; os opcionais (yt-dlp, whisper.cpp, ffmpeg, biblioteca do WhatsApp) são baixados quando você liga a função e, quando há versão nova, ganham o botão ⬇️ Atualizar aqui; o Node.js você atualiza pelo site oficial. A verificação acontece ao abrir o programa e 1x por dia, junto com a do OBS Social (o mesmo seletor acima), e o painel avisa quando há versão nova que importa.</div>
+        <div class="hint" style="margin-bottom:6px">Tudo o que o programa usa para funcionar, com a versão e a arquitetura em uso e de onde veio cada um. O que vem no ZIP (ws, qrcode-generator, lottie-web) atualiza junto com o OBS Social; os opcionais (yt-dlp, whisper.cpp, ffmpeg, biblioteca do WhatsApp) são baixados quando você liga a função e, quando há versão nova, ganham o botão ⬇️ Atualizar aqui; o Node.js você atualiza pelo site oficial. A verificação acontece ao abrir o programa e 1x por dia, junto com a do OBS Social (o mesmo seletor do bloco 🔄 Atualização), e o painel avisa quando há versão nova que importa.</div>
         <div class="row">
           <button id="compVerificarBtn" class="icon-btn" style="width:auto;padding:0 14px">🔄 Verificar atualizações dos componentes</button>
           <span id="compStatus" class="hint" style="margin:0 0 0 10px"></span>
@@ -4629,8 +4643,8 @@ const hub = connectHub((event) => {
         if (auto && auto.closest('label')) auto.closest('label').style.display = 'none';
         document.getElementById('updStatus').textContent = 'ℹ️ Esta página veio pela rede. Verificar e instalar a atualização só funciona no computador onde o OBS Social roda: abra as configurações nele pelo endereço http://localhost:3000 que a janela preta mostra.';
         // 🧩 v0.185: o inventário de componentes também é só do computador local (LOCAL_ONLY_OPS)
-        const compBloco = document.getElementById('compVerificarBtn');
-        if (compBloco && compBloco.closest('.field')) compBloco.closest('.field').style.display = 'none';
+        document.getElementById('componentes').hidden = true;
+        OBS_SANFONA.arrumar('bloco:sec-sobre');
         // 🍪 v0.187: a fonte dos cookies do extrator (o perfil do navegador DESTA máquina)
         // também é só do computador local — o servidor ignora o pedido vindo da rede (v0.166)
         const ydNav = document.getElementById('ydNavSel');
@@ -4885,7 +4899,7 @@ const hub = connectHub((event) => {
     case 'obs':
       cfgObs = event.obs || null;
       guardaVigia.obs(cfgObs); // 👮 v0.193
-      if (document.getElementById('pe-grade').offsetParent) fillPersonagens(); // (a lista de microfones)
+      if (document.getElementById('cardPersonagens').offsetParent) fillPersonagens(); // (a lista de microfones)
       fillObsLab();
       // 🎬 O editor da tecla pode estar aberto: as listas de cenas, fontes e
       // filtros e o ▶ Testar agora acompanham a conexão na hora
@@ -7437,8 +7451,8 @@ function rotuloDaBarra(el) {
       : k === 'brincar' ? (!v ? '0% (nunca)' : fim ? '100% (o tempo todo)' : v + '% do tempo')
         : !v ? '0 min (sem parar)' : v + ' min';
 }
-function recadoPersonagens(texto) {
-  const e = document.getElementById('pe-recado');
+function recadoPersonagens(texto, onde = 'pe-recado') { // (no bloco do botão que a pessoa apertou)
+  const e = document.getElementById(onde);
   e.textContent = texto;
   e.dataset.disse = '1';
 }
@@ -7506,16 +7520,16 @@ async function encherElenco() {
     aoChamar: (id) => {
       if (live) { chamarNaLive({ id }); return; }
       if (p.ligado() && p.chamar(id)) recadoPersonagens('Já vem!');
-      else recadoPersonagens(p.ligado() && document.getElementById('pe-porque').hidden ? 'Este é do outro elenco: só vem quando o tema dele estiver no ar.' : 'Eles não estão em cena agora. Veja o aviso no alto deste cartão.');
+      else recadoPersonagens(p.ligado() && document.getElementById('pe-porque').hidden ? 'Este é do outro elenco: só vem quando o tema dele estiver no ar.' : 'Eles não estão em cena agora: veja o aviso no bloco 🖥️.');
     },
   });
 }
-function chamarNaLive(o) {
+function chamarNaLive(o, onde) {
   const l = personagensLive(), vazio = !document.getElementById('pl-porque').hidden;
-  if (!l.ligado) { recadoPersonagens('Ligue primeiro os personagens na live, aqui em cima.'); return; }
-  if (vazio) { recadoPersonagens('Ninguém pode aparecer na live agora: veja o aviso no bloco 📺.'); return; }
+  if (!l.ligado) { recadoPersonagens('Ligue primeiro os personagens na live, no bloco 📺.', onde); return; }
+  if (vazio) { recadoPersonagens('Ninguém pode aparecer na live agora: veja o aviso no bloco 📺.', onde); return; }
   hub.send({ type: 'personagemTeste', ...o });
-  recadoPersonagens('Pedido enviado para a tela da live.');
+  recadoPersonagens('Pedido enviado para a tela da live.', onde);
 }
 {
   const cartao = document.getElementById('cardPersonagens');
@@ -7544,11 +7558,11 @@ function chamarNaLive(o) {
   });
   document.getElementById('pe-reunir').addEventListener('click', () => {
     const p = window.OBS_PERSONAGENS;
-    recadoPersonagens(p && p.ligado() && p.reunir() ? 'Reunião convocada!' : 'Não deu para reunir agora: eles precisam estar em cena nesta página, com 3 ou mais no máximo.');
+    recadoPersonagens(p && p.ligado() && p.reunir() ? 'Reunião convocada!' : 'Não deu para reunir agora: eles precisam estar em cena nesta página, com 3 ou mais no máximo.', 'pe-disse');
   });
   document.getElementById('pe-fabrica').addEventListener('click', () => { const { fora } = personagensLer(); mudarPersonagens({ ...PERSONAGENS_PADRAO, fora }); });
-  document.getElementById('pl-chamar').addEventListener('click', () => chamarNaLive({ id: '' }));
-  document.getElementById('pl-pedir').addEventListener('click', () => chamarNaLive({ pede: true }));
+  document.getElementById('pl-chamar').addEventListener('click', () => chamarNaLive({ id: '' }, 'pl-disse'));
+  document.getElementById('pl-pedir').addEventListener('click', () => chamarNaLive({ pede: true }, 'pl-disse'));
   for (const id of ['pe-tema', 'pe-onde']) document.getElementById(id).addEventListener('input', () => encherElenco());
   const marcarTodos = (sim) => {
     const p = window.OBS_PERSONAGENS; if (!p) return;
@@ -9649,7 +9663,7 @@ function pedRenderJogos() {
     linha.appendChild(info);
     const acoes = document.createElement('span');
     acoes.className = 'ped-jogo-acoes';
-    if (c.id !== pedSel.jogo) acoes.appendChild(pedBotao('📚 Abrir o catálogo', () => pedAbrirJogo(c.id, true), 'Mostrar este jogo no 📚 Catálogo, logo abaixo'));
+    acoes.appendChild(pedBotao('📚 Abrir o catálogo', () => { if (c.id !== pedSel.jogo) pedAbrirJogo(c.id, true); irAoCartao('pedCatalogoCard'); }, 'Mostrar este jogo no 📚 Catálogo, logo abaixo'));
     if (c.id !== emUso) acoes.appendChild(pedBotao('✔ Usar nos pedidos', () => pedUsarJogo(c.id), 'Os pedidos passam a ser deste jogo'));
     if (local) {
       acoes.appendChild(pedBotao('✏️ Renomear', () => pedRenomearJogo(c)));
@@ -10604,13 +10618,14 @@ function pedRecusadoPelaRede() {
   pedPintarDbd();
   pedRenderFerramentas();
 }
-// Ao abrir a página: lista e tabela atualizadas; sem jogo nenhum, o 🎮 Jogo abre
+// Ao abrir a página: lista e tabela atualizadas. Na primeira visita, sem jogo nenhum, o 🎮 Jogo já vem
+// aberto; depois disso, a página volta como a pessoa a deixou
 function pedAoAbrirPagina() {
   pedRenderEstado();
   pedRenderJogos();
   pedPedirRecompensas();
   if (pedSel.jogo) pedCatLer();
-  if (!pedCatalogos.length) { const card = document.getElementById('pedJogoCard'); if (card && typeof card.abrirCard === 'function') card.abrirCard(); }
+  if (!pedCatalogos.length && !OBS_SANFONA.jaEscolheu('pagina:pedidos')) document.getElementById('pedJogoCard').abrirCard();
 }
 
 // ---------- 🎬 v0.84: criador de teclas do OBS na Mesa ----------
@@ -11944,7 +11959,7 @@ function montarEditorTecla(card, slot, idSel) {
   const telaDica = document.createElement('span');
   telaDica.className = 'hint';
   telaDica.style.cssText = 'margin:0;flex:1 0 100%';
-  telaDica.textContent = 'O clique na tecla mostra a mídia no painel E no overlay (no overlay só a imagem/vídeo aparecem); clicar de novo tira. Na janela, o overlay contorna a mídia com a sombra dos overlays (a mesma do 🔍 mostrar avatar — ajuste em 🎨 Comentário em destaque). O vídeo sai sozinho quando termina. Envie o arquivo pelo ⬆️ Enviar arquivo aqui ao lado — a biblioteca da Mesa é separada da dos overlays.';
+  telaDica.textContent = 'O clique na tecla mostra a mídia no painel E no overlay (no overlay só a imagem/vídeo aparecem); clicar de novo tira. Na janela, o overlay contorna a mídia com a sombra dos overlays (a mesma do 🔍 mostrar avatar — ajuste em 🌟 Comentário em destaque). O vídeo sai sozinho quando termina. Envie o arquivo pelo ⬆️ Enviar arquivo aqui ao lado — a biblioteca da Mesa é separada da dos overlays.';
   telaLinha.appendChild(telaDica);
   // 🎬 v0.53: a tecla que comanda o OBS. A ação vem do catálogo compartilhado
   // (render.js) e os alvos são as listas que o próprio OBS mandou — cena,
@@ -12981,6 +12996,16 @@ function rotuloDoAviso(a, i) {
   return label && label !== 'Aviso' && label !== `Aviso ${i + 1}` ? ': ' + label : '';
 }
 
+// O que só alguns widgets têm no 🧩 Personalizar: a parte → de quais widgets ela é
+// (o formulário mostra por aqui, e a busca do menu acha por aqui mesmo com outro widget escolhido)
+const SO_DO_WIDGET = {
+  'w-qr-wrap': ['qr'], 'w-layout-wrap': ['raffle'], 'w-viewersColor-wrap': ['likemeter'], 'w-likesColor-wrap': ['likemeter'],
+  'w-mode-wrap': ['audience'], 'w-showIcon-wrap': ['audience'], 'w-numbersSide-wrap': ['audience'],
+  // o relógio e a viagem também usam a fonte, o tamanho da letra e o negrito do aviso; o resto da formatação é só do aviso
+  'w-avisoFmt-wrap': ['aviso', 'relogio', 'viagem'], 'w-relogioFmt-wrap': ['relogio'], 'w-viagemFmt-wrap': ['viagem'],
+  'w-painelBtn-wrap': ['qr', 'likemeter', 'audience', 'winstreak', 'aviso'],
+  'w-pecas-wrap': ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima', 'viagem'],
+};
 function fillWidgetForm() {
   if (!settings || !settings.widgets) return;
   fillingWidget = true;
@@ -13001,29 +13026,20 @@ function fillWidgetForm() {
     el.value = PERCENT_IDS.has('w-' + key) ? Math.round((Number(conf[key]) || 0) * 100) : conf[key];
   }
   const kindForWraps = selectedWidget().kind;
-  document.getElementById('w-layout-wrap').style.display = kindForWraps === 'raffle' ? '' : 'none';
-  document.getElementById('w-viewersColor-wrap').style.display = kindForWraps === 'likemeter' ? '' : 'none';
-  document.getElementById('w-likesColor-wrap').style.display = kindForWraps === 'likemeter' ? '' : 'none';
-  document.getElementById('w-mode-wrap').style.display = kindForWraps === 'audience' ? '' : 'none';
-  document.getElementById('w-numbersSide-wrap').style.display = kindForWraps === 'audience' ? '' : 'none';
-  document.getElementById('w-showIcon-wrap').style.display = kindForWraps === 'audience' ? '' : 'none';
+  for (const [id, quais] of Object.entries(SO_DO_WIDGET)) document.getElementById(id).style.display = quais.includes(kindForWraps) ? '' : 'none';
   { // 👁️ v0.188: o botão desta ferramenta na barra do painel (o Sorteio tem o seu no cartão 🎁; relógio e clima nos deles)
     const MAPA_BOTAO = { qr: 'qr', likemeter: 'likemeter', audience: 'aud', winstreak: 'ws', aviso: 'aviso' };
     const chave = MAPA_BOTAO[kindForWraps] || '';
-    const wrap = document.getElementById('w-painelBtn-wrap');
     const chk = document.getElementById('w-painelBtn');
-    if (wrap) wrap.style.display = chave ? '' : 'none';
     if (chk) { chk.dataset.painelMostrar = chave; chk.checked = !chave || !(((settings || {}).panel || {}).ocultos || {})[chave]; }
   }
-  document.getElementById('w-pecas-wrap').style.display = ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima', 'viagem'].includes(kindForWraps) ? '' : 'none';
-  document.getElementById('w-qr-wrap').style.display = kindForWraps === 'qr' ? '' : 'none'; // 📱 v0.139
-  document.getElementById('w-avisoFmt-wrap').style.display = kindForWraps === 'aviso' ? '' : 'none';
-  document.getElementById('w-relogioFmt-wrap').style.display = kindForWraps === 'relogio' ? '' : 'none';
-  document.getElementById('w-viagemFmt-wrap').style.display = kindForWraps === 'viagem' ? '' : 'none'; // 🎅 v0.193.2
+  { // o 🌤️ Clima não tem nada só dele aqui (as cidades e as fontes têm os seus cartões): o bloco some, e o próximo abre
+    const so = document.getElementById('bl-widget-so');
+    so.hidden = [...so.querySelector('.settings-grid').children].every((x) => x.style.display === 'none');
+    OBS_SANFONA.arrumar('bloco:cardWidgets');
+  }
   if (kindForWraps === 'viagem') preencherPaises();
-  // o relógio e a viagem também usam a fonte, o tamanho da letra e o negrito do aviso; o resto da formatação é só do aviso
   const soFonte = kindForWraps === 'relogio' || kindForWraps === 'viagem';
-  if (soFonte) document.getElementById('w-avisoFmt-wrap').style.display = '';
   for (const id of ['w-maxWidth', 'w-lineHeight', 'w-align', 'w-italic', 'w-underline', 'w-uppercase', 'w-textShadow']) {
     const el = document.getElementById(id), campo = el.closest('.range-wrap') || el; // (a barra mora com a caixinha do valor exato)
     for (const x of [el, campo, el.closest('label') || campo.previousElementSibling]) x.style.display = soFonte ? 'none' : '';
@@ -13541,13 +13557,15 @@ function entrarModoPerfil(nome) {
   if (sel && sel.value !== (nome || '')) sel.value = nome || '';
   // 📌 v0.102: o aviso tem a linha dele sempre reservada (não empurra o mapa)
   document.getElementById('perfilEditAviso').style.visibility = perfilEmEdicao ? 'visible' : 'hidden';
-  document.getElementById('perfilEditNome').textContent = perfilEmEdicao || '';
+  document.getElementById('perfilEditNome').textContent = document.getElementById('midiasMoldeNome').textContent = perfilEmEdicao || '';
+  document.getElementById('midiasMolde').hidden = !perfilEmEdicao;
   settings = comPerfilEdicao(settingsBase);
   fillSettingsForm();
   if (typeof renderPerfisArte === 'function') renderPerfisArte(); // marca o cartão aberto
   renderLayout(); // remonta o mapa e a prévia (a URL dela ganha ?perfil=...)
   if (typeof pintarAlvoDestaque === 'function') pintarAlvoDestaque(); // 🎭 v0.112: a aba 🎨 acompanha
 }
+document.getElementById('midiasMoldeSair').addEventListener('click', () => entrarModoPerfil(''));
 document.getElementById('perfilEdit').addEventListener('change', (e) => {
   // v0.58: a barra de presets tem UM seletor visível; o escondido (perfilSel)
   // é quem os botões 💾/✨/🗑️ leem — os dois andam juntos
@@ -13555,7 +13573,7 @@ document.getElementById('perfilEdit').addEventListener('change', (e) => {
   entrarModoPerfil(e.target.value);
 });
 
-// 🎭 v0.112 — a aba 🎨 Comentário em destaque diz O QUE está ajustando.
+// 🎭 v0.112 — a aba 🌟 Comentário em destaque diz O QUE está ajustando.
 // Caso real: o streamer formatou o valor no 🎨 sem molde aberto; a live
 // vestia o molde com arte pelo 🎭 automático e "não foi aplicado" — o ajuste
 // foi para o visual ao vivo, que a tela não estava mostrando. Aqui o seletor
@@ -16008,7 +16026,7 @@ function montarBlocoFormatacao(container, opcoes) {
 function pintarBlocosFormatacao() {
   for (const b of blocosFormatacao) { try { b.pintar(); } catch (e) { /* sem settings ainda */ } }
 }
-// 🎨 Comentário em destaque: nome, texto e valor — em qualquer modo
+// 🌟 Comentário em destaque: nome, texto e valor — em qualquer modo
 montarBlocoFormatacao(document.getElementById('fmt-destaque'), {
   dica: 'Vale em qualquer modo (cartão padrão, molde com arte ou overlay em peças) — é a mesma formatação da linha ✍️ do 🖱️ Organizar a tela.',
   pecas: () => ['nome', 'texto', 'valor'].map((c) => ({ alvo: 'featured', chave: c, nome: PECAS_NOMES[c] })),
@@ -16273,7 +16291,7 @@ for (const campo of ['estilo', 'fonte', 'negrito', 'italico', 'sublinhado', 'mai
 document.getElementById('peca-contornoCor').addEventListener('input', (e) => {
   if (pecaSelecionada) salvarPeca(pecaAlvo, pecaSelecionada, { contornoCor: e.target.value });
 });
-// 💰 O mesmo seletor na aba 🎨 Comentário em destaque
+// 💰 O mesmo seletor na aba 🌟 Comentário em destaque
 document.getElementById('s-valorEstilo').addEventListener('change', (e) => {
   salvarPeca('featured', 'valor', { estilo: e.target.value });
   const sel = document.getElementById('peca-estilo');
@@ -17701,7 +17719,8 @@ function atualizarPaginasLabs() {
   // (🙋 com «#sec-pedidos/cartão», o cartão vai junto)
   const hash = location.hash.replace('#sec-', '');
   const paginaHash = hash.split('/')[0];
-  if ((hash === 'obsremoto' && obsOn) || (hash === 'vmixremoto' && vmixOn) || (hash === 'trilhas' && trOn) || (hash === 'controle' && ctOn)) showCfgPage(hash);
+  // (só se ainda não está nela: abrir de novo levaria a página para o alto a cada ajuste)
+  if (hash !== cfgPaginaAtual && ((hash === 'obsremoto' && obsOn) || (hash === 'vmixremoto' && vmixOn) || (hash === 'trilhas' && trOn) || (hash === 'controle' && ctOn))) showCfgPage(hash);
   if (paginaHash === 'pedidos' && peOn && !document.querySelector('.cfg-nav a[href="#sec-pedidos"].active')) irPeloHash();
   // e quem estava NA página quando o seletor desligou volta para o Labs
   if ((!obsOn && document.querySelector('.cfg-nav a[href="#sec-obsremoto"].active'))
@@ -17724,20 +17743,33 @@ const paginaDe = (el) => { const c = el && el.closest('.cfg-content > [data-pagi
 let cfgPaginaAtual = '';
 const naLingua = (x) => (typeof OBS_I18N !== 'undefined' && OBS_I18N ? OBS_I18N.t(x) : x);
 
+// Como a v0.195 lembrava o cartão aberto quando ele não tinha id: pelo título
+const NA_V195 = {
+  youtube: 'sec-conexoes', twitch: 'Twitch', kick: 'Kick', livepix: 'LivePix', pixgg: 'PixGG',
+  telegram: 'Telegram experimental', whatsapp: 'WhatsApp experimental', bilibili: 'Bilibili experimental',
+  cardReiniciar: '🔄 Reiniciar conexões', cardDados: '🗄️ Seus dados — 💾 backup, ↩️ restauraç',
+  cardWidgets: '🧩 Personalizar widgets da tela', cardRelogio: '🕐 Relógio, cronômetro e timer',
+};
+const setasComNome = new Map(); // seta → de onde vem o nome dela
+function darNomeAsSetas() { for (const [seta, titulo] of setasComNome) seta.setAttribute('aria-label', nomeNaTela(titulo)); }
+function criarSeta(classe, titulo) {
+  const seta = document.createElement('button');
+  seta.type = 'button';
+  seta.className = classe;
+  seta.dataset.noI18n = ''; // (o nome já vem do título, no idioma da tela)
+  setasComNome.set(seta, titulo);
+  return seta;
+}
 // O título de um cartão abre e fecha com um clique em qualquer parte dele (menos nos botões que moram
 // ali: ◀ ▶ ↺). Para o teclado e o leitor de tela, quem abre é a seta, um botão com o nome do cartão.
 function tornarCardRecolhivel(card, familia) {
   const h3 = card.querySelector(':scope > h3');
   if (!h3 || card.classList.contains('card--recolhivel')) return;
   card.classList.add('card--recolhivel');
-  if (!h3.id) h3.id = 'titulo-' + (card.id || familia + '-' + card.dataset.platform);
-  const seta = document.createElement('button');
-  seta.type = 'button';
-  seta.className = 'card-seta';
-  seta.setAttribute('aria-labelledby', h3.id);
+  const seta = criarSeta('card-seta', h3);
   h3.prepend(seta);
   const item = OBS_SANFONA.por({ familia, id: card.id && !card.dataset.platform ? card.id : card.dataset.platform || card.id, caixa: card, botao: seta });
-  h3.addEventListener('click', (e) => { if (!e.target.closest('button, input, select, a, label')) item.alternar(); });
+  h3.addEventListener('click', (e) => { if (!e.target.closest('.hist-btns, button, input, select, a, label')) item.alternar(); });
   card.abrirCard = () => item.abrir({ lembrar: false });
   card.recolherCard = () => item.fechar({ lembrar: false });
 }
@@ -17754,14 +17786,14 @@ for (const [pagina, pecas] of Object.entries(cfgPages)) {
     }
     // no FAQ a página abre só com os assuntos; nas outras, o primeiro bloco já vem aberto
     // (quem tinha deixado os 🧩 Componentes abertos na versão antiga continua com eles abertos)
-    if (blocos.length) OBS_SANFONA.lembrar('bloco:' + (card.id || pagina), { primeiro: pagina === 'faq' ? null : true, antigas: (id) => (id === 'componentes' ? 'obsComponentesRecolhido' : '') });
+    if (blocos.length) OBS_SANFONA.lembrar('bloco:' + (card.id || pagina), { primeiro: pagina !== 'faq', antigas: (x) => (x.id === 'componentes' ? 'obsComponentesRecolhido' : '') });
   }
   // os cartões da página, quando há mais de um (🙋 os ⚠️ Avisos dos Pedidos ficam sempre à vista)
   if (cards.length < 2) continue;
   for (const card of cards) if (card.id !== 'sec-pedidos') tornarCardRecolhivel(card, 'pagina:' + pagina);
   OBS_SANFONA.lembrar('pagina:' + pagina, {
-    primeiro: pagina === 'pedidos' ? null : true,
-    antigas: (id) => 'obsCardRecolhido:' + (id === 'youtube' ? 'sec-conexoes' : id),
+    primeiro: pagina !== 'pedidos',
+    antigas: (x) => 'obsCardRecolhido:' + (NA_V195[x.id] || x.id),
   });
 }
 
@@ -17772,17 +17804,14 @@ for (const item of document.querySelectorAll('#sec-labs .lab-item')) {
   item.classList.add('lab-item--recolhivel');
   const cabeca = document.createElement('div');
   cabeca.className = 'lab-cabeca';
-  const seta = document.createElement('button');
-  seta.type = 'button';
-  seta.className = 'lab-seta';
-  seta.title = 'Expandir ou recolher este item';
+  const seta = criarSeta('lab-seta', rotulo.querySelector('b') || rotulo);
   item.insertBefore(cabeca, rotulo);
   cabeca.append(rotulo, seta);
   const dono = OBS_SANFONA.por({ familia: 'labs', id: item.id, caixa: item, botao: seta });
   item.abrirLab = () => dono.abrir({ lembrar: false });
   item.recolherLab = () => dono.fechar({ lembrar: false });
 }
-OBS_SANFONA.lembrar('labs', { antigas: (id) => 'obsLabRecolhido:' + id });
+OBS_SANFONA.lembrar('labs', { antigas: (x) => 'obsLabRecolhido:' + x.id });
 
 // ---------- o menu ----------
 const cfgNav = document.querySelector('.cfg-nav');
@@ -17808,10 +17837,11 @@ function pintarMenu() {
   dica.textContent = grupo.dataset.dica;
   paginaDica.replaceChildren(b, dica);
   nomeDoMenu(daVez, document.getElementById('menuAtual'));
-  if (cfgNav.classList.contains('cfg-nav--icones')) for (const a of cfgNav.querySelectorAll('a')) a.title = a.textContent.trim();
+  if (soIcones()) for (const a of cfgNav.querySelectorAll('a')) a.title = a.textContent.trim();
 }
 pintarMenu();
-if (typeof OBS_I18N !== 'undefined' && OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(pintarMenu);
+darNomeAsSetas();
+if (typeof OBS_I18N !== 'undefined' && OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(() => { pintarMenu(); darNomeAsSetas(); });
 for (const g of cfgNav.querySelectorAll('.nav-grupo')) {
   const itens = g.querySelector('.nav-itens');
   itens.id = 'nav-' + g.dataset.grupo;
@@ -17823,22 +17853,50 @@ const navColapso = document.createElement('button');
 navColapso.id = 'navColapso';
 navColapso.className = 'icon-btn';
 cfgNav.prepend(navColapso);
+function soIcones() { return cfgNav.classList.contains('cfg-nav--icones'); }
+function mostrarSoIcones(sim) {
+  cfgNav.classList.toggle('cfg-nav--icones', sim);
+  navColapso.textContent = sim ? '⏵' : '⏴';
+  navColapso.title = sim ? 'Mostrar os nomes do menu' : 'Encolher o menu (só os ícones)';
+  for (const a of cfgNav.querySelectorAll('a')) a.title = sim ? a.textContent.trim() : '';
+}
+let menuEncolhido = false; // o que a pessoa escolheu (a 🔎 alarga o menu sem mudar a escolha)
 function setNavIcones(ligado) {
-  cfgNav.classList.toggle('cfg-nav--icones', ligado);
-  navColapso.textContent = ligado ? '⏵' : '⏴';
-  navColapso.title = ligado ? 'Mostrar os nomes do menu' : 'Encolher o menu (só os ícones)';
-  for (const a of cfgNav.querySelectorAll('a')) a.title = ligado ? a.textContent.trim() : '';
+  menuEncolhido = ligado;
+  mostrarSoIcones(ligado);
   try { localStorage.setItem('navIcones', ligado ? 'on' : 'off'); } catch {}
 }
-navColapso.onclick = () => setNavIcones(!cfgNav.classList.contains('cfg-nav--icones'));
+navColapso.onclick = () => { limparBusca(); setNavIcones(!soIcones()); };
 try { setNavIcones(localStorage.getItem('navIcones') === 'on'); } catch { setNavIcones(false); }
+// 🔎 Com o menu encolhido, a lupa o alarga só enquanto a pessoa procura: ele volta a encolher quando ela
+// escolhe uma opção, sai do menu ou aperta Esc
+const navLupa = document.createElement('button');
+navLupa.type = 'button';
+navLupa.id = 'navLupa';
+navLupa.className = 'icon-btn';
+navLupa.textContent = '🔎';
+navLupa.title = '🔎 Achar uma configuração';
+navColapso.after(navLupa);
+navLupa.onclick = () => { mostrarSoIcones(false); cfgBusca.focus(); };
+function encolherDeNovo() {
+  if (!menuEncolhido || soIcones()) return;
+  limparBusca();
+  mostrarSoIcones(true);
+}
+cfgNav.addEventListener('focusout', (e) => { if (e.relatedTarget && !cfgNav.contains(e.relatedTarget)) encolherDeNovo(); });
 // 📱 No celular o menu fica guardado atrás de um botão com o nome da página aberta
 function menuDoCelular(aberto) {
   cfgNav.classList.toggle('menu-aberto', aberto);
   menuCelular.setAttribute('aria-expanded', aberto ? 'true' : 'false');
 }
 menuCelular.onclick = () => menuDoCelular(!cfgNav.classList.contains('menu-aberto'));
-cfgNav.addEventListener('click', (e) => { if (e.target.closest('a')) menuDoCelular(false); });
+cfgNav.addEventListener('click', (e) => { if (e.target.closest('a')) { menuDoCelular(false); encolherDeNovo(); } });
+document.addEventListener('pointerdown', (e) => { if (!cfgNav.contains(e.target)) { if (cfgNav.classList.contains('menu-aberto')) menuDoCelular(false); encolherDeNovo(); } });
+cfgNav.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  if (cfgNav.classList.contains('menu-aberto')) { menuDoCelular(false); menuCelular.focus(); }
+  else if (menuEncolhido && !soIcones()) { encolherDeNovo(); navLupa.focus(); }
+});
 // O grupo das 🧰 Ferramentas só existe quando alguma está ligada no Labs
 function arrumarMenu() {
   for (const g of cfgNav.querySelectorAll('.nav-grupo')) {
@@ -17857,6 +17915,7 @@ function arrumarTitulos() {
     }
     fecha();
   }
+  for (const pagina of Object.keys(cfgPages)) OBS_SANFONA.arrumar('pagina:' + pagina); // o cartão aberto sumiu junto com a função dele?
 }
 arrumarTitulos();
 
@@ -17904,10 +17963,10 @@ function cfgRolarAte(id) {
   const el = id && /^[A-Za-z0-9_-]{1,60}$/.test(id) ? document.getElementById(id) : null;
   const pagina = paginaDe(el);
   if (!pagina) { cfgCartaoPendente = null; return; }
+  if (pagina !== cfgPaginaAtual) showCfgPage(pagina);
   const card = el.closest('.card');
   if (card && (card.classList.contains('cardOculto') || card.classList.contains('rede-off'))) { cfgCartaoPendente = id; return; }
   cfgCartaoPendente = null;
-  if (pagina !== cfgPaginaAtual) showCfgPage(pagina);
   if (pagina !== cfgPaginaAtual) return; // a página é de uma função desligada no Labs
   OBS_SANFONA.mostrar(el); // chegar por um atalho não é uma escolha: o que a pessoa deixou aberto continua guardado
   // rolagem direta (não suave) e repetida uma vez: os cartões acima ainda crescem
@@ -17916,12 +17975,21 @@ function cfgRolarAte(id) {
   rolar();
   setTimeout(rolar, 500);
 }
-function cfgRolarPendente() { if (cfgCartaoPendente) cfgRolarAte(cfgCartaoPendente); }
+// a pessoa pediu para ver este cartão: abre (o de antes fecha), e a tela e o teclado vão até ele
+function irAoCartao(id) {
+  const card = document.getElementById(id);
+  card.sanfona.abrir({ segurar: false });
+  cfgRolarAte(id);
+  card.querySelector('.card-seta').focus({ preventScroll: true });
+}
+// (as settings chegaram e o cartão continua escondido? A função dele está desligada: não há o que esperar)
+function cfgRolarPendente() { if (cfgCartaoPendente) cfgRolarAte(cfgCartaoPendente); cfgCartaoPendente = null; }
 // 🎅 v0.193.2: «#sec-personalizar/cardWidgets/viagem» abre o cartão dos widgets já com aquele escolhido
 function irPeloHash() {
   const [pagina, lugar, widget] = location.hash.replace('#sec-', '').split('/');
   const comWidget = WIDGET_BASE_OPTIONS.some(([v]) => v === widget);
   if (comWidget) { rebuildWidgetSelect(); wSelect.value = widget; fillWidgetForm(); }
+  cfgCartaoPendente = null; // foi para outro lugar: o atalho de antes não vale mais
   showCfgPage(pagina);
   if (lugar) {
     cfgRolarAte(lugar);
@@ -17935,7 +18003,10 @@ window.addEventListener('hashchange', irPeloHash);
 // Procura pelo nome da opção, no idioma da tela, e leva até ela: abre a página, o cartão e o bloco.
 const cfgBusca = document.getElementById('cfgBusca');
 const cfgBuscaLista = document.getElementById('cfgBuscaLista');
-const semAcento = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const LETRAS_IGUAIS = { ı: 'i', ß: 'ss', ø: 'o', æ: 'ae', œ: 'oe', đ: 'd', ł: 'l' };
+const semAcento = (x) => x.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[ıßøæœđł]/g, (c) => LETRAS_IGUAIS[c]);
+// (em alemão também se escreve «groesse» no lugar de «größe»: o nome entra na lista dos dois jeitos)
+const paraProcurar = (x) => semAcento(x) + (/[äöü]/i.test(x) ? ' ' + semAcento(x.replace(/[äöü]/gi, (c) => c + 'e')) : '');
 function nomeNaTela(el) { // o texto do rótulo, sem o que é campo ou botão dentro dele
   let x = '';
   const anda = (n) => {
@@ -17945,6 +18016,12 @@ function nomeNaTela(el) { // o texto do rótulo, sem o que é campo ou botão de
   for (const f of el.childNodes) anda(f);
   return x.replace(/\s+/g, ' ').trim();
 }
+// O campo que está escondido só porque é de outro widget: o widget que o mostra
+function widgetDoCampo(el) {
+  for (let x = el; x && x.id !== 'cardWidgets'; x = x.parentElement) if (SO_DO_WIDGET[x.id]) return SO_DO_WIDGET[x.id][0];
+  return null;
+}
+const nomeDoWidget = (kind) => nomeNaTela([...wSelect.options].find((o) => o.value === kind) || document.createElement('i'));
 function indiceDaBusca() {
   const lista = [], vistos = new Set();
   for (const link of cfgNav.querySelectorAll('.nav-itens a')) {
@@ -17956,34 +18033,39 @@ function indiceDaBusca() {
       const h3 = card.querySelector(':scope > h3'), titulo = h3 ? nomeNaTela(h3) : '';
       for (const el of card.querySelectorAll('h3, .bloco-botao, label, .rotulo, summary, .limpeza-txt > b, button.btn-link')) {
         const nome = nomeNaTela(el);
-        if (nome.replace(/[^\p{L}\p{N}]/gu, '').length < 2) continue;
+        if (nome.replace(/[^\p{L}\p{N}]/gu, '').length < 2 || el.closest('.controle-params')) continue; // (no 🕹️ são nomes técnicos: «fonte», «mostrar»)
         let some = false;
         for (let x = el; x && x !== card; x = x.parentElement) if (x.style.display === 'none' || x.hidden) { some = true; break; }
-        if (some) continue;
+        const widget = some ? widgetDoCampo(el) : null;
+        if (some && !widget) continue;
         const bloco = el.closest('.bloco'), botao = bloco && bloco.querySelector('.bloco-botao');
-        const caminho = [naTela, cards.length > 1 && el !== h3 ? titulo : '', botao && botao !== el ? nomeNaTela(botao) : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' › ');
+        const caminho = [naTela, cards.length > 1 && el !== h3 ? titulo : '', widget ? nomeDoWidget(widget) : botao && botao !== el ? nomeNaTela(botao) : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' › ');
         const chave = caminho + '|' + nome;
         if (vistos.has(chave) || (el === h3 && semAcento(nome) === semAcento(naTela))) continue;
         vistos.add(chave);
-        lista.push({ el, nome, onde: caminho, peso: el === h3 || el === botao ? 0.2 : pagina === 'faq' ? 0.6 : 0.4 });
+        lista.push({ el, nome, onde: caminho, widget, peso: el === h3 || el === botao ? 0.2 : pagina === 'faq' ? 0.6 : 0.4 });
       }
+      // cada widget da lista «Qual widget personalizar» também se acha pelo nome
+      if (card.id === 'cardWidgets') for (const o of wSelect.options) lista.push({ el: wSelect, nome: nomeNaTela(o), onde: naTela + ' › ' + titulo, widget: o.value, peso: 0.2 });
     }
   }
   return lista;
 }
 let cfgIndice = null;
+function limparBusca() { cfgBusca.value = ''; procurarConfiguracao(); }
 function procurarConfiguracao() {
   const palavras = semAcento(cfgBusca.value).split(/\s+/).filter(Boolean);
   document.getElementById('menuPaginas').classList.toggle('buscando', palavras.length > 0);
   cfgBuscaLista.hidden = !palavras.length;
+  cfgBusca.setAttribute('aria-expanded', palavras.length > 0);
   cfgBuscaLista.replaceChildren();
-  if (!palavras.length) return;
-  if (!cfgIndice) cfgIndice = indiceDaBusca().map((x) => ({ ...x, a: semAcento(x.nome), b: semAcento(x.onde) }));
+  if (!palavras.length) { marcarVez(-1); return; }
+  if (!cfgIndice) cfgIndice = indiceDaBusca().map((x) => ({ ...x, a: paraProcurar(x.nome), b: paraProcurar(x.onde) }));
   const achados = [];
   for (const x of cfgIndice) {
     if (!palavras.every((p) => x.a.includes(p) || x.b.includes(p))) continue;
     const noNome = palavras.filter((p) => x.a.includes(p)).length;
-    const comeco = palavras.some((p) => new RegExp('(^|[^\\p{L}\\p{N}])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').test(x.a));
+    const comeco = palavras.some((p) => new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').test(x.a));
     achados.push({ x, nota: (palavras.length - noNome) * 2 + (comeco ? 0 : 0.5) + x.peso + Math.min(x.nome.length, 200) / 1000 });
   }
   achados.sort((p, q) => p.nota - q.nota);
@@ -17991,27 +18073,39 @@ function procurarConfiguracao() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'achado-item';
+    b.id = 'achado-' + cfgBuscaLista.children.length;
+    b.setAttribute('role', 'option');
     const nome = document.createElement('span'), onde = document.createElement('small');
     nome.textContent = x.nome.length > 90 ? x.nome.slice(0, 88).trimEnd() + '…' : x.nome;
     onde.textContent = x.onde;
     b.append(nome, onde);
-    b.onclick = () => irParaOpcao(x.el);
+    b.onclick = () => irParaOpcao(x.el, x.widget);
     cfgBuscaLista.append(b);
   }
   if (achados.length > 20 || !achados.length) {
     const d = document.createElement('div');
     d.className = 'achado-nada';
+    d.setAttribute('role', 'option');
+    d.setAttribute('aria-disabled', 'true');
     d.textContent = achados.length ? '+ ' + (achados.length - 20) : naLingua('Nada com esse nome. Tente outra palavra.');
     cfgBuscaLista.append(d);
   }
-  cfgBuscaLista.firstElementChild.classList.add('vez');
+  marcarVez(0);
 }
-function irParaOpcao(el) {
+// o resultado da vez (as setas ↑ ↓ andam por eles; quem usa leitor de tela ouve o nome)
+function marcarVez(i) {
+  [...cfgBuscaLista.querySelectorAll('.achado-item')].forEach((x, n) => { x.classList.toggle('vez', n === i); x.setAttribute('aria-selected', n === i); });
+  const vez = cfgBuscaLista.querySelector('.vez');
+  if (vez) cfgBusca.setAttribute('aria-activedescendant', vez.id); else cfgBusca.removeAttribute('aria-activedescendant');
+}
+function irParaOpcao(el, widget) {
   const pagina = paginaDe(el);
   if (!pagina) return;
-  cfgBusca.value = '';
-  procurarConfiguracao();
+  cfgCartaoPendente = null; // (um atalho de antes não puxa a tela de volta)
+  if (widget && wSelect.value !== widget) { wSelect.value = widget; fillWidgetForm(); updateHistoryButtons(); }
+  limparBusca();
   menuDoCelular(false);
+  encolherDeNovo();
   if (pagina !== cfgPaginaAtual) { try { history.pushState(null, '', '#sec-' + pagina); } catch {} showCfgPage(pagina); }
   OBS_SANFONA.mostrar(el);
   const alvo = el.closest('h3, .bloco-titulo, summary, label, .rotulo') || el;
@@ -18022,17 +18116,26 @@ function irParaOpcao(el) {
   void alvo.offsetWidth; // a marca recomeça quando a mesma opção é procurada de novo
   alvo.classList.add('achado');
   setTimeout(() => alvo.classList.remove('achado'), 3000);
+  // o teclado vai junto: o próximo Tab continua dali (no celular, sem abrir o teclado da tela)
+  const foco = alvo.matches('button, select, summary') ? alvo : alvo.querySelector(':scope > .card-seta, :scope > .bloco-botao') || alvo;
+  if (foco === alvo && !alvo.matches('button, select, summary')) {
+    alvo.tabIndex = -1;
+    alvo.classList.add('foco-da-busca');
+    alvo.addEventListener('blur', () => { alvo.removeAttribute('tabindex'); alvo.classList.remove('foco-da-busca'); }, { once: true });
+  }
+  foco.focus({ preventScroll: true });
 }
 cfgBusca.addEventListener('focus', () => { cfgIndice = null; }); // o que está ligado e o idioma mudam com a página aberta
 cfgBusca.addEventListener('input', procurarConfiguracao);
 cfgBusca.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return; // (em japonês, chinês e coreano, este Enter só confirma a palavra)
   const itens = [...cfgBuscaLista.querySelectorAll('.achado-item')], vez = itens.findIndex((x) => x.classList.contains('vez'));
-  if (e.key === 'Escape') { cfgBusca.value = ''; procurarConfiguracao(); }
+  if (e.key === 'Escape') { if (cfgBusca.value) e.preventDefault(); limparBusca(); } // (vazio, o Esc fecha o menu do celular e encolhe o que a lupa alargou)
   else if (e.key === 'Enter') { if (itens[vez]) { e.preventDefault(); itens[vez].click(); } }
   else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && itens.length) {
     e.preventDefault();
     const nova = (vez + (e.key === 'ArrowDown' ? 1 : -1) + itens.length) % itens.length;
-    itens.forEach((x, i) => x.classList.toggle('vez', i === nova));
+    marcarVez(nova);
     itens[nova].scrollIntoView({ block: 'nearest' });
   }
 });
