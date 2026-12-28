@@ -23,6 +23,7 @@ const https = require('https');
 const http = require('http');
 const { novaEspera } = require('./retomada');
 const { medirRelogio, horaDaRede } = require('./caminhos');
+const { feito, pessoa } = require('./moderacao');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
@@ -85,7 +86,7 @@ class WhatsAppConnector {
     const intervaloTeste = Number(process.env.OBS_TESTE_INTERVALO_MS) || 0;
     this.intervaloMs = intervaloTeste > 0 ? intervaloTeste : Math.max(1000, Number(options.intervaloMs) || 6000);
     this.parado = false;
-    this.vistos = new Set();
+    this.vistos = new Map(); // o id da mensagem → { quem escreveu, o nome }
     // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição) ou,
     // se o programa caiu no meio da live, do último comentário que entrou (v0.195)
     this.desde = null; // decidido no start(), quando o gateway já disse que horas são
@@ -282,14 +283,35 @@ class WhatsAppConnector {
     return '';
   }
 
+  // 🔨 v0.197: apagar, fixar e soltar chegam como uma mensagem do tipo «action». ☎️ Do
+  // WhatsApp sai só o nome: sem ele, a tela diz «um administrador», e nunca o número
+  verAcao(m) {
+    const a = m.action || {};
+    const id = String(a.target || '');
+    const dela = this.vistos.get(id);
+    const em = (Number(m.timestamp) || 0) * 1000;
+    const quem = pessoa(m.from_name), alvo = pessoa(dela?.nome);
+    if (a.type === 'pin' || a.type === 'unpin') {
+      this.handlers.onModeracao?.({ platform: 'whatsapp', feito: feito(a.type === 'pin' ? 'fixou' : 'soltou', { quem, como: 'admin', alvo, em }) });
+    } else if (a.type === 'delete' && id && (dela || !m.from_me)) {
+      const propria = !!dela && !m.from_me && dela.autor === String(m.from || m.phone || '').trim();
+      this.handlers.onRemove?.({
+        platform: 'whatsapp', ids: ['wa-' + id.replace(/[^A-Za-z0-9._-]/g, '')],
+        feito: feito('apagou', { quem: propria ? null : quem, como: propria ? 'propria' : dela ? 'admin' : 'duvida', alvo, em }),
+      });
+    }
+  }
+
   async processar(m) {
-    if (!m || !m.id || m.from_me) return;
+    const acao = m?.type === 'action';
+    if (!m || !m.id || (m.from_me && !acao)) return;
     if (this.vistos.has(m.id)) return;
-    this.vistos.add(m.id);
+    this.vistos.set(m.id, { autor: String(m.from || m.phone || '').trim(), nome: String(m.from_name || '').trim() });
     if (this.vistos.size > 2000) {
-      for (const v of this.vistos) { this.vistos.delete(v); if (this.vistos.size <= 1500) break; }
+      for (const v of this.vistos.keys()) { this.vistos.delete(v); if (this.vistos.size <= 1500) break; }
     }
     if (!this.aceitaChat(m)) return;
+    if (acao) { this.verAcao(m); return; }
     // 🔒 v0.179: o texto recebido tem o mesmo teto do texto enviado
     let texto = String(
       m.text?.body

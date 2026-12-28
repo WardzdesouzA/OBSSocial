@@ -1,4 +1,18 @@
 {
+  "0.197.0": {
+    "titulo": "🔨 Moderation im Dashboard: was gemacht wurde und von wem",
+    "itens": [
+      "🔨 Moderation im Dashboard (experimentell, ab Werk aus): Schalte sie in 🧪 Labs ein, und das Dashboard bekommt den Tab 🔨 Moderation mit den gelöschten Kommentaren, den Timeouts, den Banns, den angepinnten Kommentaren und den Änderungen an den Chat-Regeln. Der Name der Person erscheint, wenn die Plattform ihn verrät, und das ℹ️ im Tab erklärt, was jede verrät. Kein Login nötig.",
+      "🗑️ Ist sie an, bleibt der gelöschte Kommentar an seinem Platz in der Liste im Dashboard, mit dem Grund. Unter „Gelöschte“ wählst du, wie er erscheint: nur der Grund, mit der Schaltfläche „Anzeigen“; der durchgestrichene Text; oder gar nicht. Im Stream verschwindet er weiterhin.",
+      "🔒 Wer über das Netzwerk nur zuschaut, sieht weder die Moderation noch die gelöschten Kommentare, außer du erlaubst es unter 🔗 URLs für OBS. Gelöschte Kommentare erscheinen dort auch nicht mehr in der Suche und nicht mehr im Rückblick auf einen Tag.",
+      "💬 Bei WhatsApp verschwindet eine für alle gelöschte Nachricht jetzt auch aus dem Dashboard und aus dem Stream.",
+      "📺 Ein bereits gelöschter Kommentar kommt nicht mehr auf den Bildschirm und nicht mehr in die Warteschlange, auch wenn sein Menü schon offen war. Das Dashboard sagt dir, warum.",
+      "📱 Auf dem Handy lässt sich der obere Teil des Dashboards jetzt scrollen, und die Kommentarliste bekommt fast den ganzen Bildschirm. Vorher war nur Platz für einen oder zwei. Und die kleinen Fenster der Werkzeuge öffnen sich vollständig auf dem Bildschirm.",
+      "⬇️ Stehen die neuesten Kommentare unten, folgt die Liste im Dashboard den letzten, bis du nach oben scrollst. Vorher konnte sie zurückbleiben.",
+      "🟣 Twitch: Bestimmte Wörter in einem Kommentar konnten dazu führen, dass OBS Social Kommentare ausblendete, die niemand gelöscht hatte. Behoben.",
+      "🎁 Wer nur Kommentare geschrieben hat, die die Moderation gelöscht hat, bevor sie im Programm ankamen, nimmt nicht mehr an der Verlosung teil."
+    ]
+  },
   "0.196.0": {
     "titulo": "🗂️ Einstellungen aufgeräumt: alles an seinem Platz",
     "itens": [

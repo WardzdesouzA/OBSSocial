@@ -1616,6 +1616,8 @@
             <label class="check lab-toggle"><input type="checkbox" class="sw net-perm" data-perm="obs"> <span>🎬 Comandar o OBS e o vMix (cenas/entradas, live/gravação, mixer, fontes, filtros, mídias — e as teclas 🎬🎛️ da Mesa)</span></label>
             <!-- 🙋 v0.192: mexer na fila dos Pedidos (sem ele, quem assiste vê a fila em leitura) -->
             <label class="check lab-toggle"><input type="checkbox" class="sw net-perm" data-perm="pedidos"> <span>🙋 Pedidos (abrir e fechar, chamar o próximo, partidas, pular e recusar — o catálogo é só deste computador)</span></label>
+            <!-- 🔨 v0.197: sem ele, quem só assiste não recebe nem o que a moderação fez nem os comentários apagados -->
+            <label class="check lab-toggle"><input type="checkbox" class="sw net-perm" data-perm="moderacao"> <span>🔨 Moderação (ver o que a moderação fez e os comentários apagados)</span></label>
           </div>
           <div class="hint">Assistir ao painel é sempre permitido; o resto só funciona com o seletor ligado. Quem entrar com a senha abaixo ignora os seletores e controla tudo.</div>
           <!-- 🔒 v0.179: os coringas ficam fora do seletor 🎬 da rede -->
@@ -2766,7 +2768,8 @@
 
       <div class="field" style="margin-top:14px;margin-bottom:0">
         <label class="check lab-toggle"><input type="checkbox" id="sel-apagarRemovidas" class="sw"> <span>🗑️ <b>Sumir com os comentários apagados pela moderação</b></span></label>
-        <div class="hint" style="margin-bottom:0">Quando um moderador apaga um comentário, bane ou silencia alguém, ou limpa o chat, o comentário some na hora do <b>painel, do chat fixo e do destaque na live</b> — do mesmo jeito que some no site da plataforma. Funciona no YouTube, na Twitch e na Kick.</div>
+        <div class="hint">Quando um moderador apaga um comentário, bane ou silencia alguém, ou limpa o chat, o comentário some na hora do <b>painel, do chat fixo e do destaque na live</b> — do mesmo jeito que some no site da plataforma. Funciona no YouTube, na Twitch, na Kick e no WhatsApp.</div>
+        <div class="hint" style="margin-bottom:0">🔨 Quer ver no painel o que foi apagado, e quem foi? Ligue «Moderação no painel» no 🧪 Labs. Na live, o apagado continua sumindo.</div>
       </div>
     </div>
     <div class="card" id="sec-painel" data-pagina="painel">
@@ -3823,6 +3826,20 @@
           <div class="hint" style="margin-bottom:0">Os resgates de pontos do canal (Twitch e Kick) aparecem mesmo com isto desligado. A quantidade só aparece quando a plataforma informa: o YouTube, por exemplo, não diz quantas joias o presente custou. Nada disso entra na aba 💰 nem no arrecadado.</div>
         </div>
       </div>
+      <!-- 🔨 v0.197: o que a moderação faz nos chats, e os comentários apagados -->
+      <div class="lab-item" id="lab-moderacao">
+        <label class="check lab-toggle">
+          <input type="checkbox" id="l-moderacao" class="sw">
+          <span><b>🔨 Moderação no painel (experimental)</b></span>
+        </label>
+        <div class="hint lab-desc">O que a moderação fizer nos chats aparece no painel, com o nome de quem fez quando a rede conta. Os comentários apagados ficam marcados, e você escolhe se quer vê-los. Não precisa de login.</div>
+        <div class="lab-body">
+          <label class="check lab-toggle" style="margin-bottom:8px"><input type="checkbox" class="sw" data-painel-mostrar="aba-moderacao"> <span>👁️ Mostrar a aba 🔨 Moderação no painel</span></label>
+          <div class="hint">Na aba 🔨 Moderação ficam os comentários apagados, os timeouts, os banimentos, os comentários fixados e as mudanças nas regras do chat. O ℹ️ da aba diz o que cada rede conta.</div>
+          <div class="hint">🗑️ Em «Apagados», no alto da lista do painel, você escolhe como eles aparecem: só o motivo, com o botão «Ver»; o texto riscado; ou nada.</div>
+          <div class="hint" style="margin-bottom:0">Só o painel mostra os apagados: eles não voltam para a live. Quem entra pela rede só para assistir também não os vê, a não ser que você ligue o seletor 🔨 em 🔗 URLs para o OBS.</div>
+        </div>
+      </div>
       <div class="lab-item" id="lab-telegram">
         <label class="check lab-toggle">
           <input type="checkbox" id="l-telegram" class="sw">
@@ -4334,6 +4351,7 @@
           <details class="faq-item"><summary>Dá para ver o chat de cada rede separado, em vez de tudo misturado?</summary><div class="faq-resposta">Dá: na aba 🔴 Ao vivo, ligue o 🧱 Colunas e cada rede ganha a sua coluna, lado a lado, com o total real da live e a própria paginação (📄, de 5 a 100 por página). A coluna nasce no primeiro comentário daquela rede — para ver também as redes conectadas que ainda não falaram, ligue o 🔇 + Caladas; o 💬 + Unificado põe o chat misturado ao lado das outras. Arraste qualquer coluna pelo cabeçalho (⠿) para a ordem que quiser: fica salva. Cada coluna tem o próprio 🔄 para reiniciar aquela rede e buscar de volta o que ela guarda.</div></details>
           <details class="faq-item"><summary>Numa live cheia os comentários chegam em rajada (ou demoram a aparecer). Dá para ajustar?</summary><div class="faq-resposta">Dá — é o fluxo suave, nos dois seletores da barra do painel. O ⏱️ escolhe o ritmo geral: tempo real, de 2 a 60 segundos, ou 🖐️ manual (o botão 🔃 solta de uma vez o que estiver esperando, com contador). O 🌊 escolhe o espaço entre uma mensagem e outra ao aparecer (efeito automático, ou de 0,5 s a 5 s) e, no modo 🧱 Por coluna, cada rede goteja no próprio compasso, com o ⏳ mostrando quantas aguardam e o ⏭️ que solta a fila para pular direto para as mensagens atuais. O chat fixo no OBS segue o mesmo ritmo; a 🔎 busca e os logs recebem tudo na hora, independente do ritmo. Se os comentários «demoram», olhe primeiro esses dois seletores.</div></details>
           <details class="faq-item"><summary>Por que alguns comentários ficam apagados, com «✓ lido»?</summary><div class="faq-resposta">Porque já foram para a tela. Todo comentário que passou pelo destaque ganha a marca «✓ lido» com a hora em que foi mostrado e fica levemente esmaecido em todas as abas e colunas (inclusive nas de doação) — para você nunca mostrar o mesmo comentário duas vezes sem querer. O que está NO AR agora fica com a borda verde. A marca sobrevive a reinícios e acompanha todos os painéis abertos; para começar do zero, apague «✓ Marcas de leitura e fila» em 🗄️ Logs e dados.</div></details>
+          <details class="faq-item"><summary>🔨 Como vejo no painel o que a moderação fez e o que foi apagado?</summary><div class="faq-resposta">Ligue 🧪 Labs → 🔨 Moderação no painel. O painel ganha a aba 🔨 Moderação, com os comentários apagados, os timeouts, os banimentos, os comentários fixados e as mudanças nas regras do chat. Na lista, o comentário apagado fica no lugar dele, com o motivo e o botão «Ver»; em «Apagados» você troca por texto riscado ou por não mostrar. O nome de quem fez só aparece quando a rede conta: a Kick diz quem baniu e quem fixou, mas não quem apagou; a Twitch nunca diz; o YouTube, só às vezes; o WhatsApp diz; o Telegram avisa os banimentos se o bot for administrador do grupo, mas nunca avisa uma mensagem apagada. Nada disso aparece na live.</div></details>
           <details class="faq-item"><summary>Como vejo os comentários de uma live antiga?</summary><div class="faq-resposta">Pelo botão 📅 do painel («Rever um dia de live»): um calendário mostra os dias que têm log — só eles ficam clicáveis. Escolha um e tudo o que foi preservado naquele dia aparece: os cartões de sempre, o total por rede, o 💰 do dia, um filtro por nome ou texto e «Mostrar mais». A live de hoje continua rolando por baixo, sem misturar; «🏠 Voltar para hoje» (ou Esc) fecha a revisão. Em 🗄️ Logs e dados há o mesmo calendário, e os logs ficam guardados por no mínimo um ano (366 dias) — ou para sempre, se você puser 0.</div></details>
           <details class="faq-item"><summary>Como deixo a animação de fundo do meu jeito?</summary><div class="faq-resposta">Em 🎨 Temas → 🎬 Animação de fundo: escolha a animação (aurora, estrelas, neve, bolhas, grade retrô, confete, fogos, bandeirinhas) ou uma cena inteira (🎄 Vila do Natal, 🌊 Fundo do mar, 🎃 Mansão mal-assombrada…) e afine tudo — intensidade, velocidade, quantidade, tamanho, brilho, rastro, vento e as cores (do tema ou três suas). Cada efeito tem os próprios detalhes: nas estrelas, as pontas de difração como as fotos do telescópio James Webb, a cintilação, as estrelas cadentes e a nebulosa; na aurora, as cortinas; na neve, cristais ou pontos; nas bolhas, o reflexo; na grade, o sol e o horizonte; no confete, as formas. Em 🪟 Onde a animação aparece dá para pôr a camada por cima de tudo e baixar a opacidade dos painéis (padrão 100%, opaco) para a animação atravessar cards e colunas em qualquer lugar. Em 🎞️ Fluidez você escolhe quantos quadros por segundo ela usa. A própria página é a prévia. «↺ Padrão da animação» desfaz os ajustes.</div></details>
           <details class="faq-item"><summary>O tema pode mudar sozinho nas datas de festa?</summary><div class="faq-resposta">Pode. Ligue 📅 Temas por temporada, em 🎨 Temas: na data, o tema da festa entra por cima do seu e sai sozinho quando ela acaba. Você escolhe quais festas valem, a hora da troca e se os overlays da live entram junto. Dá para pausar quando quiser.</div></details>
@@ -5935,7 +5953,7 @@ function fillSettingsForm() {
   renderTrilhasDeck();
   // 🎬 OBS e 🎵 Mesa de trilhas (Labs)
   for (const chk of document.querySelectorAll('[data-moeda]')) chk.checked = (settings.moedas || {})[chk.dataset.moeda] !== false; // 🪙 v0.195
-  for (const [flag, chkId, cardId] of [['moedas', 'l-moedas', 'lab-moedas'], ['obs', 'l-obs', 'lab-obs'], ['vmix', 'l-vmix', 'lab-vmix'], ['trilhas', 'l-trilhas', 'lab-trilhas'], ['controle', 'l-controle', 'lab-controle'], ['pix', 'l-pix', 'lab-pix'], ['arrecadacao', 'l-arrecadacao', 'lab-arrecadacao'], ['telegram', 'l-telegram', 'lab-telegram'], ['transcricao', 'l-transcricao', 'lab-transcricao'], ['ytdlp', 'l-ytdlp', 'lab-ytdlp'], ['whatsapp', 'l-whatsapp', 'lab-whatsapp'], ['pedidos', 'l-pedidos', 'lab-pedidos']]) {
+  for (const [flag, chkId, cardId] of [['moedas', 'l-moedas', 'lab-moedas'], ['moderacao', 'l-moderacao', 'lab-moderacao'], ['obs', 'l-obs', 'lab-obs'], ['vmix', 'l-vmix', 'lab-vmix'], ['trilhas', 'l-trilhas', 'lab-trilhas'], ['controle', 'l-controle', 'lab-controle'], ['pix', 'l-pix', 'lab-pix'], ['arrecadacao', 'l-arrecadacao', 'lab-arrecadacao'], ['telegram', 'l-telegram', 'lab-telegram'], ['transcricao', 'l-transcricao', 'lab-transcricao'], ['ytdlp', 'l-ytdlp', 'lab-ytdlp'], ['whatsapp', 'l-whatsapp', 'lab-whatsapp'], ['pedidos', 'l-pedidos', 'lab-pedidos']]) {
     const ligado = (settings.labs || {})[flag] === true;
     const chk = document.getElementById(chkId);
     if (chk && document.activeElement !== chk) chk.checked = ligado;
@@ -7672,6 +7690,13 @@ document.getElementById('l-moedas').addEventListener('input', (e) => {
 for (const chk of document.querySelectorAll('[data-moeda]')) {
   chk.addEventListener('input', () => hub.send({ type: 'settings', settings: { moedas: { [chk.dataset.moeda]: chk.checked } } }));
 }
+// 🔨 v0.197: a moderação no painel
+document.getElementById('l-moderacao').addEventListener('input', (e) => {
+  document.getElementById('lab-moderacao').classList.toggle('off', !e.target.checked);
+  applyingSettings = true;
+  hub.send({ type: 'settings', settings: { labs: { moderacao: e.target.checked } } });
+  setTimeout(() => { applyingSettings = false; }, 300);
+});
 // 👥 v0.141: grupos, canais e comunidades do Telegram e do WhatsApp. Vale na
 // hora, sem reconectar: a próxima mensagem já é medida pelo seletor novo.
 for (const [id, chave] of [['tgGrupos', 'telegramGrupos'], ['waGrupos', 'whatsappGrupos']]) {
@@ -18147,7 +18172,7 @@ irPeloHash();
 
 // ---------- 🧲 Organizar o painel (arrastar ícones e abas) ----------
 const TOOL_META = { qr: '📱 QR Code', raffle: '🎁 Sorteio', likemeter: '📊 Likômetro', aud: '👥 Audiência', ws: '🏆 Winstreak', pedidos: '🙋 Pedidos', aviso: '📢 Avisos', midiaDireta: '🎞️ Mídia direta', trilhas: '🎵 Mesa de trilhas', obs: '🎬 OBS Studio', vmix: '🎛️ vMix', clip: '📋 Área de transf.' };
-const TAB_META = { live: '🔴 Ao vivo', saved: '📥 Fila', superchat: '💰 Super Chats', member: '👑 Membros', whatsapp: '💬 WhatsApp', telegram: '📨 Telegram', livepix: '💜 LivePix', pix: '💠 Pix', pixgg: '💚 PixGG', pedidos: '🙋 Pedidos' };
+const TAB_META = { live: '🔴 Ao vivo', saved: '📥 Fila', superchat: '💰 Super Chats', member: '👑 Membros', whatsapp: '💬 WhatsApp', telegram: '📨 Telegram', livepix: '💜 LivePix', pix: '💠 Pix', pixgg: '💚 PixGG', pedidos: '🙋 Pedidos', moderacao: '🔨 Moderação' };
 
 // 🧲 v0.154: a ordem vem de /painel-ordem.js — a MESMA lista e a MESMA regra
 // («o 📋 fecha a fila») do servidor e do painel. TOOL_META/TAB_META são só os
@@ -18228,6 +18253,7 @@ const OCULTAVEIS_ROTULOS = {
   // 🙋 v0.192: os Pedidos (Labs)
   pedidos: '🙋 Pedidos', 'aba-pedidos': '🙋 Pedidos',
   pedidosBarra: '🙋 Barra dos Pedidos (abrir, jogo, próximo, novo)', virarPedido: '➕ Virar pedido (no menu do comentário)',
+  'aba-moderacao': '🔨 Moderação', // 🔨 v0.197 (Labs)
 };
 const OCULTAVEIS_GRUPOS = [
   ['🧭 Cabeçalho', ['titulo', 'conexoes', 'arrecadado', 'revisao', 'teste', 'layout', 'zoom', 'tema']],

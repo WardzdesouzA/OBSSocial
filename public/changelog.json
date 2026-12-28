@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.197.0",
+    "titulo": "🔨 Moderação no painel: o que foi feito, e por quem",
+    "itens": [
+      "🔨 Moderação no painel (experimental, desligada de fábrica): ligue em 🧪 Labs, e o painel ganha a aba 🔨 Moderação, com os comentários apagados, os timeouts, os banimentos, os comentários fixados e as mudanças nas regras do chat. O nome de quem fez aparece quando a rede conta, e o ℹ️ da aba diz o que cada uma conta. Não precisa de login.",
+      "🗑️ Com ela ligada, o comentário apagado fica no lugar dele na lista do painel, com o motivo. Em «Apagados» você escolhe como ele aparece: só o motivo, com o botão «Ver»; o texto riscado; ou nada. Na live, ele continua sumindo.",
+      "🔒 Quem entra pela rede só para assistir não vê a moderação nem os apagados, a não ser que você libere em 🔗 URLs para o OBS. Os apagados também não aparecem mais para essas pessoas na busca nem na revisão de um dia.",
+      "💬 No WhatsApp, a mensagem apagada para todos agora também some do painel e da live.",
+      "📺 Um comentário que já foi apagado não vai mais para a tela nem para a fila, mesmo que o menu dele já estivesse aberto. O painel avisa por quê.",
+      "📱 No celular, o alto do painel agora rola, e a lista de comentários fica com quase a tela toda. Antes sobrava espaço para um ou dois. E as janelinhas das ferramentas abrem inteiras na tela.",
+      "⬇️ Com os comentários mais novos embaixo, a lista do painel acompanha os últimos até você rolar para cima. Antes ela podia ficar para trás.",
+      "🟣 Twitch: certas palavras num comentário podiam fazer o OBS Social esconder comentários que ninguém apagou. Corrigido.",
+      "🎁 Quem só mandou comentários que a moderação apagou antes de eles chegarem ao programa não entra mais no sorteio."
+    ]
+  },
+  {
     "version": "0.196.0",
     "titulo": "🗂️ Configurações arrumadas: cada coisa no seu lugar",
     "itens": [

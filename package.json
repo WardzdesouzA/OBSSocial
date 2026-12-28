@@ -1,6 +1,6 @@
 {
   "name": "obs-social",
-  "version": "0.196.0",
+  "version": "0.197.0",
   "description": "Painel de comentários de lives (YouTube, Twitch, Kick, Bilibili) com overlay para OBS",
   "main": "server.js",
   "scripts": {

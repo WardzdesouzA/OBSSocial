@@ -19,6 +19,7 @@ const path = require('path');
 // ~tachado~, `mono`) viram estilo de verdade no painel e nas telas
 const formato = require('./formato.js');
 const { medirPelaMensagem } = require('./caminhos');
+const { feito, pessoa } = require('./moderacao');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -173,7 +174,8 @@ class WhatsAppLocalConnector {
     this.aoQr = typeof options.aoQr === 'function' ? options.aoQr : () => {};
     this.parado = false;
     this.sock = null;
-    this.vistos = new Set();
+    this.vistos = new Map(); // o id da mensagem → quem escreveu
+    this.nomes = new Map();  // 🔨 v0.197: o nome de quem já falou
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
@@ -183,6 +185,62 @@ class WhatsAppLocalConnector {
     // marcar a resposta do apresentador como resposta àquela mensagem —
     // era por isso que a citação saía no modo gateway e não saía aqui.
     this.recentes = new Map();
+  }
+
+  // 🔨 v0.197: o que a moderação fez no grupo. ☎️ Do WhatsApp sai só o nome de quem já falou:
+  // sem ele, a tela diz «um administrador» ou «uma pessoa», e nunca o número
+  contar(acao, dados) {
+    this.handlers.onModeracao?.({ platform: 'whatsapp', feito: feito(acao, dados) });
+  }
+
+  // (a mesma pessoa pode vir pelo número ou pelo código que o WhatsApp dá a ela)
+  chaveDe(jid) { return String(jid?.id || jid || '').replace(/:\d+(?=@)/, '').toLowerCase(); }
+
+  lembrarNome(msg) {
+    const nome = String(msg.pushName || '').trim();
+    const k = msg.key;
+    const privado = this.ehPrivado(k.remoteJid);
+    for (const jid of nome ? [k.participant, k.participantPn, k.participantLid, ...(privado ? [k.remoteJid, k.senderPn, k.senderLid] : [])] : []) {
+      if (jid) { this.nomes.delete(this.chaveDe(jid)); this.nomes.set(this.chaveDe(jid), nome); }
+    }
+    while (this.nomes.size > 5000) this.nomes.delete(this.nomes.keys().next().value);
+  }
+
+  nomeDe(jid) {
+    const eu = this.sock?.user || {};
+    const chave = this.chaveDe(jid);
+    return pessoa(this.nomes.get(chave) || (chave && [eu.id, eu.lid].some((j) => j && this.chaveDe(j) === chave) ? eu.name : ''));
+  }
+
+  verApagada(key, update) {
+    const id = String(key?.id || '');
+    if (!id || Number(update?.messageStubType) !== 1 || !this.aceitaChat(String(key.remoteJid || ''))) return; // (1 = apagada para todos)
+    const k = update.key || key;
+    if (k.fromMe && !this.vistos.has(id)) return; // (o número da live apagou o que ele mesmo escreveu)
+    const autor = this.chaveDe(this.vistos.get(id));
+    const quem = k.fromMe ? this.sock?.user?.id : k.participant || k.remoteJid;
+    const propria = !!autor && !k.fromMe && this.chaveDe(quem) === autor;
+    this.handlers.onRemove?.({
+      platform: 'whatsapp', ids: ['wa-' + id.replace(/[^A-Za-z0-9._-]/g, '')],
+      feito: feito('apagou', { quem: propria ? null : this.nomeDe(quem), como: propria ? 'propria' : autor ? 'admin' : 'duvida', alvo: this.nomeDe(autor) }),
+    });
+  }
+
+  verFixada(msg) {
+    const pino = msg?.key && this.conteudoDe(msg).pinInChatMessage;
+    if (!pino) return false;
+    if (this.vistos.has(msg.key.id) || !this.aceitaChat(String(msg.key.remoteJid || ''))) return true;
+    this.vistos.set(msg.key.id, '');
+    const quem = msg.key.fromMe ? this.sock?.user?.id : msg.key.participant || msg.key.remoteJid;
+    this.contar(Number(pino.type) === 2 ? 'soltou' : 'fixou', { quem: pessoa(msg.pushName) || this.nomeDe(quem), como: 'admin', alvo: this.nomeDe(pino.key?.participant || this.vistos.get(pino.key?.id)), em: numeroDoProtocolo(msg.messageTimestamp) * 1000 });
+    return true;
+  }
+
+  verGrupo({ id, author, participants, action }) {
+    if (action !== 'remove' || !author || !this.aceitaChat(String(id || ''))) return;
+    for (const p of Array.isArray(participants) ? participants : []) {
+      if (this.chaveDe(p) !== this.chaveDe(author)) this.contar('removeu', { quem: this.nomeDe(author), como: 'admin', alvo: this.nomeDe(p) }); // (quem saiu sozinho não conta)
+    }
   }
 
   // Guarda só o necessário para citar depois, e não deixa a memória crescer
@@ -469,13 +527,14 @@ class WhatsAppLocalConnector {
     if (!msg?.key || msg.key.fromMe) return;
     const idMsg = String(msg.key.id || '');
     if (!idMsg || this.vistos.has(idMsg)) return;
-    this.vistos.add(idMsg);
-    if (this.vistos.size > 2000) {
-      for (const v of this.vistos) { this.vistos.delete(v); if (this.vistos.size <= 1500) break; }
-    }
     const jid = String(msg.key.remoteJid || '');
-    if (!this.aceitaChat(jid)) return;
     const autorJid = String(msg.key.participant || jid);
+    this.vistos.set(idMsg, autorJid);
+    if (this.vistos.size > 2000) {
+      for (const v of this.vistos.keys()) { this.vistos.delete(v); if (this.vistos.size <= 1500) break; }
+    }
+    if (!this.aceitaChat(jid)) return;
+    this.lembrarNome(msg);
     // 💬 v0.144: guarda a mensagem inteira ANTES de qualquer coisa poder
     // falhar — é dela que sai a citação quando o apresentador responder
     this.lembrarParaCitar(msg);
@@ -607,12 +666,25 @@ class WhatsAppLocalConnector {
       sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (this.parado || this.sock !== sock) return;
         for (const m of messages || []) {
+          if (this.verFixada(m)) continue; // 🔨 v0.197
           const hora = Number(m?.messageTimestamp) * 1000;
           if (type === 'notify') {
             medirPelaMensagem(hora);
             this.processar(m).catch(() => {});
           } else if (hora >= Math.floor(desde / 1000) * 1000) this.processar(m, true).catch(() => {});
         }
+      });
+      // 🔨 v0.197: apagadas para todos, quem foi tirado do grupo e o grupo fechado para falar
+      const ouvir = (nome, fn) => sock.ev.on(nome, (dados) => {
+        if (this.parado || this.sock !== sock) return;
+        for (const d of Array.isArray(dados) ? dados : [dados]) if (d) fn(d);
+      });
+      ouvir('messages.update', (d) => this.verApagada(d.key, d.update));
+      ouvir('group-participants.update', (d) => this.verGrupo(d));
+      ouvir('groups.update', (d) => {
+        // (a ficha inteira do grupo, com a lista de pessoas, não é uma mudança)
+        if (typeof d.announce !== 'boolean' || d.participants || !this.aceitaChat(String(d.id || ''))) return;
+        this.contar('modo', { quem: this.nomeDe(d.author), como: 'admin', modo: { qual: 'silencio', ligado: d.announce } });
       });
     } catch (err) {
       this.handlers.onStatus?.('error', 'A biblioteca local não conseguiu iniciar: ' + String(err.message || err).slice(0, 120));

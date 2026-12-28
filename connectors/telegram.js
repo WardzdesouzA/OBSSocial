@@ -14,6 +14,7 @@
 const https = require('https');
 const http = require('http');
 const { presente, quantia } = require('./moedas');
+const { feito, pessoa } = require('./moderacao');
 const { novaEspera } = require('./retomada');
 const { medirRelogio } = require('./caminhos');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
@@ -105,6 +106,8 @@ class TelegramConnector {
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
     this.avataresPend = new Set();
+    this.botId = '';
+    this.adminEm = new Map(); // 🔨 v0.197: em que grupos o bot é administrador
   }
 
   async api(metodo, params) {
@@ -252,8 +255,58 @@ class TelegramConnector {
     return '';
   }
 
+  // 🔨 v0.197: o que os administradores fazem no grupo. O Telegram só conta ao bot que também
+  // é administrador, e nunca avisa que uma mensagem foi apagada
+  contar(acao, dados) {
+    this.handlers.onModeracao?.({ platform: 'telegram', feito: feito(acao, dados) });
+  }
+
+  // (o administrador anônimo fala em nome do grupo: o Telegram não diz quem é)
+  quemFez(from, chat) {
+    const semNome = !from || chat || /^GroupAnonymousBot$/i.test(from.username || '');
+    return { quem: semNome ? null : pessoa(this.autorDe(from), from.id), como: 'admin' };
+  }
+
+  verMembro(u) {
+    const era = u?.old_chat_member || {}, ficou = u?.new_chat_member || {}, alvo = ficou.user || era.user;
+    const fez = String(u?.from?.id || '');
+    // (quem saiu ou voltou sozinho não é moderação; o que este programa fez já foi contado)
+    if (!alvo || !fez || fez === String(alvo.id) || fez === this.botId || !this.aceitaChat(u.chat)) return;
+    const calado = (c) => c.status === 'restricted' && c.can_send_messages === false;
+    const prazo = (c) => Math.max(0, (Number(c.until_date) || 0) - (Number(u.date) || 0));
+    let acao = '';
+    if (ficou.status === 'kicked') acao = 'baniu';
+    else if (calado(ficou)) acao = calado(era) && era.until_date === ficou.until_date ? '' : 'castigo';
+    else if (era.status === 'kicked' || (calado(era) && ficou.status !== 'left')) acao = 'liberou';
+    else if (ficou.status === 'left' && era.status !== 'left') acao = 'removeu';
+    if (acao) this.contar(acao, { ...this.quemFez(u.from), alvo: pessoa(this.autorDe(alvo), alvo.id), segundos: acao === 'baniu' || acao === 'castigo' ? prazo(ficou) : 0, em: (Number(u.date) || 0) * 1000 });
+  }
+
+  // O bot administrador recebe o aviso completo (verMembro); o que não é só vê o recado
+  // «Fulano removeu Beltrano», que aparece no grupo
+  async souAdmin(chatId) {
+    const visto = this.adminEm.get(chatId);
+    if (visto && Date.now() - visto.em < 600000) return visto.sim;
+    let sim = false;
+    try { sim = /^(administrator|creator)$/.test((await this.api('getChatMember', { chat_id: chatId, user_id: Number(this.botId) }))?.status || ''); } catch { /* sem resposta: vale o recado */ }
+    this.adminEm.set(chatId, { sim, em: Date.now() });
+    return sim;
+  }
+
+  async verRecado(m) {
+    const fez = this.quemFez(m.from, m.sender_chat);
+    const em = (Number(m.date) || 0) * 1000;
+    if (m.pinned_message) {
+      const dele = m.pinned_message.sender_chat ? { first_name: m.pinned_message.sender_chat.title } : m.pinned_message.from;
+      this.contar('fixou', { ...fez, alvo: dele ? pessoa(this.autorDe(dele), dele.id) : null, em });
+    } else if (m.left_chat_member && String(m.left_chat_member.id) !== String(m.from?.id) && !(await this.souAdmin(m.chat.id))) {
+      this.contar('removeu', { ...fez, alvo: pessoa(this.autorDe(m.left_chat_member), m.left_chat_member.id), em });
+    }
+  }
+
   async processar(m) {
     if (!m || !m.chat || !this.aceitaChat(m.chat)) return;
+    if (m.pinned_message || m.left_chat_member) { if (this.handlers.moderacao?.()) await this.verRecado(m); return; } // 🔨 v0.197
     // 💬 v0.195: administrador anônimo e quem fala em nome de um canal chegam com um
     // robô do Telegram no lugar da pessoa; quem fala de verdade vem em sender_chat
     const chatQueFala = m.sender_chat || null;
@@ -300,12 +353,14 @@ class TelegramConnector {
     while (!this.parado) {
       try {
         const updates = await this.api('getUpdates', {
-          offset: this.offset, timeout: 25, allowed_updates: ['message', 'channel_post'],
+          offset: this.offset, timeout: 25,
+          allowed_updates: ['message', 'channel_post', ...(this.handlers.moderacao?.() ? ['chat_member'] : [])],
         });
         for (const up of updates || []) {
           this.offset = Math.max(this.offset, (up.update_id || 0) + 1);
           const m = up.message || up.channel_post; // v0.195: + o que é publicado num canal
           if (!this.parado && m) await this.processar(m);
+          if (!this.parado && up.chat_member) this.verMembro(up.chat_member); // 🔨 v0.197
         }
         if (this.errou) { this.errou = false; this.handlers.onStatus?.('connected', ''); }
       } catch (err) {
@@ -331,6 +386,7 @@ class TelegramConnector {
     try {
       const eu = await this.api('getMe', {});
       this.botUsername = eu?.username || '';
+      this.botId = String(eu?.id || '');
       this.handlers.onStatus?.('connected', '');
     } catch (err) {
       if (this.parado) return;
