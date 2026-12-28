@@ -18,8 +18,10 @@ const path = require('path');
 // ✍️ v0.145: os marcadores de formatação do WhatsApp (*negrito*, _itálico_,
 // ~tachado~, `mono`) viram estilo de verdade no painel e nas telas
 const formato = require('./formato.js');
+const { GRANDE_DEMAIS, NAO_GUARDOU, naoVeio: anexoNaoVeio, doAnexo, rotuloDoAnexo } = require('./anexo');
 const { medirPelaMensagem } = require('./caminhos');
 const { feito, pessoa } = require('./moderacao');
+const { marca, resposta, seloAdmin, comMarcas, criarAdmins } = require('./marcas');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -47,14 +49,6 @@ function numeroDoProtocolo(valor) {
     if (alto || baixo) return alto * 4294967296 + (baixo >>> 0);
   }
   return 0;
-}
-
-// 🧹 v0.142: o recado do erro vai para a tela — endereço de arquivo vira só o
-// nome do servidor, para o cartão não carregar um link enorme e sem serventia
-function motivoLimpo(err) {
-  return String(err && err.message ? err.message : err)
-    .replace(/https?:\/\/([^/\s]+)\S*/g, '$1')
-    .slice(0, 160);
 }
 
 // 💵 v0.143: o catálogo manda o preço multiplicado por mil, com o código da
@@ -176,6 +170,14 @@ class WhatsAppLocalConnector {
     this.sock = null;
     this.vistos = new Map(); // o id da mensagem → quem escreveu
     this.nomes = new Map();  // 🔨 v0.197: o nome de quem já falou
+    // 🏷️ v0.198: quem administra cada grupo
+    this.admins = criarAdmins(async (jid) => {
+      const ids = new Map();
+      for (const p of (await this.sock.groupMetadata(jid))?.participants || []) {
+        if (p.admin) for (const x of [p.id, p.lid, p.jid, p.phoneNumber]) if (x) ids.set(this.chaveDe(x), true);
+      }
+      return ids;
+    });
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
@@ -237,6 +239,7 @@ class WhatsAppLocalConnector {
   }
 
   verGrupo({ id, author, participants, action }) {
+    if (action === 'promote' || action === 'demote') this.admins.esquecer(String(id || '')); // 🏷️ v0.198
     if (action !== 'remove' || !author || !this.aceitaChat(String(id || ''))) return;
     for (const p of Array.isArray(participants) ? participants : []) {
       if (this.chaveDe(p) !== this.chaveDe(author)) this.contar('removeu', { quem: this.nomeDe(author), como: 'admin', alvo: this.nomeDe(p) }); // (quem saiu sozinho não conta)
@@ -359,18 +362,15 @@ class WhatsAppLocalConnector {
     const rotulo = c.audioMessage?.ptt ? 'mensagem de voz'
       : c.documentMessage ? (c.documentMessage.fileName || 'arquivo')
       : c.stickerMessage ? 'figurinha'
-      : c.imageMessage ? 'foto' : c.videoMessage ? 'vídeo'
+      : c.imageMessage ? 'foto' : c.videoMessage ? (c.videoMessage.gifPlayback ? 'GIF' : 'vídeo')
       : c.productMessage ? 'foto do produto' : 'anexo';
     // 🧾 v0.142: a ficha técnica do anexo — o retrato do que chegou, sem
     // nada de pessoal (não entra texto, nome nem telefone). É ela que
     // aparece no cartão quando o arquivo não vem, para o problema poder
     // ser contado a quem cuida do programa em vez de morrer no console.
     const ficha = this.fichaDoAnexo(c, conteudo, tipoBase);
-    const naoVeio = (motivo) => {
-      console.error(`  ⚠️ WhatsApp: não consegui baixar «${rotulo}» de uma mensagem — ${motivo}. [${ficha}]`);
-      return { nome: rotulo, falhou: motivo, ficha };
-    };
-    if (numeroDoProtocolo(conteudo.fileLength) > LIMITE_ARQUIVO) return naoVeio('passa do tamanho máximo');
+    const naoVeio = (motivo) => anexoNaoVeio('WhatsApp', { tipo: tipoBase, nome: rotulo, gif: conteudo.gifPlayback === true }, motivo, ficha);
+    if (numeroDoProtocolo(conteudo.fileLength) > LIMITE_ARQUIVO) return naoVeio(GRANDE_DEMAIS);
     const baixar = this.lib.downloadMediaMessage;
     if (typeof baixar !== 'function') return naoVeio('a biblioteca não sabe baixar mídia');
     // 🧭 v0.142: sem endereço utilizável, a biblioteca monta uma URL sem pé
@@ -406,14 +406,14 @@ class WhatsAppLocalConnector {
         for await (const peca of fluxo) {
           const parte = Buffer.isBuffer(peca) ? peca : Buffer.from(peca);
           total += parte.length;
-          if (total > LIMITE_ARQUIVO) { try { fluxo.destroy(); } catch {} return naoVeio('passa do tamanho máximo'); }
+          if (total > LIMITE_ARQUIVO) { try { fluxo.destroy(); } catch {} return naoVeio(GRANDE_DEMAIS); }
           partes.push(parte);
         }
         const buffer = Buffer.concat(partes);
         if (!buffer.length) throw new Error('veio vazio');
-        return this.guardarMidia(buffer, conteudo, nomeSugerido, tipoBase, rotulo) || naoVeio('não deu para guardar no disco');
+        return this.guardarMidia(buffer, conteudo, nomeSugerido, tipoBase, rotulo) || naoVeio(NAO_GUARDOU);
       } catch (err) {
-        if (tentativa === 2) return naoVeio(motivoLimpo(err));
+        if (tentativa === 2) return naoVeio(err);
         await new Promise((r) => setTimeout(r, 700));
       }
     }
@@ -461,7 +461,7 @@ class WhatsAppLocalConnector {
         : mime.startsWith('audio/') ? 'audio' : 'arquivo';
       const tipo = tipoBase || mimeTipo;
       const duracao = conteudo.seconds;
-      return { tipo, url, nome: rotulo, ...(duracao ? { duracao } : {}) };
+      return { tipo, url, nome: rotulo, ...(conteudo.gifPlayback === true ? { gif: true } : {}), ...(duracao ? { duracao } : {}) };
     } catch { return null; }
   }
 
@@ -523,6 +523,21 @@ class WhatsAppLocalConnector {
     return out;
   }
 
+  // 🏷️ v0.198 — A quem a mensagem responde e se foi encaminhada. Só cita o que também passou por
+  // aqui: nada de antes da live, nem o que o próprio número da live escreveu
+  doContexto(msg) {
+    const ci = Object.values(this.conteudoDe(msg) || {}).map((v) => (v && typeof v === 'object' ? v.contextInfo : null)).find((c) => c && typeof c === 'object');
+    if (!ci) return {};
+    const out = { marcas: [ci.isForwarded && marca('encaminhada', { muitas: Number(ci.forwardingScore) >= 5 })] };
+    const quem = this.vistos.get(String(ci.stanzaId || ''));
+    if (quem && ci.quotedMessage) {
+      const q = this.conteudoDe({ message: ci.quotedMessage }) || {};
+      const anexo = q.imageMessage ? 'imagem' : q.videoMessage ? (q.videoMessage.gifPlayback ? 'gif' : 'video') : q.stickerMessage ? 'figurinha' : q.audioMessage ? 'audio' : q.documentMessage ? 'arquivo' : '';
+      out.resposta = resposta({ id: 'wa-' + String(ci.stanzaId).replace(/[^A-Za-z0-9._-]/g, ''), para: this.nomeDe(quem)?.nome, login: quem, texto: this.textoDe({ message: ci.quotedMessage }), anexo });
+    }
+    return out;
+  }
+
   async processar(msg, historico) {
     if (!msg?.key || msg.key.fromMe) return;
     const idMsg = String(msg.key.id || '');
@@ -539,14 +554,12 @@ class WhatsAppLocalConnector {
     // falhar — é dela que sai a citação quando o apresentador responder
     this.lembrarParaCitar(msg);
     const texto = this.textoDe(msg);
-    const anexo = await this.midiaDe(msg);
     // 📦 v0.140.4: o arquivo não veio, mas a MENSAGEM veio. Antes, sem texto
     // junto, ela era descartada aqui e o apresentador nunca ficava sabendo
     // que alguém tinha escrito — sumia sem deixar rastro. Agora o cartão
     // aparece dizendo o que era, e o motivo fica no console do programa.
-    const anexoFalhou = !!(anexo && anexo.falhou);
-    const midia = anexoFalhou ? null : anexo;
-    if (!texto && !anexo) return;
+    const anexo = doAnexo(await this.midiaDe(msg)), rotulo = rotuloDoAnexo(anexo);
+    if (!texto && !rotulo) return;
     // 🖼️ v0.72: foto já conhecida entra junto; desconhecida é buscada em
     // paralelo (sem atrasar a mensagem) e chega depois via onAvatar
     const fone = autorJid.replace(/@.*$/, '').replace(/:.*$/, '');
@@ -563,12 +576,9 @@ class WhatsAppLocalConnector {
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
       badges: [],
-      runs: runsDoTexto(texto
-        || (anexoFalhou ? `[${anexo.nome} que não chegou]` : midia ? `[${midia.nome}]` : '')),
-      midia: midia || undefined,
-      // 🧾 v0.142: o arquivo não veio — o cartão do painel mostra o porquê e
-      // deixa copiar a ficha. Antes isso morria no console, que ninguém lê.
-      anexoErro: anexoFalhou ? { nome: anexo.nome, motivo: anexo.falhou, ficha: anexo.ficha || '' } : undefined,
+      ...comMarcas({ ...this.doContexto(msg), selos: [jid.endsWith('@g.us') && await this.admins.de(jid, this.chaveDe(autorJid)) && seloAdmin('whatsapp')] }),
+      runs: texto ? runsDoTexto(texto) : [{ type: 'text', text: rotulo }],
+      ...anexo,
       // 📱 v0.190: quem foi mencionado — o servidor usa e descarta (não grava)
       ...(mencoes.length ? { mencoes } : {}),
       waChatId: jid,

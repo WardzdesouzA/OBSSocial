@@ -528,6 +528,78 @@ if (window.OBS_I18N && OBS_I18N.aoMudar) {
   OBS_I18N.aoMudar(() => { for (const el of document.querySelectorAll('.pilula-moeda')) el.textContent = resgateRotulo(el.__msg); });
 }
 
+// 🏷️ v0.198: o que a rede conta de um comentário além do texto (connectors/marcas.js): o primeiro da
+// pessoa no canal, os meses de inscrição, o anúncio, de onde veio… Uma pílula de contorno para cada
+const GRUPO_DA_MARCA = {
+  primeira: 'primeira', voltou: 'primeira', anuncio: 'anuncio', inscricao: 'inscricao', marco: 'inscricao',
+  sequencia: 'inscricao', outroCanal: 'origem', canal: 'origem', encaminhada: 'origem',
+};
+const etiquetaLigada = (tipo) => confSelos().mostrar !== false && confSelos()[tipo] !== false;
+const mesesEmTexto = (n) => (n === 1 ? '1 mês' : `${n} meses`);
+function marcaRotulo(m) {
+  const n = Number(m.meses || m.quantas) || 0;
+  switch (m.tipo) {
+    case 'primeira': return '👋 Primeiro comentário';
+    case 'voltou': return '🔁 Voltou ao chat';
+    case 'anuncio': return '📢 Anúncio';
+    case 'inscricao': return m.nova || !n ? '⭐ Nova inscrição' : `⭐ ${mesesEmTexto(n)} de inscrição`;
+    case 'marco': return n ? `🎖️ ${mesesEmTexto(n)} de membro` : '🎖️ Membro do canal';
+    case 'sequencia': return n > 1 ? `🔥 ${n} lives seguidas` : '🔥 Lives seguidas';
+    case 'outroCanal': return '🤝 De outro canal';
+    case 'canal': return '📣 Canal';
+    case 'encaminhada': return m.muitas ? '↪️ Encaminhada muitas vezes' : '↪️ Encaminhada';
+    default: return '';
+  }
+}
+function marcaElement(m) {
+  const rotulo = marcaRotulo(m);
+  if (!rotulo) return null;
+  const span = document.createElement('span');
+  span.className = 'badge badge-marca';
+  span.textContent = rotulo;
+  if (corHexOk(m.cor)) span.style.setProperty('--marca-cor', corHexOk(m.cor));
+  return span;
+}
+
+// ↩️ A quem o comentário responde, e um lembrete do que foi respondido. O trecho some quando a
+// moderação apaga o original (o servidor manda as respostas que o citavam)
+const TIPO_DO_ANEXO = { imagem: '🖼️ Imagem', gif: '🎞️ GIF', video: '🎬 Vídeo', audio: '🎧 Áudio', figurinha: '💟 Figurinha', arquivo: '📎 Arquivo' };
+function citacaoElement(message, soNome = false) {
+  const r = message?.resposta;
+  return r && typeof r === 'object' && etiquetaLigada('resposta') ? desenharCitacao(r, soNome) : null;
+}
+function desenharCitacao(r, soNome) {
+  const nome = String(r.para || ''), trecho = soNome ? '' : String(r.texto || ''), anexo = !soNome && !trecho && TIPO_DO_ANEXO[r.anexo];
+  if (!nome && !trecho && !anexo) return null;
+  const el = document.createElement(soNome ? 'span' : 'div');
+  el.className = soNome ? 'badge badge-marca' : 'citacao';
+  const pedaco = (classe, texto, doPublico) => {
+    const s = document.createElement('span');
+    s.className = classe;
+    s.textContent = texto;
+    if (doPublico) s.dataset.noI18n = '1';
+    el.appendChild(s);
+  };
+  pedaco('citacao-seta', '↩️ ');
+  if (nome) pedaco('citacao-nome', nome, true);
+  if (nome && (trecho || anexo)) el.append(' ');
+  if (trecho) pedaco('citacao-texto', trecho, true);
+  else if (anexo) pedaco('citacao-anexo', anexo);
+  return el;
+}
+// Em quais comentários da tela o citado foi apagado: tira o trecho e diz quais mudaram
+function citadaSaiu(aviso) {
+  const ids = new Set((aviso.ids || []).map(String)), respostas = new Set((aviso.respostas || []).map(String));
+  const quem = aviso.autor ? String(aviso.autor).toLowerCase() : null;
+  return (m) => {
+    const r = m && m.resposta;
+    if (!r || !(r.texto || r.anexo) || (aviso.platform && m.platform !== aviso.platform)) return false;
+    if (!respostas.has(String(m.id)) && !ids.has(String(r.id)) && !(quem && [r.login, r.para].some((v) => v && String(v).toLowerCase() === quem))) return false;
+    m.resposta = { id: r.id, para: r.para, login: r.login, texto: '' };
+    return true;
+  };
+}
+
 function badgeRow(message, aoAdicionar, opcoes) {
   // As etiquetas de valor (Super Chat, doação) não são distintivos de cargo:
   // elas mostram quanto a pessoa mandou, então aparecem sempre — EXCETO onde
@@ -540,6 +612,14 @@ function badgeRow(message, aoAdicionar, opcoes) {
     const el = badgeElement(nome, message);
     if (el) aoAdicionar(el);
   }
+  const marcas = () => {
+    const citada = opcoes && opcoes.comResposta && citacaoElement(message, true);
+    if (citada) aoAdicionar(citada);
+    for (const m of Array.isArray(message?.marcas) ? message.marcas : []) {
+      const el = m && Object.hasOwn(GRUPO_DA_MARCA, m.tipo) && etiquetaLigada(GRUPO_DA_MARCA[m.tipo]) && marcaElement(m);
+      if (el) aoAdicionar(el);
+    }
+  };
   const ricos = Array.isArray(message?.selos) ? message.selos : null;
   if (ricos && ricos.length) {
     const jaFoi = new Set();
@@ -550,6 +630,7 @@ function badgeRow(message, aoAdicionar, opcoes) {
       const el = badgeElement(selo.cargo || selo.nome, message, selo);
       if (el) aoAdicionar(el);
     }
+    marcas();
     return;
   }
   // Mensagem antiga (ou plataforma sem selos ricos): os cargos de sempre
@@ -560,8 +641,16 @@ function badgeRow(message, aoAdicionar, opcoes) {
     const el = badgeElement(nome, message);
     if (el) aoAdicionar(el);
   }
+  marcas();
 }
 
+function porMeses(span, meses) {
+  const tempo = document.createElement('span');
+  tempo.className = 'badge-tempo';
+  tempo.textContent = mesesEmTexto(meses);
+  span.appendChild(tempo);
+  return span;
+}
 function badgeElement(badgeName, message, selo) {
   const span = document.createElement('span');
   span.className = 'badge';
@@ -597,8 +686,9 @@ function badgeElement(badgeName, message, selo) {
     }
     // Sem arte: um contorno na cor da rede, para ele não virar texto solto
     span.classList.add('badge-extra');
-    span.textContent = selo?.nome || nome;
-    if (selo?.nome) span.title = selo.nome;
+    span.textContent = selo?.rotulo || selo?.nome || nome;
+    if (selo?.dica || selo?.nome) span.title = selo.dica || selo.nome;
+    if (selo?.proprio) span.dataset.noI18n = '1';
     if (message?.platform) span.style.setProperty('--selo-cor', platformColor(message.platform));
     return span;
   }
@@ -618,6 +708,8 @@ function badgeElement(badgeName, message, selo) {
   if (nome === 'membro' && message?.memberLevel) {
     completo = `Membro do canal (YouTube) — nível: ${message.memberLevel}`;
   }
+  // 🏷️ v0.198: o administrador de um grupo não é o moderador de um canal
+  if (selo?.rotulo) rotulo = selo.rotulo;
   // Com a arte da plataforma, ela entra ANTES do rótulo — o selo fica com a
   // cara da rede e continua legível e colorido como você pediu
   if (arte) {
@@ -631,7 +723,9 @@ function badgeElement(badgeName, message, selo) {
   } else {
     span.textContent = rotulo;
   }
-  span.title = selo?.nome ? `${completo} — ${selo.nome}` : completo;
+  // 🕒 v0.198: há quantos meses a pessoa é inscrita ou membro, dentro da mesma pílula
+  if (Number(selo?.meses) > 0 && etiquetaLigada('meses')) porMeses(span, Number(selo.meses));
+  span.title = selo?.dica || (selo?.nome ? `${completo} — ${selo.nome}` : completo);
   span.style.background = cor;
   span.style.color = texto;
   span.style.fontWeight = '800';
@@ -649,11 +743,12 @@ function isMemberMessage(message) {
 
 // Renderiza o conteudo da mensagem (texto + emotes) de forma segura,
 // sempre usando textContent — nunca HTML vindo do chat.
+// (🧪 v0.121: o emoji de canal das amostras mora em /amostras/, no programa)
+const temImagem = (run) => run.type === 'emote' && typeof run.url === 'string' && (run.url.startsWith('https://') || run.url.startsWith('/amostras/'));
 function renderRuns(runs) {
   const fragment = document.createDocumentFragment();
   for (const run of runs || []) {
-    // (🧪 v0.121: o emoji de canal das amostras mora em /amostras/, no programa)
-    if (run.type === 'emote' && typeof run.url === 'string' && (run.url.startsWith('https://') || run.url.startsWith('/amostras/'))) {
+    if (temImagem(run)) {
       const img = document.createElement('img');
       img.src = run.url;
       img.alt = run.alt || '';
@@ -692,12 +787,44 @@ function messageText(message) {
   return (message.runs || []).map((r) => (r.type === 'emote' ? (r.alt || '') : (r.text || ''))).join('');
 }
 
+// 🎞️ v0.198: o que a pessoa mandou além do texto. No destaque, a mídia vai para o meio da tela, como na
+// Mídia direta, e o cartão diz o tipo. O GIF da Twitch e o Super Sticker podem vir soltos, dentro do texto (a
+// figura de um presente ou de um emote gigante, não: essa é parte do cartão)
+const midiaGuardada = (message) => (String(message?.midia?.url || '').startsWith('/midia-inscritos/') ? message.midia : null);
+const midiaSolta = (message) => (midiaGuardada(message) ? undefined
+  : (message?.runs || []).find((r) => temImagem(r) && (r.gif === true || (r.figurinha === true && message.superchat?.figurinha === true))));
+function midiaDoMeio(message) {
+  const solta = midiaSolta(message);
+  return solta ? { tipo: 'imagem', url: solta.url, nome: solta.alt } : midiaGuardada(message);
+}
+function tipoDaMidia(message) {
+  const m = midiaGuardada(message), solta = midiaSolta(message);
+  if (solta) return solta.gif === true ? 'gif' : 'figurinha';
+  if (!m) return soORotulo(message) ? message.anexoErro.tipo : '';
+  if (m.figurinha === true || m.tipo === 'lottie' || m.nome === 'figurinha') return 'figurinha';
+  if (m.gif === true || (m.tipo === 'imagem' && /\.gif$/i.test(m.url))) return 'gif';
+  return Object.hasOwn(TIPO_DO_ANEXO, m.tipo) ? m.tipo : 'arquivo';
+}
+// «[foto]», ou «[foto que não chegou]», é o que o programa escreve quando a pessoa manda só a mídia: não é
+// comentário dela
+function soORotulo(message) {
+  const m = midiaGuardada(message), e = !m && message?.anexoErro;
+  const rotulo = m ? m.nome : e && Object.hasOwn(TIPO_DO_ANEXO, e.tipo) ? `${e.nome} que não chegou` : null;
+  return rotulo !== null && messageText(message).trim() === `[${rotulo}]`;
+}
+function tipoElement(tipo, classe = 'tipo-midia') {
+  const el = document.createElement('span');
+  el.className = classe;
+  el.textContent = TIPO_DO_ANEXO[tipo] || '';
+  return el;
+}
+
 // 🎙️ v0.140: a pessoa escreveu alguma coisa junto do áudio/vídeo? Um emote
 // sozinho também conta como recado. É o que decide, no painel, se a
-// transcrição chega aberta ou recolhida — e, na tela do público, se vale a
-// pena anunciar «[mensagem de áudio]» num cartão que já tem o que ler.
+// transcrição chega aberta ou recolhida — e, na tela do público, se o cartão
+// já tem o que ler sem a etiqueta do tipo.
 function temComentarioEscrito(message) {
-  return (message?.runs || []).some((r) => r.type === 'emote' || String(r.text || '').trim());
+  return !soORotulo(message) && (message?.runs || []).some((r) => r.type === 'emote' || String(r.text || '').trim());
 }
 
 // Conexao WebSocket com reconexao automatica.
@@ -1962,12 +2089,13 @@ function luminanciaDaCor(cor) {
 }
 
 // ✍️ v0.193: a letra em cima da cor de destaque — branca, ou escura quando o destaque é claro demais para o branco
-// (amarelo, verde-limão, ciano): o contraste do branco abaixo de 2,5 deixava o texto dos botões ilegível
+// (amarelo, verde-limão, ciano, laranja, rosa): com o contraste do branco abaixo de 4, vale a que se lê melhor (v0.198)
 function acertarTextoDoDestaque() {
   const raiz = document.documentElement;
   const m = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(raiz).getPropertyValue('--accent').trim());
   if (!m) { raiz.style.removeProperty('--accent-txt'); return; }
-  raiz.style.setProperty('--accent-txt', 1.05 / (luminanciaDaCor(m[0]) + 0.05) < 2.5 ? '#14110a' : '#ffffff');
+  const luz = luminanciaDaCor(m[0]) + 0.05, branco = 1.05 / luz, escuro = luz / (luminanciaDaCor('#14110a') + 0.05);
+  raiz.style.setProperty('--accent-txt', branco < 4 && escuro > branco ? '#14110a' : '#ffffff');
 }
 
 // 🖌️ v0.193: o desenho do tema — a forma dos cartões, dos botões e das barras (temas.css, pela classe «desenho-…» no
@@ -2007,7 +2135,7 @@ function montarEnfeite(topo, qual) {
       const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${modo.cores.length * modo.passo}' height='18'>${pecas}</svg>`;
       h += `<i style="background-image:url(&quot;data:image/svg+xml,${encodeURIComponent(svg)}&quot;);${espera(k * 17)}"></i>`;
     }
-  } else for (let i = 0; i < (modo || 0); i++) h += `<i style="left:${qual === 'mar' ? '' : ((i + 0.5) * 100 / modo).toFixed(1) + '%'};${espera((i * 20) % 66)}"></i>`;
+  } else for (let i = 0; i < (modo || 0); i++) h += `<i style="left:${TEMA_ENFEITES_INTEIROS.includes(qual) ? '' : ((i + 0.5) * 100 / modo).toFixed(1) + '%'};${espera((i * 20) % 66)}"></i>`;
   e.innerHTML = h;
 }
 // 🎄 o pisca-pisca: 40 lâmpadas numa faixa debaixo da barra; só a opacidade se mexe, em 24 passos por piscada, todas juntas
@@ -3223,6 +3351,20 @@ const TEMA_DESENHOS = [
   { id: 'junino', nome: '🌽 Festa Junina' },
   { id: 'criancas', nome: '🎈 Dia das Crianças' },
   { id: 'bruxas', nome: '🎃 Dia das Bruxas' },
+  { id: 'padrao', nome: '🌙 Padrão' },
+  { id: 'roxo', nome: '🟣 Roxo profundo' },
+  { id: 'oceano', nome: '🌊 Oceano' },
+  { id: 'floresta', nome: '🌲 Floresta' },
+  { id: 'fogo', nome: '🔥 Brasa' },
+  { id: 'rosa', nome: '🌸 Rosa neon' },
+  { id: 'suave', nome: '☀️ Claro suave' },
+  { id: 'papel', nome: '📜 Papel' },
+  { id: 'contraste', nome: '⚡ Alto contraste' },
+  { id: 'retro8bit', nome: '👾 Retrô' },
+  { id: 'estrelas', nome: '✨ Céu estrelado' },
+  { id: 'bolhas', nome: '🫧 Bolhas' },
+  { id: 'retro', nome: '🕹️ Anos 80' },
+  { id: 'festa', nome: '🎉 Festa' },
 ];
 const TEMA_DESENHO_PADROES = {
   desenho: '',              // '' | um id de TEMA_DESENHOS
@@ -3238,7 +3380,11 @@ const TEMA_ENFEITES = {
   aurora: 14, mar: 2, reveillon: 26, bruxas: 12, manha: 0, radar: 0, pascoa: 0, criancas: 0,
   carnaval: { passo: 16, forma: 'M0 0h3v15H0zM5 0h3v15H5zM10 0h3v15h-3z', cores: ['#ffd23f', '#22d18b', '#ff4f9a', '#46b8ff', '#ff7a3c', '#b26bff'] },
   junino: { passo: 19, forma: 'M0 0h14v15l-7-5-7 5z', cores: ['#e53935', '#ffd23f', '#2f74c0', '#3a9a4c', '#fff1cf', '#d81b60'] },
+  padrao: 1, roxo: 12, oceano: 0, floresta: 10, fogo: 14, rosa: 1, suave: 0, papel: 0, retro8bit: 2, estrelas: 16, bolhas: 0, retro: 0,
+  festa: { passo: 18, forma: 'M9 2.5a4 4 0 1 1-.01 0z', cores: ['#ffb300', '#ff4f8b', '#3ddcff', '#7ae582', '#b56bff', '#fff1cf'] },
 };
+// os que andam em camadas de ponta a ponta: a peça não tem lugar marcado
+const TEMA_ENFEITES_INTEIROS = ['mar', 'padrao', 'rosa', 'retro8bit'];
 function temaDesenhoOpcoes(t) {
   const o = t && typeof t === 'object' ? t : {};
   const num = (v, min, max, d) => { const n = Number(v); return v !== '' && v !== null && Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : d; };
@@ -3266,6 +3412,18 @@ const TEMA_CENARIOS = [
   { id: 'arraial', nome: '🌽 Arraial' },
   { id: 'brinquedos', nome: '🎈 Caixa de brinquedos' },
   { id: 'assombracao', nome: '🎃 Mansão mal-assombrada' },
+  { id: 'gruta', nome: '💎 Gruta de cristais' },
+  { id: 'farol', nome: '⛵ Noite no farol' },
+  { id: 'mata', nome: '🌲 Mata encantada' },
+  { id: 'brasas', nome: '🔥 Leito de brasas' },
+  { id: 'letreiros', nome: '🌸 Rua de neon' },
+  { id: 'nuvens', nome: '☁️ Nuvens de papel' },
+  { id: 'mapa', nome: '🗺️ Mapa do tesouro' },
+  { id: 'fliperama', nome: '👾 Fase de fliperama' },
+  { id: 'observatorio', nome: '🔭 Observatório' },
+  { id: 'banho', nome: '🛁 Banho de espuma' },
+  { id: 'palmeiras', nome: '🌴 Palmeiras ao entardecer' },
+  { id: 'pista', nome: '🕺 Pista de dança' },
 ];
 // Lê um tema e devolve as opções já dentro dos limites (o motor confia nisto)
 function temaAnimOpcoes(t) {
@@ -3334,47 +3492,57 @@ function corGirar(hex, graus, satMais = 0, luzMais = 0) {
 // animados nasceram no mini Mesa (v0.163) e agora vestem o programa inteiro.
 const TEMAS_PRONTOS = [
   // 🌙 O Padrão não guarda cores (ele LIMPA as suas, e o programa volta às
-  // de fábrica) — «amostra» existe só para o cartão mostrar quais são elas,
-  // as mesmas do :root do painel e das configurações
-  { id: 'padrao', nome: '🌙 Padrão', tema: {}, amostra: {
+  // de fábrica, no claro ou no escuro) — só o desenho. A «amostra» existe para
+  // o cartão mostrar quais são elas, as mesmas do :root do painel e das configurações
+  // 🏞️ v0.198: todos têm cenário e desenho próprios — as cores, os cantos, a transparência, a cena de fundo, os cartões, os
+  // botões, o enfeite da barra e os overlays da live combinam entre si (o Padrão e o Alto contraste ficam sem cenário)
+  { id: 'padrao', nome: '🌙 Padrão', tema: { desenho: 'padrao' }, amostra: {
     corFundo: '#0d1117', corPainel: '#161b22', corPainel2: '#1c2330', corDestaque: '#7c3aed', corTexto: '#e6edf3' } },
   { id: 'roxo', nome: '🟣 Roxo profundo', tema: {
-    corFundo: '#140b1f', corPainel: '#1e1030', corPainel2: '#2a1743', corTexto: '#f0e7ff',
-    corSuave: '#a992c9', corBorda: '#3d2359', corDestaque: '#a855f7', cantos: 18 } },
+    corFundo: '#150826', corPainel: '#1f0f36', corPainel2: '#291545', corTexto: '#f3eaff',
+    corSuave: '#bba3da', corBorda: '#4d2c79', corDestaque: '#b06cf7', cantos: 14,
+    animacao: 'gruta', animIntensidade: 70, animBrilho: 70, desenho: 'roxo', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 20 } },
   { id: 'oceano', nome: '🌊 Oceano', tema: {
-    corFundo: '#08131f', corPainel: '#0e2033', corPainel2: '#132c45', corTexto: '#e3f2fd',
-    corSuave: '#8bb0cc', corBorda: '#1d3d5c', corDestaque: '#22a6f0', cantos: 16 } },
+    corFundo: '#06172a', corPainel: '#0c2741', corPainel2: '#103252', corTexto: '#e8f5ff',
+    corSuave: '#98bcd8', corBorda: '#21567f', corDestaque: '#3db8ff', cantos: 14,
+    animacao: 'farol', animIntensidade: 70, animBrilho: 70, animVento: 10, desenho: 'oceano', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 18 } },
   { id: 'floresta', nome: '🌲 Floresta', tema: {
-    corFundo: '#0b1712', corPainel: '#12241c', corPainel2: '#1a3327', corTexto: '#e6f5ec',
-    corSuave: '#95bda6', corBorda: '#234634', corDestaque: '#2ecc71', cantos: 14 } },
+    corFundo: '#0b1d15', corPainel: '#11281d', corPainel2: '#163425', corTexto: '#ecf9ef',
+    corSuave: '#a6cbb2', corBorda: '#2f5f45', corDestaque: '#5fd47a', cantos: 14,
+    animacao: 'mata', animIntensidade: 70, animBrilho: 65, animVento: 10, desenho: 'floresta', painelOpacidade: 88, cartaoOpacidade: 91, colunasOpacidade: 30 } },
   { id: 'fogo', nome: '🔥 Brasa', tema: {
-    corFundo: '#1a0d08', corPainel: '#2a150d', corPainel2: '#3a1d12', corTexto: '#ffeee4',
-    corSuave: '#d0a48e', corBorda: '#4d2718', corDestaque: '#ff6b35', cantos: 12 } },
+    corFundo: '#150a07', corPainel: '#241310', corPainel2: '#301a14', corTexto: '#fff0e6',
+    corSuave: '#dcb09a', corBorda: '#633220', corDestaque: '#ff7a33', cantos: 8,
+    animacao: 'brasas', animIntensidade: 70, animBrilho: 70, animVento: 6, desenho: 'fogo', painelOpacidade: 84, cartaoOpacidade: 88, colunasOpacidade: 20 } },
   { id: 'rosa', nome: '🌸 Rosa neon', tema: {
-    corFundo: '#160a14', corPainel: '#241021', corPainel2: '#33172e', corTexto: '#ffe9f7',
-    corSuave: '#c795b7', corBorda: '#482240', corDestaque: '#ff2d95', cantos: 20 } },
+    corFundo: '#160713', corPainel: '#230d20', corPainel2: '#2f122b', corTexto: '#ffeefa',
+    corSuave: '#d8a7c8', corBorda: '#5f2755', corDestaque: '#ff4fa8', cantos: 22,
+    animacao: 'letreiros', animIntensidade: 70, animBrilho: 75, animVento: 8, desenho: 'rosa', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 20 } },
   { id: 'claro', nome: '☀️ Claro suave', tema: {
-    corFundo: '#f4f6fb', corPainel: '#ffffff', corPainel2: '#eef1f7', corTexto: '#1a2330',
-    corSuave: '#5c6b7f', corBorda: '#dde3ec', corDestaque: '#4f46e5', cantos: 16 } },
+    corFundo: '#eef1fb', corPainel: '#ffffff', corPainel2: '#ffffff', corTexto: '#1c2440',
+    corSuave: '#565f7c', corBorda: '#d3d9ee', corDestaque: '#4f46e5', cantos: 18,
+    animacao: 'nuvens', animIntensidade: 70, animVento: 10, desenho: 'suave', painelOpacidade: 86, cartaoOpacidade: 94, colunasOpacidade: 28 } },
   { id: 'papel', nome: '📜 Papel', tema: {
-    corFundo: '#f5efe2', corPainel: '#fffaf0', corPainel2: '#efe6d5', corTexto: '#2f2a22',
-    corSuave: '#7a6f5d', corBorda: '#ddd0b8', corDestaque: '#b8860b', fonte: 'Georgia', cantos: 8 } },
+    corFundo: '#f5efe2', corPainel: '#fffaf0', corPainel2: '#fffcf5', corTexto: '#2f2a22',
+    corSuave: '#695e4b', corBorda: '#cdb992', corDestaque: '#8a5a12', fonte: 'Georgia', cantos: 3,
+    animacao: 'mapa', animIntensidade: 65, animVento: 8, desenho: 'papel', painelOpacidade: 90, cartaoOpacidade: 95, colunasOpacidade: 30 } },
   { id: 'contraste', nome: '⚡ Alto contraste', tema: {
-    corFundo: '#000000', corPainel: '#0d0d0d', corPainel2: '#1a1a1a', corTexto: '#ffffff',
-    corSuave: '#cccccc', corBorda: '#555555', corDestaque: '#ffe600', tamTexto: 110, cantos: 4 } },
+    corFundo: '#000000', corPainel: '#000000', corPainel2: '#0d0d0d', corTexto: '#ffffff',
+    corSuave: '#dddddd', corBorda: '#8f8f8f', corDestaque: '#ffe600', tamTexto: 110, cantos: 0, desenho: 'contraste' } },
   { id: 'retro8bit', nome: '👾 Retrô', tema: {
-    corFundo: '#0b0f0b', corPainel: '#111a11', corPainel2: '#16241a', corTexto: '#9dff9d',
-    corSuave: '#5fa05f', corBorda: '#1f3a24', corDestaque: '#39ff14', fonte: 'Courier New', cantos: 2 } },
+    corFundo: '#060d06', corPainel: '#0c170c', corPainel2: '#102010', corTexto: '#c6ffc0',
+    corSuave: '#86c981', corBorda: '#2f7030', corDestaque: '#39ff14', fonte: 'Courier New', cantos: 0,
+    animacao: 'fliperama', animIntensidade: 70, animBrilho: 60, desenho: 'retro8bit', painelOpacidade: 86, cartaoOpacidade: 90, colunasOpacidade: 24 } },
   // 🎬 os animados: o fundo se mexe (a animação pode ser trocada ou desligada)
-  // 🏞️ v0.193: os que têm cenário e desenho próprios — as cores, os cantos, a transparência, a cena de fundo, os cartões, os
-  // botões e o enfeite da barra combinam entre si
   { id: 'aurora', nome: '🌌 Aurora', tema: {
     corFundo: '#050a17', corPainel: '#0b1630', corPainel2: '#0f1d3a', corTexto: '#eafcff',
     corSuave: '#93b3cf', corBorda: '#27507a', corDestaque: '#5df2b6', cantos: 16,
     animacao: 'boreal', animIntensidade: 75, animFaixas: 4, animBrilho: 75, desenho: 'aurora', painelOpacidade: 74, cartaoOpacidade: 82, colunasOpacidade: 18 } },
   { id: 'estrelas', nome: '✨ Céu estrelado', tema: {
-    corFundo: '#05070f', corPainel: '#0c1020', corPainel2: '#12172a', corTexto: '#f0f2ff',
-    corSuave: '#8890b0', corBorda: '#2c3350', corDestaque: '#ffd166', cantos: 14, animacao: 'estrelas', animIntensidade: 75, animBrilho: 80, animPontas: 6, animCintilacao: 80, animCadentes: 40, animNebulosa: 50 } },
+    corFundo: '#05070f', corPainel: '#0d1330', corPainel2: '#131b3f', corTexto: '#f3f5ff',
+    corSuave: '#a2abd3', corBorda: '#333f7a', corDestaque: '#ffd166', cantos: 16,
+    animacao: 'estrelas', animCenario: 'observatorio', animIntensidade: 70, animBrilho: 80, animPontas: 6, animCintilacao: 80, animCadentes: 45, animNebulosa: 30,
+    desenho: 'estrelas', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 18 } },
   { id: 'natal', nome: '🎄 Natal', tema: {
     corFundo: '#0a1d14', corPainel: '#0f2d1d', corPainel2: '#143825', corTexto: '#fff8ef',
     corSuave: '#a9ceb6', corBorda: '#2b5f40', corDestaque: '#e5383b', cantos: 16,
@@ -3417,24 +3585,39 @@ const TEMAS_PRONTOS = [
     corSuave: '#c3a9d8', corBorda: '#5a2d80', corDestaque: '#ff7a1a', cantos: 12,
     animacao: 'assombracao', animIntensidade: 75, animBrilho: 70, animVento: 10, desenho: 'bruxas', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 18 } },
   { id: 'bolhas', nome: '🫧 Bolhas', tema: {
-    corFundo: '#062a3a', corPainel: '#0a3a50', corPainel2: '#0f4a66', corTexto: '#e8fbff',
-    corSuave: '#86bfd0', corBorda: '#1f6f8f', corDestaque: '#38bdf8', cantos: 20, animacao: 'bolhas', animIntensidade: 65, animReflexo: true, animBrilho: 60 } },
+    corFundo: '#062a3a', corPainel: '#0a3b52', corPainel2: '#0d4760', corTexto: '#ecfcff',
+    corSuave: '#a6d6e3', corBorda: '#2b82a3', corDestaque: '#6fdcff', cantos: 24,
+    animacao: 'bolhas', animCenario: 'banho', animIntensidade: 65, animReflexo: true, animBrilho: 60, desenho: 'bolhas', painelOpacidade: 84, cartaoOpacidade: 87, colunasOpacidade: 22 } },
   { id: 'retro', nome: '🕹️ Anos 80', tema: {
-    corFundo: '#12021f', corPainel: '#1c0530', corPainel2: '#2a0a4a', corTexto: '#ffe9ff',
-    corSuave: '#c58fd6', corBorda: '#6a1f9a', corDestaque: '#ff2fb9', cantos: 10, animacao: 'grade', animIntensidade: 70, animSol: true, animBrilho: 75, animHorizonte: 45 } },
+    corFundo: '#12021f', corPainel: '#1c0533', corPainel2: '#270a45', corTexto: '#ffeaff',
+    corSuave: '#d3a6e3', corBorda: '#7c2db3', corDestaque: '#ff4fc3', cantos: 8,
+    animacao: 'grade', animCenario: 'palmeiras', animIntensidade: 70, animSol: true, animBrilho: 75, animHorizonte: 45, desenho: 'retro', painelOpacidade: 82, cartaoOpacidade: 86, colunasOpacidade: 20 } },
   { id: 'festa', nome: '🎉 Festa', tema: {
-    corFundo: '#17111f', corPainel: '#221a2e', corPainel2: '#2c2140', corTexto: '#fff4e0',
-    corSuave: '#b8a5c9', corBorda: '#4d3a66', corDestaque: '#ffb300', cantos: 16, animacao: 'confete', animIntensidade: 70, animFormas: 'mistas', animBrilho: 60 } },
+    corFundo: '#17111f', corPainel: '#241a33', corPainel2: '#2d2140', corTexto: '#fff6e6',
+    corSuave: '#c7b6da', corBorda: '#5d4785', corDestaque: '#ffc02e', cantos: 16,
+    animacao: 'confete', animCenario: 'pista', animIntensidade: 70, animFormas: 'mistas', animBrilho: 60, desenho: 'festa', painelOpacidade: 84, cartaoOpacidade: 88, colunasOpacidade: 20 } },
 ];
-// os grupos da galeria (v0.193): parados, animados, com cenário e comemorações
+// os grupos da galeria (v0.193): parados, com cenário e comemorações
 const TEMA_GRUPOS = [
   { id: 'parados', nome: '🎨 Parados' },
-  { id: 'animados', nome: '🎬 Animados' },
   { id: 'cenarios', nome: '🏞️ Com cenário' },
   { id: 'festas', nome: '🎉 Comemorações' },
 ];
 const temaGrupo = (p) => (['natal', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas'].includes(p.id) ? 'festas'
-  : p.tema.desenho ? 'cenarios' : p.tema.animacao && p.tema.animacao !== 'nenhuma' ? 'animados' : 'parados');
+  : p.tema.animacao ? 'cenarios' : 'parados');
+// 🏞️ v0.198: os temas que ganharam visual novo, pelas cores que tinham antes (fundo, painel e destaque; '' = quem nunca escolheu
+// tema). Quem veste um deles continua como está: a página de temas avisa e troca com um clique, se a pessoa quiser
+const TEMAS_DE_ANTES = {
+  '': 'padrao', '#140b1f#1e1030#a855f7': 'roxo', '#08131f#0e2033#22a6f0': 'oceano', '#0b1712#12241c#2ecc71': 'floresta', '#1a0d08#2a150d#ff6b35': 'fogo',
+  '#160a14#241021#ff2d95': 'rosa', '#f4f6fb#ffffff#4f46e5': 'claro', '#f5efe2#fffaf0#b8860b': 'papel', '#000000#0d0d0d#ffe600': 'contraste',
+  '#0b0f0b#111a11#39ff14': 'retro8bit', '#05070f#0c1020#ffd166': 'estrelas', '#062a3a#0a3a50#38bdf8': 'bolhas', '#12021f#1c0530#ff2fb9': 'retro', '#17111f#221a2e#ffb300': 'festa',
+};
+function temaComVisualNovo(t) {
+  const o = t || {};
+  if (o.desenho) return null;
+  const daCor = TEMAS_DE_ANTES[['corFundo', 'corPainel', 'corDestaque'].map((c) => String(o[c] || '')).join('').toLowerCase()];
+  return TEMAS_PRONTOS.find((p) => (o.nome ? p.nome === o.nome : p.id === daCor) && Object.values(TEMAS_DE_ANTES).includes(p.id)) || null;
+}
 // As animações de fundo (a mesma lista no card 🎨 Temas e no mini Mesa)
 const TEMA_ANIMACOES = [
   { id: 'nenhuma', nome: '⏹ Nenhuma' },
@@ -3457,6 +3640,14 @@ const TEMA_ANIMACOES = [
   { id: 'arraial', nome: '🌽 Arraial' },
   { id: 'brinquedos', nome: '🎈 Caixa de brinquedos' },
   { id: 'assombracao', nome: '🎃 Mansão mal-assombrada' },
+  { id: 'gruta', nome: '💎 Gruta de cristais' },
+  { id: 'farol', nome: '⛵ Noite no farol' },
+  { id: 'mata', nome: '🌲 Mata encantada' },
+  { id: 'brasas', nome: '🔥 Leito de brasas' },
+  { id: 'letreiros', nome: '🌸 Rua de neon' },
+  { id: 'nuvens', nome: '☁️ Nuvens de papel' },
+  { id: 'mapa', nome: '🗺️ Mapa do tesouro' },
+  { id: 'fliperama', nome: '👾 Fase de fliperama' },
 ];
 const temaAnimacaoOk = (id) => TEMA_ANIMACOES.some((a) => a.id === id);
 
@@ -3576,6 +3767,9 @@ function pacoteOverlaysDoTema(tema, d) {
     pacote.widgets[kind] = { bgColor: painel || dk.bgColor, textColor: texto || dk.textColor, accentColor: destaque || dk.accentColor, borderRadius: cantos ?? dk.borderRadius };
   }
   pacote.widgets.qr = { borderRadius: cantos ?? (dw.qr || {}).borderRadius };
+  // 📅 v0.198: a data do relógio é miudinha, e nem todo destaque se lê desse tamanho (o vermelho do Natal, o violeta de fábrica)
+  const rl = pacote.widgets.relogio;
+  if (tema.desenho) rl.accentColor = corQueSeLe(rl.accentColor, rl.bgColor, 4.6);
   return pacote;
 }
 // sem cartão — arte própria no lugar dele, ou fundo transparente —, quem manda é o visual da pessoa: o tema não mexe em nada ali
@@ -3628,15 +3822,26 @@ function vestirOverlay(el, s, lugar, semCartao, cor) {
   el.classList.toggle('ov-vestido', veste);
   el.classList.toggle('ov-claro', veste && luzDaCor(cor) > 150);
 }
-// o nome de quem comenta num cartão claro vestido pelo tema: as cores claras (o verde do Kick, por exemplo) sumiriam.
-// 🪙 v0.195: no cartão colorido de um resgate ou presente (`fundo` = a cor do cartão por baixo) somem as escuras: roxo no roxo
-function corDoNomeNoTema(cor, el, fundo) {
-  if (!el || !/^#[0-9a-f]{6}$/i.test(cor || '')) return cor;
-  const c = cor.slice(1).match(/../g).map((x) => parseInt(x, 16));
-  const luz = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-  const hex = (f) => '#' + c.map((x) => Math.round(f(x)).toString(16).padStart(2, '0')).join('');
-  if (el.classList.contains('ov-claro')) return luz <= 105 ? cor : hex((x) => x * 105 / luz);
-  return fundo && luz < 180 && luzDaCor(fundo) <= 150 ? hex((x) => x + (255 - x) * (180 - luz) / (255 - luz)) : cor;
+// a mesma cor, andando para o branco (ou para o preto) só o bastante para se ler em cima de `fundo` (contraste pela norma)
+function corQueSeLe(cor, fundo, minimo = 5) {
+  const eCor = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
+  if (!eCor(cor) || !eCor(fundo)) return cor;
+  const c = cor.slice(1).match(/../g).map((x) => parseInt(x, 16)), atras = luminanciaDaCor(fundo) + 0.05;
+  const ponta = atras < 0.23 ? 255 : 0; // o lado em que ainda cabe contraste
+  for (let passo = 0; ; passo++) {
+    const tom = '#' + c.map((x) => Math.round(x + (ponta - x) * passo / 20).toString(16).padStart(2, '0')).join(''), luz = luminanciaDaCor(tom) + 0.05;
+    if (passo === 20 || Math.max(luz, atras) / Math.min(luz, atras) >= minimo) return passo ? tom : cor;
+  }
+}
+// a cor do nome de quem comenta, em cima do cartão: a da rede (ou a da pessoa) nem sempre se lê — o roxo da Twitch no escuro, o ciano
+// no branco, o vermelho do YouTube no Super Chat vermelho. Ela anda para o branco, ou para o preto, só o bastante (contraste 5).
+// `cartao` = a cor do cartão (vazia: não há cartão); `tinta` = a da doação ou do resgate, que tinge um terço dele. Num cartão sem o
+// desenho de um tema e sem tinta o nome fica como sempre foi, na cor pura
+function corDoNomeNoTema(cor, el, cartao, tinta) {
+  const eCor = (h) => /^#[0-9a-f]{6}$/i.test(h || ''), rgb = (h) => h.slice(1).match(/../g).map((x) => parseInt(x, 16));
+  if (!el || !eCor(cartao) || !(eCor(tinta) || el.classList.contains('ov-vestido'))) return cor;
+  const fundo = eCor(tinta) ? '#' + rgb(cartao).map((x, i) => Math.round(x * 0.67 + rgb(tinta)[i] * 0.33).toString(16).padStart(2, '0')).join('') : cartao;
+  return corQueSeLe(cor, fundo);
 }
 // avisa a página da live quando uma festa começa ou acaba com ela aberta (confere a cada 30 s)
 function aoMudarFestaDosOverlays(ajustes, fn) {

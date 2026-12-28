@@ -5,6 +5,7 @@ const { criarCaminhos } = require('./caminhos');
 const { presente, quantia, umaLinha, corDosBits } = require('./moedas');
 const { ligar, criarRetomada } = require('./retomada');
 const { feito, pessoa, modosQueMudaram } = require('./moderacao');
+const { marca, resposta, comMarcas } = require('./marcas');
 
 const IRC_URL = process.env.OBS_TESTE_TWITCH_IRC || 'wss://irc-ws.chat.twitch.tv:443';
 // 🛡️ v0.172: as consultas HTTP da Twitch (catálogo de selos, histórico,
@@ -157,6 +158,8 @@ async function catalogoDeRecompensas(canal, clientId, forcar) {
 }
 
 // Cargos que o painel já desenha bonito por conta própria
+// As cores do /announce («PRIMARY» é a cor do canal, que a Twitch não diz)
+const CORES_DO_ANUNCIO = { BLUE: '#00d6d6', GREEN: '#00db84', ORANGE: '#ffb31a', PURPLE: '#9146ff' };
 const CARGOS_TWITCH = {
   broadcaster: 'dono',
   moderator: 'mod',
@@ -500,6 +503,7 @@ class TwitchConnector {
     // próprias do canal...). Os cargos principais o painel desenha do seu
     // jeito; o resto aparece com a arte da própria Twitch.
     const selos = [];
+    const meses = quantia(/(?:^|,)(?:subscriber|founder)\/(\d+)/.exec(tags['badge-info'] || '')?.[1]); // 🏷️ v0.198
     for (const parte of badgesTag.split(',')) {
       if (!parte) continue;
       const barra = parte.lastIndexOf('/');
@@ -511,6 +515,7 @@ class TwitchConnector {
         cargo: (Object.hasOwn(CARGOS_TWITCH, conjunto) && CARGOS_TWITCH[conjunto]) || null,
         nome: info?.titulo || conjunto.replace(/[-_]/g, ' '),
         img: info?.img || null,
+        ...(meses && /^(subscriber|founder)$/.test(conjunto) ? { meses } : {}),
       });
     }
 
@@ -571,6 +576,24 @@ class TwitchConnector {
     // No «Emote gigante» quem cresce é o último emote da mensagem
     const gigante = mimo && tipoMsg === 'gigantified-emote-message' ? runs.findLast((r) => r.type === 'emote' && !r.gif) : null;
     if (gigante) { gigante.figurinha = true; gigante.url = gigante.url.replace(/\/2\.0$/, '/3.0'); }
+    // 🏷️ v0.198: o que a Twitch diz do comentário, além dos selos (no chat compartilhado, o aviso
+    // de outro canal traz o nome verdadeiro dele em source-msg-id)
+    const aviso = comando === 'USERNOTICE' ? String(tags['source-msg-id'] || tags['msg-id'] || '') : '';
+    const extras = comMarcas({
+      marcas: [
+        !daqui && marca('outroCanal'),
+        daqui && tags['first-msg'] === '1' && marca('primeira'),
+        daqui && tags['returning-chatter'] === '1' && marca('voltou'),
+        aviso === 'announcement' && marca('anuncio', { cor: CORES_DO_ANUNCIO[tags['msg-param-color']] }),
+        (aviso === 'sub' || aviso === 'resub') && marca('inscricao', { meses: tags['msg-param-cumulative-months'], nova: aviso === 'sub' }),
+        aviso === 'viewermilestone' && tags['msg-param-category'] === 'watch-streak' && marca('sequencia', { quantas: tags['msg-param-value'] }),
+      ],
+      resposta: tags['reply-parent-msg-id'] ? resposta({
+        id: tags['reply-parent-msg-id'], para: tags['reply-parent-display-name'] || tags['reply-parent-user-login'],
+        login: tags['reply-parent-user-login'], texto: tags['reply-parent-msg-body'],
+      }) : null,
+      acao: !!action,
+    });
     // ATENÇÃO: aqui existia "do histórico, só o que for mais novo que a última
     // já emitida". Como o histórico É o passado recente, isso descartava tudo
     // depois de qualquer reconexão. Quem barra repetição é o servidor, pelo id.
@@ -591,6 +614,7 @@ class TwitchConnector {
       badges,
       selos,
       subTier,
+      ...extras,
       runs,
       timestamp: sentTs,
       ...(fromHistory ? { fromHistory: true } : {}),

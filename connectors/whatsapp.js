@@ -21,11 +21,14 @@ const formato = require('./formato.js');
 
 const https = require('https');
 const http = require('http');
+const { GRANDE_DEMAIS, NAO_GUARDOU, tipoDoMime, naoVeio, doAnexo, rotuloDoAnexo } = require('./anexo');
 const { novaEspera } = require('./retomada');
 const { medirRelogio, horaDaRede } = require('./caminhos');
 const { feito, pessoa } = require('./moderacao');
+const { marca, resposta, seloAdmin, comMarcas, criarAdmins } = require('./marcas');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
+const digitosDe = (v) => String(v || '').replace(/@.*$/, '').replace(/:.*$/, '').replace(/\D/g, '');
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
 const JANELA_SOBREPOSICAO_S = 90;        // relê um pouquinho do passado (dedupe pelo id)
 
@@ -46,7 +49,7 @@ function requisicao(urlTexto, { method = 'GET', body = null, token = '', timeout
         total += c.length;
         // 🔒 v0.127.1: passou do teto? Derruba a resposta na hora, em vez de
         // continuar recebendo (e descartando) bytes até o fim
-        if (total > LIMITE_ARQUIVO + 1024) { res.destroy(new Error('resposta maior que o limite')); return; }
+        if (total > LIMITE_ARQUIVO + 1024) { res.destroy(new Error(GRANDE_DEMAIS)); return; }
         partes.push(c);
       });
       res.on('error', reject);
@@ -87,6 +90,9 @@ class WhatsAppConnector {
     this.intervaloMs = intervaloTeste > 0 ? intervaloTeste : Math.max(1000, Number(options.intervaloMs) || 6000);
     this.parado = false;
     this.vistos = new Map(); // o id da mensagem → { quem escreveu, o nome }
+    // 🏷️ v0.198: quem administra cada grupo
+    this.admins = criarAdmins(async (grupo) => new Map(((await this.api(`/groups/${encodeURIComponent(grupo)}`))?.participants || [])
+      .filter((p) => p && /^(admin|creator)$/.test(p.rank)).map((p) => [digitosDe(p.id), true])));
     // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição) ou,
     // se o programa caiu no meio da live, do último comentário que entrou (v0.195)
     this.desde = null; // decidido no start(), quando o gateway já disse que horas são
@@ -152,7 +158,7 @@ class WhatsAppConnector {
       const ids = [];
       // o telefone vem primeiro: é ele que o autorDe usa para o nome da pessoa
       for (const v of obj ? [item.phone, item.id] : [item]) {
-        const d = String(v || '').replace(/@.*$/, '').replace(/:.*$/, '').replace(/\D/g, '');
+        const d = digitosDe(v);
         if (d.length >= 5 && !ids.includes(d)) ids.push(d);
       }
       if (!ids.length) continue;
@@ -162,24 +168,26 @@ class WhatsAppConnector {
     return out;
   }
 
-  async baixar(arquivo, nomeSugerido) {
-    if (typeof this.handlers.salvarMidia !== 'function' || !arquivo) return null;
-    try {
-      if ((arquivo.file_size || 0) > LIMITE_ARQUIVO) return null;
-      // O gateway costuma mandar o link direto; sem ele, busca pelo id
-      const url = arquivo.link
-        ? String(arquivo.link)
-        : `${this.apiBase}/media/${encodeURIComponent(String(arquivo.id || ''))}`;
-      if (!arquivo.link && !arquivo.id) return null;
-      // 🔒 v0.127.1: o Bearer só vai junto quando o arquivo mora no próprio
-      // gateway (como em buscarAvatar) — um link externo não pode ver o token
-      const token = url.startsWith(this.apiBase + '/') ? this.token : '';
-      const r = await requisicao(url, { token, timeoutMs: 60000 });
-      if (r.status !== 200 || !r.corpo.length || r.corpo.length > LIMITE_ARQUIVO) return null;
-      const ext = EXT_POR_MIME[String(arquivo.mime_type || '').split(';')[0]]
-        || (String(arquivo.file_name || nomeSugerido || '').match(/\.([A-Za-z0-9]{1,8})$/) || [])[1] || 'bin';
-      return this.handlers.salvarMidia(r.corpo, ext.toLowerCase(), arquivo.file_name || nomeSugerido);
-    } catch { return null; }
+  // Guarda o arquivo na quarentena local e devolve o endereço dele aqui; sem dar certo, diz o motivo
+  async trazer(arquivo, nomeSugerido) {
+    if ((arquivo.file_size || 0) > LIMITE_ARQUIVO) throw new Error(GRANDE_DEMAIS);
+    if (!arquivo.link && !arquivo.id) throw new Error('a mensagem chegou sem o endereço do arquivo');
+    // O gateway costuma mandar o link direto; sem ele, busca pelo id
+    const url = arquivo.link
+      ? String(arquivo.link)
+      : `${this.apiBase}/media/${encodeURIComponent(String(arquivo.id || ''))}`;
+    // 🔒 v0.127.1: o Bearer só vai junto quando o arquivo mora no próprio
+    // gateway (como em buscarAvatar) — um link externo não pode ver o token
+    const token = url.startsWith(this.apiBase + '/') ? this.token : '';
+    const r = await requisicao(url, { token, timeoutMs: 60000 });
+    if (r.status !== 200) throw new Error(`o servidor respondeu ${r.status}`);
+    if (!r.corpo.length) throw new Error('veio vazio');
+    if (r.corpo.length > LIMITE_ARQUIVO) throw new Error(GRANDE_DEMAIS);
+    const ext = EXT_POR_MIME[String(arquivo.mime_type || '').split(';')[0]]
+      || (String(arquivo.file_name || nomeSugerido || '').match(/\.([A-Za-z0-9]{1,8})$/) || [])[1] || 'bin';
+    const guardado = this.handlers.salvarMidia?.(r.corpo, ext.toLowerCase(), arquivo.file_name || nomeSugerido);
+    if (!guardado) throw new Error(NAO_GUARDOU);
+    return guardado;
   }
 
   // 🖼️ v0.72: foto de perfil do autor pelo gateway (GET /contacts/{id}/profile
@@ -207,38 +215,27 @@ class WhatsAppConnector {
     } catch { this.avatares.set(id, null); } finally { this.avataresPend.delete(id); }
   }
 
-  // A mídia da mensagem, já baixada para a quarentena local
-  async midiaDe(m) {
-    if (m.image) {
-      const url = await this.baixar(m.image, 'foto.jpg');
-      return url ? { tipo: 'imagem', url, nome: m.image.file_name || 'foto' } : null;
-    }
-    if (m.sticker) {
-      const url = await this.baixar(m.sticker, 'figurinha.webp');
-      return url ? { tipo: 'imagem', url, nome: 'figurinha' } : null;
-    }
-    if (m.voice) {
-      const url = await this.baixar(m.voice, 'voz.ogg');
-      return url ? { tipo: 'audio', url, nome: 'mensagem de voz', duracao: m.voice.seconds } : null;
-    }
-    if (m.audio) {
-      const url = await this.baixar(m.audio, m.audio.file_name || 'audio.mp3');
-      return url ? { tipo: 'audio', url, nome: m.audio.file_name || 'áudio', duracao: m.audio.seconds } : null;
-    }
-    if (m.video || m.gif) {
-      const v = m.video || m.gif;
-      const url = await this.baixar(v, v.file_name || 'video.mp4');
-      return url ? { tipo: 'video', url, nome: v.file_name || 'vídeo', duracao: v.seconds } : null;
-    }
-    if (m.document) {
-      const mime = String(m.document.mime_type || '');
-      const url = await this.baixar(m.document, m.document.file_name || 'arquivo.bin');
-      if (!url) return null;
-      const tipo = mime.startsWith('image/') ? 'imagem' : mime.startsWith('video/') ? 'video'
-        : mime.startsWith('audio/') ? 'audio' : 'arquivo';
-      return { tipo, url, nome: m.document.file_name || 'arquivo' };
-    }
+  // O que veio anexado: [o arquivo, o nome para guardar, como as telas o mostram]
+  anexoDe(m) {
+    const video = m.video || m.short || m.gif; // (`short`: o recado em vídeo, redondo)
+    if (m.image) return [m.image, 'foto.jpg', { tipo: 'imagem', nome: m.image.file_name || 'foto' }];
+    if (m.sticker) return [m.sticker, 'figurinha.webp', { tipo: 'imagem', nome: 'figurinha' }];
+    if (m.voice) return [m.voice, 'voz.ogg', { tipo: 'audio', nome: 'mensagem de voz', duracao: m.voice.seconds }];
+    if (m.audio) return [m.audio, m.audio.file_name || 'audio.mp3', { tipo: 'audio', nome: m.audio.file_name || 'áudio', duracao: m.audio.seconds }];
+    if (video) return [video, video.file_name || 'video.mp4', { tipo: 'video', nome: video === m.gif ? 'GIF' : video.file_name || 'vídeo', ...(video === m.gif ? { gif: true } : {}), duracao: video.seconds }]; // 🎞️ v0.198
+    if (m.document) return [m.document, m.document.file_name || 'arquivo.bin', { tipo: tipoDoMime(m.document.mime_type), nome: m.document.file_name || 'arquivo' }];
     return null;
+  }
+
+  // A mídia da mensagem, já baixada para a quarentena local (ou o motivo de não ter vindo)
+  async midiaDe(m) {
+    const [arquivo, guardarComo, como] = this.anexoDe(m) || [];
+    if (!arquivo) return null;
+    try {
+      return { tipo: como.tipo, url: await this.trazer(arquivo, guardarComo), ...como };
+    } catch (err) {
+      return naoVeio('WhatsApp', como, err, [m.type || como.tipo, arquivo.mime_type || 'sem mimetype', `${arquivo.file_size || 0}B`, arquivo.link ? 'link' : 'sem link'].join(' · '));
+    }
   }
 
   // 💬 v0.143: os cartões especiais (enquete, contato, evento, produto do
@@ -277,7 +274,7 @@ class WhatsAppConnector {
     if (tipo === 'live_location') return '📍 Localização ao vivo';
     if (tipo === 'group_invite') return `👥 Convite de grupo${corpo.name ? `: ${String(corpo.name).trim()}` : ''}`;
     // Tipo que este conector ainda não sabe desenhar: anuncia em vez de sumir
-    if (tipo && !['text', 'image', 'video', 'audio', 'voice', 'document', 'sticker', 'gif', 'location', 'system', 'action'].includes(tipo)) {
+    if (tipo && !['text', 'image', 'video', 'audio', 'voice', 'document', 'sticker', 'gif', 'short', 'location', 'system', 'action'].includes(tipo)) {
       return `[mensagem do tipo «${tipo}»]`;
     }
     return '';
@@ -300,6 +297,22 @@ class WhatsAppConnector {
         feito: feito('apagou', { quem: propria ? null : quem, como: propria ? 'propria' : dela ? 'admin' : 'duvida', alvo, em }),
       });
     }
+  }
+
+  // 🏷️ v0.198 — A quem a mensagem responde e se foi encaminhada. Só cita o que também passou por
+  // aqui: nada de antes da live, nem o que o próprio número da live escreveu
+  doContexto(m) {
+    const c = m.context;
+    if (!c || typeof c !== 'object') return {};
+    const vezes = Number(c.forwarding_score) || 0;
+    const out = { marcas: [(c.forwarded === true || vezes > 0) && marca('encaminhada', { muitas: vezes >= 5 })] };
+    const dela = this.vistos.get(String(c.quoted_id || ''));
+    if (dela) {
+      const q = c.quoted_content && typeof c.quoted_content === 'object' ? c.quoted_content : {};
+      const anexo = { image: 'imagem', gif: 'gif', video: 'video', short: 'video', audio: 'audio', voice: 'audio', sticker: 'figurinha', document: 'arquivo' }[c.quoted_type];
+      out.resposta = resposta({ id: 'wa-' + String(c.quoted_id).replace(/[^A-Za-z0-9._-]/g, ''), para: dela.nome, login: dela.autor, texto: q.body || q.caption, anexo });
+    }
+    return out;
   }
 
   async processar(m) {
@@ -325,8 +338,8 @@ class WhatsAppConnector {
       texto = '📍 ' + (partes.length ? partes.join(' — ') + ` (${coords})` : `Localização: ${coords}`);
     }
     if (!texto) texto = this.textoEspecial(m); // 💬 v0.143
-    const midia = await this.midiaDe(m);
-    if (!texto && !midia) return; // avisos de sistema do próprio WhatsApp
+    const anexo = doAnexo(await this.midiaDe(m)), rotulo = rotuloDoAnexo(anexo);
+    if (!texto && !rotulo) return; // avisos de sistema do próprio WhatsApp
     const autorId = String(m.from || m.phone || '').trim();
     if (autorId) this.chatDoAutor.set(autorId, { id: m.chat_id, privado: this.ehPrivado(m.chat_id) });
     // 🖼️ v0.72: foto já conhecida entra junto; desconhecida é buscada em
@@ -334,6 +347,7 @@ class WhatsAppConnector {
     const avatarPronto = this.avatares.get(autorId.replace(/@.*$/, ''));
     if (avatarPronto === undefined) this.buscarAvatar(m);
     const mencoes = this.mencoesDe(m);
+    const grupo = String(m.chat_id || '');
     this.handlers.onMessage({
       platform: 'whatsapp',
       channel: String(m.chat_name || m.chat_id || ''),
@@ -344,8 +358,9 @@ class WhatsAppConnector {
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
       badges: [],
-      runs: runsDoTexto(texto || (midia ? `[${midia.nome}]` : '')),
-      midia: midia || undefined,
+      ...comMarcas({ ...this.doContexto(m), selos: [grupo.endsWith('@g.us') && await this.admins.de(grupo, digitosDe(m.from)) && seloAdmin('whatsapp')] }),
+      runs: texto ? runsDoTexto(texto) : [{ type: 'text', text: rotulo }],
+      ...anexo,
       // 📱 v0.190: quem foi mencionado — o servidor usa e descarta (não grava)
       ...(mencoes.length ? { mencoes } : {}),
       // para responder e moderar direto do painel

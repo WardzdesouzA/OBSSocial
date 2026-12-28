@@ -5,6 +5,7 @@
 const zlib = require('zlib');
 const { criarCaminhos, horaDaRede } = require('./caminhos');
 const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
+const { resposta, selo, comMarcas } = require('./marcas');
 const { ligar, novaEspera, passageiro, criarRetomada } = require('./retomada');
 
 const BROWSER_HEADERS = {
@@ -87,6 +88,20 @@ function* parsePackets(buffer, orcamento = { restante: LIMITE_FRAME }, profundid
 }
 
 // 💬 v0.195: a marca { ts, ct } que a Bilibili dá a cada mensagem é a mesma ao vivo e no histórico
+// 🏷️ v0.198: quem modera a sala, a assinatura do canal («guarda») e a medalha do fã-clube
+// A quem o comentário responde (a Bilibili diz só o nome, dentro de um texto em JSON)
+function respostaDaBilibili(extra) {
+  try { const e = JSON.parse(extra); return e.show_reply && e.reply_uname ? resposta({ para: e.reply_uname, login: Number(e.reply_mid) > 0 ? e.reply_mid : '' }) : null; } catch { return null; }
+}
+const GUARDAS = { 1: 'Governador', 2: 'Almirante', 3: 'Capitão' };
+function selosDaBilibili({ admin, guarda, medalha, nivel }) {
+  const g = GUARDAS[guarda], n = quantia(nivel), nome = umaLinha(medalha, 40);
+  return [
+    admin && selo('bilibili:admin', { cargo: 'mod', nome: 'Administrador da sala' }),
+    g && selo('bilibili:guarda', { nome: g, rotulo: `⚓ ${g}`, dica: `${g}: assinatura do canal na Bilibili` }),
+    nome && n && selo('bilibili:medalha', { nome: `${nome} ${n}`, proprio: true }),
+  ];
+}
 const idDaMarca = (m) => (m && m.ct ? `bili-m-${m.ts}-${umaLinha(m.ct, 40)}` : null);
 
 class BilibiliConnector {
@@ -246,6 +261,8 @@ class BilibiliConnector {
       const hora = Number(info[0]?.[4]);
       this.emit(user[1] || 'anônimo', text, [], null, {
         login: user[0] ? String(user[0]) : null, id: idDaMarca(info[9]), timestamp: Math.abs(hora - horaDaRede()) < 864e5 ? hora : 0,
+        selos: selosDaBilibili({ admin: Number(user[2]) === 1, guarda: info[7], medalha: info[3]?.[1], nivel: info[3]?.[0] }),
+        resposta: respostaDaBilibili(info[0]?.[15]?.extra),
       });
     } else if (cmd === 'SUPER_CHAT_MESSAGE') {
       const d = data.data || {};
@@ -255,7 +272,7 @@ class BilibiliConnector {
         color: d.background_bottom_color || '#00a1d6',
         headerColor: d.background_color || '#00a1d6',
         textColor: '#000000',
-      });
+      }, { selos: selosDaBilibili({ admin: Number(d.user_info?.manager) === 1, guarda: d.user_info?.guard_level, medalha: d.medal_info?.medal_name, nivel: d.medal_info?.medal_level }) });
     } else if (cmd === 'SEND_GIFT' && this.handlers.moeda?.('bilibili')) {
       // 🎁 v0.195 (Labs): nome e quantidade, sem valor (COMBO_SEND só repete estes)
       const d = data.data || {};
@@ -281,6 +298,7 @@ class BilibiliConnector {
       avatar: null,
       badges,
       superchat,
+      ...comMarcas(extra),
       runs: [{ type: 'text', text }],
       timestamp: extra.timestamp || 0, // (sem ela, o servidor põe a da chegada)
       ...(extra.historico ? { fromHistory: true } : {}),
@@ -308,7 +326,10 @@ class BilibiliConnector {
       // duplicar caso o historico seja consultado de novo
       let hash = 0;
       for (const ch of `${item.nickname}|${item.text}`) hash = ((hash * 31) + ch.codePointAt(0)) >>> 0;
-      this.emit(item.nickname || 'anônimo', item.text, [], null, { id: idDaMarca(item.check_info) || `bili-h-${ts}-${hash}`, timestamp: ts, login: uid, historico: true });
+      this.emit(item.nickname || 'anônimo', item.text, [], null, {
+        id: idDaMarca(item.check_info) || `bili-h-${ts}-${hash}`, timestamp: ts, login: uid, historico: true,
+        selos: selosDaBilibili({ admin: Number(item.isadmin) === 1, guarda: item.guard_level, medalha: item.medal?.[1], nivel: item.medal?.[0] }),
+      });
     }
     return true;
   }

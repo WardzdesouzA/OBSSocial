@@ -1,4 +1,21 @@
 {
+  "0.198.0": {
+    "titulo": "🎨 Temas rehechos, etiquetas de cada plataforma y multimedia en el medio de la pantalla",
+    "itens": [
+      "🎨 Los 14 temas de antes se rehicieron: Predeterminado, Púrpura profundo, Océano, Bosque, Brasa, Rosa neón, Claro suave, Papel, Alto contraste, Retro, Cielo estrellado, Burbujas, Años 80 y Fiesta. Las tarjetas, los botones y los overlays del directo tienen ahora el diseño del tema, y casi todos ganaron un escenario animado en el panel.",
+      "✨ ¿Ya usas uno de ellos? Nada cambia solo: en 🎨 Temas, un aviso te pone el nuevo aspecto con un clic y, si no te gusta, te devuelve el de antes. Solo la 📱 Mini Mesa con uno de esos temas ya se abre con el nuevo aspecto.",
+      "🏷️ Etiquetas e insignias de cada plataforma en el comentario destacado, en el chat en vivo y en el panel: a quién responde la persona, primer comentario, meses de suscripción, anuncio, admin del grupo, mensaje reenviado y más. De cada plataforma aparece lo que ella cuenta. Para elegir cuáles mostrar: 🏷️ Distintivos del chat.",
+      "🌟 Las insignias del comentario destacado ahora vienen activadas, también para quien ya usaba el programa, y aparecen incluso en los Super Chats y en los canjes. Para quitarlas: 🌟 Comentario destacado → «Mostrar insignias (mod, miembro...)». Los moldes que guardaste siguen como estaban.",
+      "🎞️ El audio y los GIF del comentario destacado ahora también aparecen en el medio de la pantalla, como la imagen y el video, y la tarjeta dice qué envió la persona. En 🌟 Comentario destacado → 🎞️ Imagen, GIF, video y audio eliges qué mostrar, el tamaño y si el audio y el video se reproducen solos (de fábrica, esperan tu ▶️). Con el Medio directo en pantalla, la multimedia del comentario pasa al espacio libre.",
+      "🖼️ Nueva opción: mostrar o no las fotos y los stickers del público en el chat en vivo. Está en 💬 Chat en vivo → 👁️ Lo que aparece y viene activada, como siempre.",
+      "📨 Los GIF de Telegram y de WhatsApp ahora se tratan como GIF: se reproducen solos, en bucle y sin sonido. Antes llegaban como archivo o como un video detenido.",
+      "📎 Una foto, un audio o un video de Telegram o de WhatsApp que no se descarga ya no hace desaparecer el comentario: aparece diciendo qué envió la persona y, en el panel, por qué no llegó el archivo. Y los videos redondos de WhatsApp ahora también llegan por el gateway.",
+      "👀 En los overlays con el diseño de un tema, el color del nombre, los números y la letra pequeña se ajustan al fondo de la tarjeta, para que se puedan leer. En el panel, las letras de 🙋 Pedidos y de 🔨 Moderación ya no se pierden en el escenario.",
+      "📺 En el panel, los controles de audio y video de la barra «En pantalla ahora» ya no tapan el nombre de quien comentó.",
+      "🔨 Cuando banean a alguien, el comentario antiguo de esa persona que seguía destacado ahora también sale del directo.",
+      "🖥️ En pantallas al 125 %, 150 % y 175 %, desapareció la línea fina en el borde de los adornos de algunos temas."
+    ]
+  },
   "0.197.0": {
     "titulo": "🔨 Moderación en el panel: qué se hizo y quién lo hizo",
     "itens": [

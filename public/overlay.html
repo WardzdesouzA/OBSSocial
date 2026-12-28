@@ -102,6 +102,7 @@
     font-size: 0.75em; background: rgba(255,255,255,0.18); border-radius: 0.4em;
     padding: 0.05em 0.4em;
   }
+  .featured .sc-amount:not(.sc-amount--texto) { text-shadow: none; } /* v0.198: a letra é preta: a sombra escura só borrava */
   .featured .sc-amount {
     font-weight: 800; border-radius: 0.4em; padding: 0.05em 0.45em; color: #000;
     display: inline-block; max-width: 100%; box-sizing: border-box; line-height: 1.25; /* 🪙 v0.195: a etiqueta não se parte entre duas linhas */
@@ -136,6 +137,21 @@
     box-shadow: 0 0 0 1px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.35);
     text-shadow: 0 1px 1px rgba(0,0,0,0.4);
   }
+  /* 🏷️ v0.198: o que a rede conta do comentário. A pílula não se parte entre duas linhas; os meses moram
+     dentro da do cargo; a etiqueta é só contorno, na cor da letra do cartão (vale no claro e no escuro) */
+  .featured .badge { white-space: nowrap; }
+  .featured .badge-tempo { font-weight: 600; }
+  .featured .badge-tempo::before { content: ''; border-left: 1px solid; margin: 0 0.45em; opacity: 0.6; }
+  .featured .badge-marca { position: relative; background: none; box-shadow: none; font-weight: 600; }
+  .featured .badge-marca::before {
+    content: ''; position: absolute; inset: 0; box-sizing: border-box; pointer-events: none;
+    border: 1px solid var(--marca-cor, currentColor); border-radius: inherit; opacity: 0.6;
+  }
+  .featured .badge-marca[style*="--marca-cor"]::before { opacity: 1; border-width: 2px; }
+  /* ↩️ a quem ele responde: uma linha só, menor do que o texto */
+  .featured .citacao { font-size: 0.66em; line-height: 1.35; opacity: 0.88; margin-bottom: 0.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .featured .citacao-nome { font-weight: 700; }
+  .featured .acao { font-style: italic; }
   /* ✍️ v0.145: as quebras de linha da pessoa aparecem também na tela do público */
   .featured .msg-text { line-height: 1.3; word-wrap: break-word; overflow-wrap: anywhere; white-space: pre-wrap; }
   .featured .msg-text code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.92em; }
@@ -144,7 +160,7 @@
      como um complemento discreto logo abaixo. */
   .featured .ov-transcricao { line-height: 1.3; word-wrap: break-word; overflow-wrap: anywhere; }
   .featured .ov-transcricao--extra { font-size: 0.86em; opacity: 0.85; margin-top: 0.15em; }
-  .featured .ov-transcricao--marca { opacity: 0.72; font-style: italic; }
+  .featured .ov-transcricao--marca { opacity: 0.9; font-weight: 600; } /* 🎞️ v0.198: «🖼️ Imagem», «🎧 Áudio»… */
 
   /* 🧩 Modo peças soltas: cada parte do destaque numa posição própria, em %
      do cartão. O cartão vira uma caixa de tamanho fixo (largura máxima ×
@@ -763,15 +779,15 @@
   }
 
   /* 📎 v0.70: mídia do inscrito na tela do público */
-  #midiaPublico { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  #midiaPublico { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw;
     z-index: 60; display: none; flex-direction: column; align-items: center; gap: 0.5em;
     pointer-events: none; }
   #midiaPublico.on { display: flex; animation: fadeIn 0.45s ease-out; }
   #midiaPublico img, #midiaPublico video { max-width: 92vw; max-height: var(--midia-alt, 45vh);
     border-radius: 14px; box-shadow: var(--ov-sombra, 0 1.5vmin 6vmin rgba(0,0,0,0.55)); }
   #midiaPublico .midia-rotulo { font-size: 1.3em; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.8);
-    background: rgba(0,0,0,0.55); padding: 0.25em 0.7em; border-radius: 0.6em; }
-  #midiaPublico.telaCheia { left: 0; top: 0; right: 0; bottom: 0; transform: none;
+    background: rgba(0,0,0,0.55); padding: 0.25em 0.7em; border-radius: 0.6em; overflow-wrap: anywhere; }
+  #midiaPublico.telaCheia { left: 0; top: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none;
     background: rgba(0,0,0,0.78); justify-content: center; z-index: 220; }
   #midiaPublico.telaCheia img, #midiaPublico.telaCheia video { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
   /* 🎧 v0.73: reprodutor bonito de áudio para o público (espelho do painel).
@@ -797,12 +813,17 @@
   .ap-tempo { color: #fff; font-size: 0.95em; white-space: nowrap;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
   .audio-player audio { display: none; }
-  /* 🎟️ v0.119: figurinha guardada como imagem (Super Sticker) na régua de escala */
-  #midiaPublico img.figurinha-midia { height: var(--midia-alt, 45vh); width: auto; max-width: 92vw; object-fit: contain; }
+  /* 🎟️ v0.119: figurinha guardada como imagem (Super Sticker) na régua de escala. 🎞️ v0.198: o GIF também, que
+     costuma ser pequeno; e a figurinha, que tem fundo transparente, fica sem a moldura da foto. A --razao é a
+     largura dividida pela altura (proporcaoDe): os dois crescem até a escala ou até a largura da tela */
+  #midiaPublico .figurinha-midia { width: min(92vw, calc(var(--midia-alt, 45vh) * var(--razao, 1))); height: auto; max-height: none; }
+  #midiaPublico .figurinha-solta { border-radius: 0; box-shadow: none; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.45)); }
+  #midiaPublico.telaCheia .figurinha-midia { width: min(100vw, calc(100vh * var(--razao, 1))); max-height: none; }
   /* 🌀 v0.74: figurinha animada (Lottie) acompanha a régua de escala */
-  #midiaPublico .figurinha-animada { width: var(--midia-alt, 45vh); height: var(--midia-alt, 45vh);
+  #midiaPublico .figurinha-animada { width: min(92vw, var(--midia-alt, 45vh)); height: min(92vw, var(--midia-alt, 45vh));
     max-width: 92vw; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.45)); }
   #midiaPublico .figurinha-animada svg { width: 100%; height: 100%; }
+  #midiaPublico.telaCheia .figurinha-animada { width: min(100vw, 100vh); height: min(100vw, 100vh); max-width: none; }
 
   /* 🖼️🎞️ v0.86: mídia de uma TECLA da Mesa de Trilhas — camada própria
      (não briga com a mídia do inscrito), fade padrão e a sombra dos
@@ -844,6 +865,11 @@
     background: rgba(0,0,0,0.78); justify-content: center; z-index: 224; }
   #midiaDireta.telaCheia img, #midiaDireta.telaCheia video { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
   #midiaDireta.telaCheia iframe { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+  /* 🎞️ v0.198: as três dividem o meio da tela. Quando não há espaço para uma ao lado da outra, a que entrou por
+     último fica na frente */
+  #midiaPublico.na-frente, #midiaTrilha.na-frente, #midiaDireta.na-frente { z-index: 64; }
+  #midiaPublico.telaCheia.na-frente, #midiaTrilha.telaCheia.na-frente, #midiaDireta.telaCheia.na-frente { z-index: 226; }
+  #midiaPublico.quebrada { display: none; } /* o arquivo sumiu, ou o link venceu: nada de ícone quebrado na live */
 </style>
 <style id="custom-css"></style>
 </head>
@@ -1485,7 +1511,29 @@ function nomeColorFor(message, conf) {
 // do destaque junto do destaque (init/featured) e avisa ao vivo quando uma
 // fica pronta. A lista inteira nunca vem para cá.
 // ---------------------------------------------------------------------------
-const MARCA_DA_MIDIA = { audio: '[mensagem de áudio]', video: '[mensagem de vídeo]' };
+// 🎞️ v0.198: a marca vale para tudo o que a pessoa manda (foto, GIF, figurinha…), e vira uma pílula ao lado
+// do nome quando o lugar do comentário já tem o que ler
+const ajusteDaMidia = () => (settings && settings.midiaTela) || {};
+const tipoNoMeio = (tipo) => !!tipo && ajusteDaMidia().meio?.[tipo] !== false;
+const cartaoDizOTipo = () => ajusteDaMidia().tipoNoCartao !== false;
+const temOQueLer = (runs) => (runs || []).some((r) => r.type === 'emote' || String(r.text || '').trim());
+// O texto do cartão: sem o «[foto]» do programa, sem o GIF que já está no meio da tela e sem figurinha
+function runsDoCartao(message) {
+  if (soORotulo(message)) return [];
+  const tipo = tipoDaMidia(message), solta = tipoNoMeio(tipo) || tipo === 'figurinha' ? midiaSolta(message) : null;
+  if (!solta) return message.runs || [];
+  const i = message.runs.indexOf(solta), resto = message.runs.filter((r) => r !== solta);
+  // (sem o GIF, os espaços dos dois lados dele viram um só)
+  if (/\s$/.test(resto[i - 1]?.text || '') && resto[i]?.type === 'text') resto[i] = { ...resto[i], text: resto[i].text.trimStart() };
+  return resto;
+}
+function pilulaDoTipo(message, escrito) {
+  const tipo = tipoDaMidia(message);
+  if (!tipo || !cartaoDizOTipo()) return null;
+  const el = tipoElement(tipo, 'badge badge-marca tipo-midia');
+  if (!escrito && !transcricoesNaTela.has(String(message.midia?.url))) el.style.display = 'none';
+  return el;
+}
 const TRANSCRICOES_MAX = 50;
 const transcricoesNaTela = new Map(); // url → texto pronto
 function guardarTranscricao(info) {
@@ -1500,17 +1548,17 @@ function guardarTranscricao(info) {
   }
 }
 // (temComentarioEscrito mora no render.js — o painel usa a MESMA regra)
-// A caixa da região do comentário para um áudio/vídeo. Devolve null quando a
-// mensagem não traz áudio nem vídeo — aí nada muda no cartão.
-function caixaDaTranscricao(message) {
-  const mid = message && message.midia;
-  const tipo = mid && MARCA_DA_MIDIA[mid.tipo] ? mid.tipo : null;
-  if (!tipo || !String(mid.url || '').startsWith('/midia-inscritos/')) return null;
+// A caixa da região do comentário para uma mídia. Devolve null quando não há
+// mídia, ou quando ela não fala nada e a pessoa escreveu — aí nada muda no cartão.
+function caixaDaTranscricao(message, escrito) {
+  const tipo = tipoDaMidia(message);
+  const fala = !!midiaGuardada(message) && (tipo === 'audio' || tipo === 'video');
+  if (!tipo || (escrito && !fala)) return null;
   const el = document.createElement('div');
   el.className = 'ov-transcricao';
-  el.dataset.turl = String(mid.url);
+  if (fala) el.dataset.turl = String(message.midia.url);
   el.dataset.tipo = tipo;
-  if (temComentarioEscrito(message)) el.dataset.comTexto = '1';
+  if (escrito) el.dataset.comTexto = '1';
   pintarTranscricaoNaTela(el);
   return el;
 }
@@ -1531,8 +1579,8 @@ function pintarTranscricaoNaTela(el) {
   // pronta a caixa fica só esperando, sem marca nenhuma na tela.
   if (comTexto) { el.hidden = true; el.textContent = ''; return; }
   el.removeAttribute('data-no-i18n'); // a marca é NOSSA: essa, sim, traduz
-  el.hidden = false;
-  el.textContent = MARCA_DA_MIDIA[el.dataset.tipo] || '';
+  el.hidden = !cartaoDizOTipo();
+  el.textContent = el.hidden ? '' : TIPO_DO_ANEXO[el.dataset.tipo] || '';
 }
 // A transcrição ficou pronta com o cartão já no ar: repinta só a caixa dela —
 // remontar o cartão reiniciaria a animação de entrada e o reprodutor do áudio.
@@ -1542,6 +1590,8 @@ function aplicarTranscricaoQueChegou(url) {
   for (const el of Array.from(document.querySelectorAll('.ov-transcricao'))) {
     if (el.dataset.turl !== url) continue;
     pintarTranscricaoNaTela(el);
+    const pilula = el.closest('.featured')?.querySelector('.tipo-midia');
+    if (pilula) pilula.style.display = el.dataset.comTexto === '1' || transcricoesNaTela.has(url) ? '' : 'none';
     trocados += 1;
     // no modo peças, o texto que cresceu precisa caber de novo na caixa
     const peca = el.closest('.peca-texto');
@@ -1611,7 +1661,8 @@ function buildFeaturedLivre(message, card) {
   };
   // 🌐 v0.179: nome de espectador — nunca passa pelo tradutor
   const nomeEl = addPeca('nome', (c) => { c.setAttribute('data-no-i18n', ''); c.textContent = message.author; });
-  addPeca('selos', (c) => badgeRow(message, (el) => c.appendChild(el), { semValor: true }));
+  const runs = runsDoCartao(message), escrito = temOQueLer(runs), pilula = pilulaDoTipo(message, escrito); // 🎞️ v0.198
+  addPeca('selos', (c) => { badgeRow(message, (el) => c.appendChild(el), { semValor: true, comResposta: true }); if (pilula) c.appendChild(pilula); });
   let valorEl = null;
   if (message.superchat?.amount) {
     valorEl = addPeca('valor', (c) => {
@@ -1640,10 +1691,12 @@ function buildFeaturedLivre(message, card) {
     });
   }
   const textoEl = addPeca('texto', (c) => {
-    c.appendChild(renderRuns(message.runs));
+    if (pilula && !pilula.parentNode) c.append(pilula, ' '); // (sem a peça dos distintivos)
+    c.appendChild(renderRuns(runs));
+    if (message.acao) c.classList.add('acao'); // (/me)
     // 🎙️ v0.140: a fala do áudio/vídeo entra na MESMA peça do comentário —
     // ela é o comentário desta mensagem, e anda junto com ele pela tela
-    const fala = caixaDaTranscricao(message);
+    const fala = caixaDaTranscricao(message, escrito);
     if (fala) c.appendChild(fala);
   });
   // O encaixe precisa medir o cartão JÁ na tela: roda no quadro seguinte
@@ -1738,8 +1791,9 @@ function buildFeatured(message) {
   card.style.setProperty('--card-accent', accent);
   // ✍️ v0.100: a cor escolhida para o nome (vazia = segue o destaque)
   const corDoNome = nomeColorFor(message);
-  const colorido = isResgate(message) && !SEM_CARTAO.destaque(settings) && settings.bgColor; // 🪙 v0.195
-  if (corDoNome || colorido) card.style.setProperty('--card-nome', settings.nameColorMode === 'custom' ? corDoNome : corDoNomeNoTema(corDoNome || accent, card, colorido));
+  const tinta = isSuperchat(message) ? corHexOk(message.superchat?.color) : isResgate(message) ? resgateCor(message) : ''; // 🪙 v0.195
+  const nome = settings.nameColorMode === 'custom' ? corDoNome : corDoNomeNoTema(corDoNome || accent, card, SEM_CARTAO.destaque(settings) ? '' : settings.bgColor, tinta);
+  if (corDoNome || nome !== accent) card.style.setProperty('--card-nome', nome);
   if (isSuperchat(message) && corHexOk(message.superchat?.color)) {
     card.style.setProperty('--card-bg', `color-mix(in srgb, ${corHexOk(message.superchat.color)} 35%, var(--bg-color))`);
   } else if (isResgate(message)) {
@@ -1864,21 +1918,25 @@ function buildFeatured(message) {
     vestirPilula(amount, message, comoTexto);
     aplicarFormatoInline(amount, pecasFmt.valor);
     meta.appendChild(amount);
-  } else if (settings.showBadges) {
-    badgeRow(message, (el) => meta.appendChild(el));
   }
+  // 🏷️ v0.198: quem manda um Super Chat ou resgata continua com os selos dele (antes, o valor os tirava)
+  if (settings.showBadges) badgeRow(message, (el) => meta.appendChild(el), { semValor: !!(message.superchat?.amount || isResgate(message)) });
+  const runs = runsDoCartao(message), escrito = temOQueLer(runs), pilula = pilulaDoTipo(message, escrito); // 🎞️ v0.198
+  if (pilula) meta.appendChild(pilula);
   body.appendChild(meta);
+  const citada = citacaoElement(message);
+  if (citada) body.appendChild(citada);
 
   const text = document.createElement('div');
-  text.className = 'msg-text';
-  text.appendChild(renderRuns(message.runs));
+  text.className = 'msg-text' + (message.acao ? ' acao' : ''); // (/me)
+  text.appendChild(renderRuns(runs));
   aplicarFormatoInline(text, pecasFmt.texto);
   body.appendChild(text);
 
   // 🎙️ v0.140: áudio/vídeo do inscrito? Então a região do comentário mostra o
   // que ele falou (ou a marca do tipo, enquanto não houver transcrição). Vem
   // com a mesma formatação do texto — é o comentário desta mensagem.
-  const fala = caixaDaTranscricao(message);
+  const fala = caixaDaTranscricao(message, escrito);
   if (fala) {
     aplicarFormatoInline(fala, pecasFmt.texto);
     body.appendChild(fala);
@@ -1888,8 +1946,9 @@ function buildFeatured(message) {
   // tela cheia comandadas pelo painel). 🎧 v0.73.1: o ÁUDIO volta para dentro
   // do cartão — o comentário vira a bolha com o reprodutor, como no WhatsApp
   // (nos moldes/peças ele segue na camada flutuante).
-  const mid = message.midia;
-  if (mid && mid.tipo === 'audio' && String(mid.url || '').startsWith('/midia-inscritos/')) {
+  // 🎞️ v0.198: de fábrica ele também vai para o meio da tela; aqui é para quem desligou
+  const mid = midiaGuardada(message);
+  if (mid && mid.tipo === 'audio' && !tipoNoMeio('audio')) {
     const ap = montarAudioBonito(mid);
     avisarFimDoPlayer(ap.querySelector('audio')); // 🏁 v0.179
     body.appendChild(ap);
@@ -2143,9 +2202,11 @@ function aplicarMidiaPlayer() {
   const box = document.getElementById('midiaPublico');
   // 🎧 v0.73.1: o áudio pode morar DENTRO do cartão de destaque (modo
   // clássico) — o motor é o mesmo, onde quer que ele esteja
-  const el = (box && (box.querySelector('video') || box.querySelector('audio')))
+  // (🎞️ v0.198: a camada que está saindo já não manda: o áudio pode ter passado dela para o cartão)
+  const el = (box && !box.dataset.saindo && (box.querySelector('video:not([data-sozinho])') || box.querySelector('audio')))
     || featuredSlot.querySelector('.audio-player audio');
   if (!el) return;
+  if (PREVIA) el.muted = true; // (v0.198: quem ouve é a live, não o editor)
   const vol = Number(midiaPlayerState.volume);
   el.volume = Math.max(0, Math.min(1, (Number.isFinite(vol) ? vol : 100) / 100));
   // 🚀 v0.87: velocidade e 🎭 distorção de voz vindas do painel — o
@@ -2396,6 +2457,10 @@ function aplicarAjustesMidiaTrilha(box, t) {
   try { vi.playbackRate = Number.isFinite(vel) && vel > 0 ? vel : 1; } catch {}
   try { vi.preservesPitch = t.semDistorcao !== false; } catch {}
 }
+const CAMADAS_DO_MEIO = ['midiaPublico', 'midiaTrilha', 'midiaDireta'];
+function porNaFrente(box) {
+  for (const id of CAMADAS_DO_MEIO) document.getElementById(id).classList.toggle('na-frente', id === box.id);
+}
 function esconderMidiaTrilha(box) {
   delete box.dataset.chave;
   if (!box.classList.contains('on')) { box.classList.remove('telaCheia'); box.innerHTML = ''; return; }
@@ -2419,6 +2484,7 @@ function renderMidiaTrilha() {
   box.classList.toggle('telaCheia', t.modo === 'cheia');
   const chave = t.id + '|' + t.url;
   if (box.dataset.chave !== chave) {
+    porNaFrente(box);
     box.innerHTML = '';
     if (t.tipo === 'video') {
       const vi = document.createElement('video');
@@ -2443,21 +2509,25 @@ function renderMidiaTrilha() {
   box.classList.add('on');
 }
 
+function proporcaoDe(el) {
+  const medir = () => el.style.setProperty('--razao', String((el.naturalWidth || el.videoWidth) / (el.naturalHeight || el.videoHeight) || 1));
+  el.addEventListener(el.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', medir);
+}
+
 function renderMidiaPublico() {
   const box = document.getElementById('midiaPublico');
   if (!box) return;
-  const m = currentFeaturedMessage && currentFeaturedMessage.midia;
-  if (!m || !String(m.url || '').startsWith('/midia-inscritos/')) {
+  // 🎞️ v0.198: vale também para o GIF que veio no texto, e cada tipo se liga e desliga. Desligado, o áudio fica
+  // dentro do cartão (um motor de som só, o de lá) ou colado nele, nas peças soltas; o resto só tem o nome no cartão
+  const m = currentFeaturedMessage && midiaDoMeio(currentFeaturedMessage);
+  const tipo = m ? tipoDaMidia(currentFeaturedMessage) : '';
+  const noMeio = tipoNoMeio(tipo), colado = !noMeio && tipo === 'audio' && destaqueEmPecas(settings);
+  if (!m || (!noMeio && !colado)) {
     esconderMidiaPublico(box);
+    if (tipo === 'audio') aplicarMidiaPlayer();
     return;
   }
-  // 🎧 v0.73.1: se o cartão clássico já carrega o reprodutor do áudio, a
-  // camada flutuante sai de cena — fica um motor de som só, o do cartão
-  if (m.tipo === 'audio' && featuredSlot.querySelector('.audio-player')) {
-    esconderMidiaPublico(box);
-    aplicarMidiaPlayer();
-    return;
-  }
+  const sozinho = tipo === 'gif' || tipo === 'figurinha';
   cancelarFade(box);
   const conf = (settings && settings.midiaTela) || {};
   const escala = Math.max(20, Math.min(100, Number(conf.escala) || 45));
@@ -2466,14 +2536,19 @@ function renderMidiaPublico() {
   // Só reconstrói quando a MÍDIA muda — mexer na escala não reinicia o vídeo
   if (midiaPublicoUrl !== m.url) {
     destruirLotties(box); // 🔒 v0.127.1
+    porNaFrente(box);
+    box.classList.remove('quebrada');
     box.innerHTML = '';
+    const quebrou = () => { if (midiaPublicoUrl === m.url) box.classList.add('quebrada'); };
     if (m.tipo === 'imagem') {
       const img = document.createElement('img');
+      img.onerror = quebrou;
       img.src = m.url; img.alt = m.nome || 'imagem';
       // 🎟️ v0.119: figurinha (Super Sticker) ocupa a régua de escala inteira,
       // como a figurinha animada do Telegram — a miniatura do YouTube é
       // pequena e, sem isto, ficaria um selo minúsculo na tela
-      if (m.figurinha === true) img.classList.add('figurinha-midia');
+      if (sozinho) { img.classList.add('figurinha-midia'); proporcaoDe(img); }
+      if (tipo === 'figurinha') img.classList.add('figurinha-solta');
       box.appendChild(img);
     } else if (m.tipo === 'lottie') {
       // 🌀 v0.74: figurinha animada tocando em loop para o público
@@ -2481,8 +2556,16 @@ function renderMidiaPublico() {
     } else if (m.tipo === 'video') {
       // 🎛️ sem autoplay: só toca quando o apresentador der play no painel
       const vi = document.createElement('video');
+      vi.onerror = quebrou;
       vi.src = m.url; vi.playsInline = true; vi.preload = 'auto';
-      avisarFimDoPlayer(vi); // 🏁 v0.179
+      if (sozinho) {
+        // 🎞️ v0.198: GIF e figurinha animada não têm som nem começo e fim: tocam sozinhos, sem parar
+        vi.dataset.sozinho = '1';
+        vi.muted = true; vi.loop = true; vi.autoplay = true;
+        proporcaoDe(vi);
+        vi.className = 'figurinha-midia' + (tipo === 'figurinha' ? ' figurinha-solta' : '');
+        vi.play()?.catch?.(() => {});
+      } else avisarFimDoPlayer(vi); // 🏁 v0.179
       box.appendChild(vi);
     } else if (m.tipo === 'audio') {
       // 🎧 v0.73: reprodutor bonito para o público — espelho visual do
@@ -2493,12 +2576,16 @@ function renderMidiaPublico() {
       box.appendChild(ap);
       const selo = document.createElement('span');
       selo.className = 'midia-rotulo';
-      selo.textContent = '🎙️ ' + (m.nome || 'áudio');
+      // (o nome do arquivo é da pessoa e não se traduz; o da mensagem de voz é nosso)
+      const deVoz = !m.nome || m.nome === 'mensagem de voz';
+      selo.textContent = deVoz ? '🎙️ Mensagem de voz' : '🎙️ ' + m.nome;
+      if (!deVoz) selo.dataset.noI18n = '1';
       box.appendChild(selo);
     } else {
       const selo = document.createElement('span');
       selo.className = 'midia-rotulo';
       selo.textContent = '📎 ' + (m.nome || 'arquivo');
+      selo.dataset.noI18n = '1';
       box.appendChild(selo);
     }
     midiaPublicoUrl = m.url;
@@ -2506,15 +2593,63 @@ function renderMidiaPublico() {
   box.classList.add('on');
   aplicarMidiaPlayer();
   // 🧲 v0.73.2: áudio flutuante (moldes/peças) fica colado no cartão
-  pararAncoraDoAudio(null);
-  if (m.tipo === 'audio') {
+  pararAncoraDoAudio(box);
+  if (colado) {
     ancorarAudioNoCartao();
     midiaAncoraTimer = setInterval(ancorarAudioNoCartao, 200);
-  } else {
-    box.style.left = '';
-    box.style.top = '';
-  }
+  } else acomodarMidia();
 }
+
+// 🎞️ v0.198: a mídia do meio não sai da tela nem cobre o comentário (com os enfeites do tema em volta dele), e não
+// fica em cima da Mídia direta nem da imagem da Mesa de Trilhas. Se encosta num deles, vai para o espaço livre em que
+// fica maior e, entre os iguais, para o mais perto do lugar dela
+function ocupadoNaTela() {
+  const ocupado = CAMADAS_DO_MEIO.slice(1).map((id) => document.getElementById(id))
+    .filter((el) => el.classList.contains('on') && !el.classList.contains('telaCheia')).map((el) => el.getBoundingClientRect());
+  const { left, right, top, bottom, height } = featuredSlot.getBoundingClientRect(), vestido = featuredSlot.querySelector('.ov-vestido');
+  let cima = 0, baixo = 0;
+  for (const parte of vestido ? ['::before', '::after'] : []) {
+    const css = getComputedStyle(vestido, parte), zoom = Number(getComputedStyle(vestido).zoom) || 1;
+    if (css.content === 'none') continue;
+    cima = Math.max(cima, -parseFloat(css.top) * zoom || 0);
+    baixo = Math.max(baixo, -parseFloat(css.bottom) * zoom || 0);
+  }
+  if (height) ocupado.push({ left, right, top: top - cima, bottom: bottom + baixo });
+  return ocupado.filter((r) => r.right > r.left && r.bottom > r.top);
+}
+function acomodarMidia() {
+  const box = document.getElementById('midiaPublico');
+  if (midiaAncoraTimer || !box.classList.contains('on')) return;
+  box.style.left = box.style.top = '';
+  box.style.setProperty('--midia-alt', Math.max(20, Math.min(100, Number(ajusteDaMidia().escala) || 45)) + 'vh');
+  const W = window.innerWidth, H = window.innerHeight, folga = H * 0.02, L = box.offsetWidth, A = box.offsetHeight;
+  if (box.classList.contains('telaCheia') || !currentFeaturedMessage || !A) return;
+  const entre = (v, de, ate) => Math.max(de, Math.min(ate, v)), y = entre(H * 0.42, A / 2, H - A / 2), ocupado = ocupadoNaTela();
+  const vazio = (esq, topo, dir, pe) => ocupado.every((r) => r.right <= esq || r.left >= dir || r.bottom <= topo || r.top >= pe);
+  let lugar = null;
+  if (!vazio((W - L) / 2 - folga, y - A / 2 - folga, (W + L) / 2 + folga, y + A / 2 + folga)) {
+    for (const esq of [0, ...ocupado.map((r) => r.right)]) for (const dir of [W, ...ocupado.map((r) => r.left)]) {
+      for (const topo of [0, ...ocupado.map((r) => r.bottom)]) for (const pe of [H, ...ocupado.map((r) => r.top)]) {
+        const cabe = Math.min(1, (dir - esq - 2 * folga) / L, (pe - topo - 2 * folga) / A);
+        if (cabe <= 0 || !vazio(esq, topo, dir, pe)) continue;
+        const l = (L * cabe) / 2 + folga, a = (A * cabe) / 2 + folga;
+        const longe = Math.abs(entre(W / 2, esq + l, dir - l) - W / 2) + Math.abs(entre(H * 0.42, topo + a, pe - a) - H * 0.42);
+        if (!lugar || cabe > lugar.cabe + 0.001 || (cabe > lugar.cabe - 0.001 && longe < lugar.longe)) lugar = { esq, topo, dir, pe, cabe, longe };
+      }
+    }
+  }
+  if (!lugar || (lugar.cabe < 1 && A * lugar.cabe < H * 0.1)) { box.style.top = y + 'px'; return; } // (cabe onde está, ou não há para onde ir)
+  if (lugar.cabe < 1) box.style.setProperty('--midia-alt', Math.floor(A * lugar.cabe) + 'px');
+  const l = box.offsetWidth / 2 + folga, a = box.offsetHeight / 2 + folga;
+  box.style.left = entre(W / 2, lugar.esq + l, lugar.dir - l) + 'px';
+  box.style.top = entre(H * 0.42, lugar.topo + a, lugar.pe - a) + 'px';
+}
+// (a foto só tem tamanho depois de carregar, o cartão cresce quando a transcrição chega, e as outras vão e vêm)
+if (typeof ResizeObserver === 'function') {
+  const olho = new ResizeObserver(() => acomodarMidia());
+  for (const el of [featuredSlot, ...CAMADAS_DO_MEIO.map((id) => document.getElementById(id))]) olho.observe(el);
+}
+window.addEventListener('resize', acomodarMidia);
 
 // 🎞️ v0.129: «Mídia direta» — o apresentador mostra ao público uma imagem,
 // um vídeo, um áudio ou um embed (YouTube, TikTok, Instagram…) direto de um
@@ -2570,6 +2705,7 @@ function renderMidiaDireta() {
   const chave = item.id + '|' + item.url;
   // Só reconstrói quando a MÍDIA muda — escala/tela cheia/player não recarregam
   if (box.dataset.chave !== chave) {
+    porNaFrente(box);
     box.innerHTML = '';
     midiaDiretaYt.pronto = false; midiaDiretaYt.tempo = null; midiaDiretaYt.assinatura = ''; zerarConviteYt();
     if (item.tipo === 'imagem') {
@@ -4032,6 +4168,15 @@ const hubOv = connectHub((event) => {
       redesDaLive = { ...event.status }; redesDosPersonagens(); // 🎃🎄 v0.193
       for (const [id, st] of Object.entries(redesDaLive)) guardaVigia.status(id, st);
       guardaVigia.obs(event.obs); guardaVigia.destaque(event.featured);
+      // 🖼️🎞️ v0.86: mídia de tecla que já estava na tela entra junto
+      trilhaTelaAtual = event.trilhaTela || null;
+      renderMidiaTrilha();
+      // 🎞️ v0.129: mídia direta que já estava na tela entra junto (servidor
+      // antigo não manda o campo → nada na tela)
+      midiaDiretaState = event.midiaDireta || null;
+      renderMidiaDireta();
+      aplicarMidiaDiretaPlayer();
+      // (o destaque depois delas: sem espaço para as duas, a mídia do comentário é que fica na frente)
       showFeatured(destaqueNoAr);
       showAvatarZoom(event.avatarZoom);
       showAvatarZooms(event.avatarZooms || []);
@@ -4048,14 +4193,6 @@ const hubOv = connectHub((event) => {
       trilhasOv = Array.isArray(event.trilhas) ? event.trilhas : [];
       // Quem abre no meio de uma trilha entra tocando junto (sincronizado)
       if (event.trilhaTocando) tocarTrilhaNaLive(event.trilhaTocando.id, event.trilhaTocando.desde, event.trilhaTocando.agora);
-      // 🖼️🎞️ v0.86: mídia de tecla que já estava na tela entra junto
-      trilhaTelaAtual = event.trilhaTela || null;
-      renderMidiaTrilha();
-      // 🎞️ v0.129: mídia direta que já estava na tela entra junto (servidor
-      // antigo não manda o campo → nada na tela)
-      midiaDiretaState = event.midiaDireta || null;
-      renderMidiaDireta();
-      aplicarMidiaDiretaPlayer();
       break;
     case 'settings':
       settingsBase = event.settings;
@@ -4106,6 +4243,14 @@ const hubOv = connectHub((event) => {
     case 'personagemTeste': // os botões ▶ das configurações
       persOv()?.provar(event.pede ? {} : { quem: event.id });
       break;
+    // ↩️ v0.198: o comentário que o destaque cita foi apagado: some só o trecho, sem remontar o cartão
+    case 'apagadas': {
+      const citava = citadaSaiu(event);
+      if ([currentFeaturedMessage, destaqueReal, destaqueNoAr].filter(citava).length) {
+        for (const el of featuredSlot.querySelectorAll('.citacao')) el.replaceWith(citacaoElement(currentFeaturedMessage) || '');
+      }
+      break;
+    }
     case 'featured':
       destaqueReal = event.featured || null;
       guardaVigia.destaque(event.featured);

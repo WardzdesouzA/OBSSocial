@@ -283,6 +283,8 @@ const { PixGGConnector, extrairChave: pixggChave } = require('./connectors/pixgg
 const { TelegramConnector } = require('./connectors/telegram');
 const { WhatsAppConnector } = require('./connectors/whatsapp');
 const { WhatsAppLocalConnector } = require('./connectors/whatsapp-local');
+const { resposta: novaResposta, textoDosRuns: textoComEmotes, seloAdmin, seloDonoDoGrupo } = require('./connectors/marcas'); // 🏷️ v0.198
+const { rotuloDoAnexo } = require('./connectors/anexo');
 const { configurarVigia, desvioDoRelogio, horaDaRede } = require('./connectors/caminhos');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -371,7 +373,7 @@ const DEFAULT_SETTINGS = {
   showAvatar: true,
   avatarShape: 'circle',
   showPlatformIcon: true,
-  showBadges: false,
+  showBadges: true, // (v0.198: antes nascia desligado)
   textShadow: false,
   cardShadow: true,
   animation: 'fade',     // 🎬 v0.81: padrão único de entrada = o fade do relógio
@@ -535,6 +537,10 @@ const DEFAULT_SETTINGS = {
   midiaTela: {
     escala: 45,       // altura máxima da mídia, em % da tela (20 a 100)
     telaCheia: false, // true = a mídia toma a tela inteira (fundo escurecido)
+    // 🎞️ v0.198: o que aparece no meio da tela junto do comentário em destaque
+    meio: { imagem: true, gif: true, figurinha: true, video: true, audio: true },
+    tipoNoCartao: true,  // o cartão diz o que a pessoa mandou (🖼️ Imagem, 🎧 Áudio…)
+    tocarSozinho: false, // true = áudio e vídeo começam assim que o comentário entra no ar
   },
   // ✨ v0.86: a sombra que contorna os overlays flutuantes (avatar, mídias,
   // cartão de destaque, pílula de áudio) — o padrão é a do 🔍 mostrar avatar
@@ -731,6 +737,13 @@ const DEFAULT_SETTINGS = {
     // Cada cargo pode ser desligado por conta própria
     dono: true, mod: true, vip: true, sub: true, membro: true,
     founder: true, og: true, verificado: true, bot: true,
+    // 🏷️ v0.198: o que mais cada rede conta de um comentário
+    resposta: true,         // ↩️ a quem ele responde
+    primeira: true,         // 👋 o primeiro da pessoa no canal, ou quem voltou
+    inscricao: true,        // ⭐ inscrição nova ou renovada, meses de membro, lives seguidas
+    anuncio: true,          // 📢 anúncio
+    origem: true,           // 🤝 de outro canal, encaminhado, em nome de um canal
+    meses: true,            // 🕒 há quantos meses é inscrito ou membro, no selo
   },
   // 🪟 Camadas da tela (🖱️ Organizar a tela): a ordem de empilhamento no
   // overlay, de baixo para cima. O padrão reproduz o comportamento de sempre:
@@ -965,6 +978,7 @@ const DEFAULT_SETTINGS = {
     avatarShape: 'circle',
     showPlatformIcon: true,
     showBadges: true,
+    showMedia: true,      // 🎞️ v0.198: a foto e a figurinha que a pessoa manda (desligado = só o tipo)
     accentBar: true,
     borderRadius: 10,
     spacing: 6,
@@ -1019,9 +1033,11 @@ const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
 const DECK_TEMAS_IDS = ['padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'claro', 'papel', 'contraste', 'retro8bit', 'aurora', 'estrelas', 'natal', 'bolhas', 'retro', 'festa',
   'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas']; // 🏞️ v0.193
 const DECK_TEMAS_ANTIGOS = { grafite: 'padrao', neon: 'rosa', brasa: 'fogo' };
-const DECK_CENAS_IDS = ['manha', 'boreal', 'mar', 'radar', 'virada', 'folia', 'jardim', 'arraial', 'brinquedos', 'assombracao']; // 🏞️ v0.193
+const DECK_CENAS_IDS = ['manha', 'boreal', 'mar', 'radar', 'virada', 'folia', 'jardim', 'arraial', 'brinquedos', 'assombracao',
+  'gruta', 'farol', 'mata', 'brasas', 'letreiros', 'nuvens', 'mapa', 'fliperama', 'observatorio', 'banho', 'palmeiras', 'pista']; // 🏞️ v0.193 e v0.198
 const DECK_ANIMACOES_IDS = ['tema', 'nenhuma', 'aurora', 'estrelas', 'neve', 'bolhas', 'grade', 'confete', 'fogos', 'bandeirinhas', ...DECK_CENAS_IDS];
-const OVERLAYS_DESENHOS_IDS = ['aurora', 'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal']; // 🖥️ v0.193 (TEMA_DESENHOS, no render.js)
+const OVERLAYS_DESENHOS_IDS = ['aurora', 'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal',
+  'padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'suave', 'papel', 'contraste', 'retro8bit', 'estrelas', 'bolhas', 'retro', 'festa']; // 🖥️ v0.193 e v0.198 (TEMA_DESENHOS, no render.js)
 const TEMPORADA_TEXTO = /^(0|6|8|12)\|[a-z,]{0,80}\|([a-z]{3,12}-\d{4})?$/; // 📅 v0.193: «hora|festas de fora|pausa»
 const DECK_FESTAS_IDS = ['carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal', 'reveillon']; // 📅 v0.193 (TEMPORADAS, no render.js)
 const deckHex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '');
@@ -1169,6 +1185,14 @@ function mergeSettings(base) {
     src.animPadraoV81 = true;
     gravarMarcaAnimacao = true;
   }
+  // 🏷️ v0.198: os selos e as etiquetas de cada rede aparecem também no comentário em destaque, que
+  // nascia sem eles. Passa UMA vez, como a da animação: quem desligar depois fica como deixou, e
+  // cada molde guardado continua como foi salvo
+  if (src.selosNoDestaqueV198 !== true) {
+    src.showBadges = true;
+    src.selosNoDestaqueV198 = true;
+    gravarMarcaAnimacao = true;
+  }
   // 🖼️ v0.102: a arte deixa de ser esticada na caixa do cartão. Quem estava
   // no padrão antigo (100% × 100% = "preenche o cartão") passa para o tamanho
   // real (automático) UMA vez; uma escolha feita de propósito depois disso
@@ -1230,7 +1254,7 @@ function mergeSettings(base) {
     transcricao: { ...DEFAULT_SETTINGS.transcricao, ...(src.transcricao || {}) },
     ytdlp: sanitizeYtDlp({ ...DEFAULT_SETTINGS.ytdlp, ...(src.ytdlp || {}) }), // 🍪 v0.166
     chats: { ...DEFAULT_SETTINGS.chats, ...(src.chats || {}) }, // 👥 v0.141
-    midiaTela: { ...DEFAULT_SETTINGS.midiaTela, ...(src.midiaTela || {}) },
+    midiaTela: { ...DEFAULT_SETTINGS.midiaTela, ...(src.midiaTela || {}), meio: { ...DEFAULT_SETTINGS.midiaTela.meio, ...(src.midiaTela || {}).meio } },
     sombra: { ...DEFAULT_SETTINGS.sombra, ...(src.sombra || {}) }, // ✨ v0.86
     audiosOverlay: audiosOverlayNaCarga(src), // 🔊 v0.77 · v0.155 (migra o som do timer/dado)
     janelas: { avatarMulti: (src.janelas || {}).avatarMulti === true }, // 🪟 v0.79
@@ -3643,7 +3667,8 @@ function loadSettings() {
     // fábrica — antes tudo voltava ao padrão calado e o original sumia na hora.
     // (guardarCopiaIlegivel é içada e só usa o que nasce antes do state.)
     if (!err || err.code !== 'ENOENT') settingsSemCopia = !guardarCopiaIlegivel(SETTINGS_FILE, (err && err.message) || String(err));
-    return mergeSettings(null);
+    // (🎨 v0.198: quem começa agora não teve o visual de antes, e a tela não anuncia que ele mudou)
+    return mergeSettings(err?.code === 'ENOENT' ? { nasceuNaV198: true } : null);
   }
 }
 
@@ -4725,11 +4750,13 @@ function avatarAmpliavel(bruto) {
   return null;
 }
 
+// 🎞️ v0.198: GIF e figurinha animada não têm fala nem botão de tocar
+const midiaComSom = (m) => (m?.tipo === 'audio' || m?.tipo === 'video') && m.gif !== true && m.nome !== 'figurinha';
 // forca = pedido manual de "tentar de novo" (ignora o tipo e o resultado velho)
 function transcreverMidia(midia, forca = false) {
   if (state.settings.labs?.transcricao !== true) return;
   if (!midia || !midia.url) return;
-  if (!forca && midia.tipo !== 'audio' && midia.tipo !== 'video') return;
+  if (!forca && !midiaComSom(midia)) return;
   const nome = String(midia.url).split('/').pop();
   if (!midia.url.startsWith('/midia-inscritos/') || !/^[A-Za-z0-9.-]+$/.test(nome)) return;
   const antiga = transcricoes[midia.url];
@@ -6323,9 +6350,51 @@ function taparMencoesWa(message) {
   }
   message.runs = runsSemMencaoWa(message.runs, porDigitos);
 }
+// ↩️ v0.198: a quem o comentário responde (connectors/marcas.js). O trecho citado é o texto de outra
+// pessoa e segue as regras do comentário dela: o telefone não sai daqui, e o que a moderação apagou
+// não aparece. No Telegram e no WhatsApp, só se cita o que também passou por aqui. No WhatsApp e na
+// Kick, quem diz o que foi citado é o aparelho de quem responde, que poderia pôr ali o que a pessoa
+// nunca escreveu: vale o comentário que está na memória
+const CITA_DO_APARELHO = new Set(['whatsapp', 'kick']);
+function originalDaResposta({ platform, resposta: { id } }) {
+  for (const l of [state.recentByPlatform[platform] || [], feedQueue, feedReleasing]) {
+    const m = l.find((x) => x.platform === platform && String(x.id) === id);
+    if (m) return m;
+  }
+  return null;
+}
+function arrumarResposta(message) {
+  const rede = message.platform, original = CITA_DO_APARELHO.has(rede) && !ehMensagemDeTeste(message) && originalDaResposta(message);
+  if (original) {
+    const escrito = textoComEmotes(original.runs);
+    message.resposta = novaResposta({ ...message.resposta, para: original.author, login: original.authorLogin || message.resposta.login, texto: escrito === rotuloDoAnexo(original) ? '' : escrito });
+  }
+  const r = message.resposta;
+  if (rede === 'whatsapp') {
+    const numero = '+' + semSufixoJid(r.login).replace(/\D/g, '');
+    r.para = rotuloWa(r.para) || nomesWaPorNumero.get(numero.slice(1)) || apelidoDeTelefone(pareceTelefoneSrv(r.para) ? r.para : numero);
+    r.texto = runsSemMencaoWa([{ type: 'text', text: r.texto }], null)[0].text;
+    delete r.login;
+  } else r.para = nomeParaFora(r.para, rede);
+  if (original === null || (rede === 'telegram' && !seenMessageIds.has(r.id)) || citaApagado(message)) esquecerCitacao(message);
+}
+function esquecerCitacao(m) {
+  const { texto, anexo, ...quem } = m.resposta; // (fica só a quem ele responde)
+  m.resposta = { ...quem, texto: '' };
+}
+const temCitacao = (m) => !!(m && m.resposta && (m.resposta.texto || m.resposta.anexo));
+// O citado foi apagado? Sem saber quando ele foi escrito, vale o lugar da resposta: veio antes dela.
+// (`vistos`: os comentários do dia que está sendo lido, para saber de quem é o citado)
+function citaApagado(m, registro = tiradas, dia = '', vistos = seenMessageIds) {
+  if (!temCitacao(m)) return false;
+  const { id, login, para } = m.resposta, visto = vistos.get(id);
+  const { ordem, timestamp, fromHistory } = visto || m;
+  const citado = { ordem, timestamp, fromHistory, platform: m.platform, id, authorLogin: login, authorId: visto?.authorId, author: para };
+  return foiTirada(citado, registro.quemTirou(citado, dia));
+}
 function mensagemComTelefone(m) {
   return !!m && typeof m === 'object' && !Array.isArray(m)
-    && (m.platform === 'whatsapp' || pareceTelefoneSrv(m.author) || pareceTelefoneSrv(semSufixoJid(m.authorLogin)) || pareceTelefoneSrv(semSufixoJid(m.authorId)));
+    && (m.platform === 'whatsapp' || m.platform === 'telegram' || pareceTelefoneSrv(m.author) || pareceTelefoneSrv(semSufixoJid(m.authorLogin)) || pareceTelefoneSrv(semSufixoJid(m.authorId)));
 }
 // 💠 v0.192: o comentário do Pix do banco pela rede. O nº do pagamento
 // (endToEndId: o banco de quem pagou e a hora) não vai para quem só assiste — o
@@ -6404,6 +6473,8 @@ function mensagemParaViewer(original) {
   // nunca era alcançada por ele: o init e o 'raffle' levavam os números inteiros
   // a quem só assiste (v0.194: a do Pix leva o nome inteiro, e a do Telegram, o id)
   if (typeof m.chave === 'string' && NOME_PUBLICO.REDES.has(m.platform)) m = { ...m, chave: m.platform + ':oculto' };
+  // (o «login» de quem é citado é, no Telegram, o número da conta)
+  if (m.resposta?.login && (m.platform === 'telegram' || pareceTelefoneSrv(semSufixoJid(m.resposta.login)))) m = { ...m, resposta: { ...m.resposta, login: '' } };
   if (!mensagemComTelefone(m)) return m;
   const { authorId, authorLogin, waChatId, ...resto } = m;
   if (pareceTelefoneSrv(resto.author)) resto.author = apelidoDeTelefone(resto.author);
@@ -7423,7 +7494,7 @@ function lerLogDoDia(dia, apagados) {
   let texto = '';
   try { texto = fs.readFileSync(arquivo, 'utf8'); } catch { return null; }
   const linhas = texto.split('\n');
-  const saidas = REGISTRO_MOD.criarTiradas(veioDepois);
+  const saidas = REGISTRO_MOD.criarTiradas(veioDepois), vistos = new Map();
   if (apagados) {
     // (a live que passa da meia-noite: o que foi apagado depois está no registro do dia seguinte)
     const seguinte = listarDiasDeLog().find((d) => d.dia > dia);
@@ -7437,9 +7508,11 @@ function lerLogDoDia(dia, apagados) {
     if (!entry || entry.t !== 'chat' || !entry.m) continue;
     let m = entry.m;
     if (ehMensagemDeTeste(m)) continue;
+    if (apagados) vistos.set(m.id, m);
     const ato = apagados && (saidas.quemTirou(m, dia) || (entry.tirada && { ...entry.tirada, nunca: true }));
     if (ato && apagados === 'marcar') m = comMarca(m, ato);
     else if (ato && foiTirada(m, ato)) continue;
+    if (apagados && citaApagado(m, saidas, dia, vistos)) esquecerCitacao(m);
     total += 1;
     porRede[m.platform] = (porRede[m.platform] || 0) + 1;
     if (m.platform === 'livepix') valores.livepix = Math.round(((valores.livepix || 0) + valorDaMensagem(m)) * 100) / 100;
@@ -7534,6 +7607,7 @@ async function lerAntes(lista, { dia, ate, primeiro }, comApagados = false) {
       if (!m.fromHistory && lugar !== m.timestamp) desde = Math.min(desde, lugar);
       if (!daLista(m, lista) || ehMensagemDeTeste(m) || deOutraConta(m)) continue;
       const ato = tiradas.quemTirou(m);
+      if (citaApagado(m)) esquecerCitacao(m);
       comAvatarDoCache(m);
       if (comApagados && ato) mensagens.push(comMarca(m, ato));
       else if (!foiTirada(m, ato)) mensagens.push(m);
@@ -8152,7 +8226,7 @@ function restaurarBackup(item, marcaBruta) {
       broadcast({ type: 'raffle', raffle: { ...state.raffle, participants: state.participants.size } });
     } else if (item === 'configuracoes') {
       const bruto = JSON.parse(fs.readFileSync(path.join(origem, path.basename(SETTINGS_FILE)), 'utf8'));
-      state.settings = mergeSettings(bruto);
+      state.settings = mergeSettings({ ...bruto, selosNoDestaqueV198: true }); // (os selos do destaque voltam como estavam no backup)
       saveSettingsAgora();
       broadcastSettings();
       // 🌤️ o Clima segue a lista de cidades restaurada (não a de antes)
@@ -8280,6 +8354,7 @@ async function searchLogs(query, opts = {}) {
     try {
       const entry = JSON.parse(line);
       if (opts.apagados && entry.t === 'apagou') saidas.anotar(entry, marcoDe(entry), atosMod.novo(entry), dayMatches.dia);
+      if (opts.apagados && entry.m?.id) dayMatches.vistos.set(entry.m.id, { ordem: entry.m.ordem, timestamp: entry.m.timestamp, fromHistory: entry.m.fromHistory, authorId: entry.m.authorId });
       // (v0.177: comentários de TESTE não voltam pela busca — o 🧹 os tirou de tudo)
       if (entry.t === 'chat' && entry.m && entry.m.id && !seen.has(entry.m.id)
           && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.papel).includes(q)) {
@@ -8295,6 +8370,7 @@ async function searchLogs(query, opts = {}) {
     if (results.length >= SEARCH_MAX_RESULTS || bytesLeft <= 0) { truncated = true; break; }
     const dayMatches = [];
     dayMatches.dia = file.slice(5, 15);
+    dayMatches.vistos = new Map();
     let fh = null;
     try {
       const filePath = path.join(LOGS_DIR, file);
@@ -8337,6 +8413,7 @@ async function searchLogs(query, opts = {}) {
     for (let i = dayMatches.length - 1; i >= 0; i--) {
       if (results.length >= SEARCH_MAX_RESULTS) { truncated = true; break; }
       const m = dayMatches[i], ato = opts.apagados && saidas.quemTirou(m, dayMatches.dia);
+      if (opts.apagados && citaApagado(m, saidas, dayMatches.dia, dayMatches.vistos)) esquecerCitacao(m);
       if (ato && opts.apagados === 'marcar') results.push(comMarca(m, ato));
       else if (!ato || !foiTirada(m, ato)) results.push(m);
     }
@@ -8434,7 +8511,7 @@ function restoreFromLog() {
       else trackParticipant(message, false);
       total += 1;
       // Os contadores e o filtro de repetidas valem para o dia inteiro
-      if (message.id) markSeen(message.id);
+      if (message.id) markSeen(message.id, message);
       platformTotals[message.platform] = (platformTotals[message.platform] || 0) + 1;
       contarCategorias(message);
       message.seq = messageSeq = Math.max(messageSeq + 1, Number(message.seq) || 0); // (a mesma de quando chegou)
@@ -8464,6 +8541,7 @@ function restoreFromLog() {
       const ato = tiradas.quemTirou(m);
       return ato ? [comMarca(m, ato)] : [];
     }));
+    for (const m of [...recentes, ...Object.values(porRede).flat()]) if (citaApagado(m)) esquecerCitacao(m);
     const naTela = (lista, teto) => lista.filter((m) => !foiTirada(m)).sort(porLugar).slice(-teto);
     state.recent = naTela(recentes, MAX_RECENT);
     state.recentByPlatform = {};
@@ -8656,6 +8734,7 @@ function podeIrParaATela(m, ws) {
   const fica = !m.tirada || m.tirada.fica === true;
   delete m.tirada;
   const deHoje = new Date(Number(m.timestamp) || 0).toDateString() === new Date(horaDaRede()).toDateString();
+  if (citaApagado(m, tiradas, deHoje ? '' : 'outro')) esquecerCitacao(m);
   if (fica && !foiTirada(m, tiradas.quemTirou(m, deHoje ? '' : 'outro'))) return true;
   try { enviarAo(ws, { type: 'obsAviso', ok: false, texto: 'Esse comentário foi apagado no chat, então não vai para a tela nem para a fila.' }); } catch { /* caiu */ }
   return false;
@@ -8753,6 +8832,13 @@ function removerMensagens({ platform, ids, autor, tudo, teste, feito }) {
   }
   if (!teste && !espelhaModeracao()) return;
 
+  // ↩️ v0.198: quem respondeu ao que foi apagado continua na tela, sem o trecho citado
+  const respostas = new Set();
+  if (!teste) {
+    for (const l of [state.recent, ...Object.values(state.recentByPlatform), feedQueue, feedReleasing, state.saved, apagadasMod, [state.featured]]) {
+      for (const m of l) if (m && m.platform === platform && citaApagado(m)) { esquecerCitacao(m); respostas.add(String(m.id)); }
+    }
+  }
   const saíram = [];
   const descontadas = new Map(); // 🧪 v0.158.2: cada teste apagado desconta UMA vez dos totais
   const limpar = (lista, contada) => {
@@ -8777,17 +8863,18 @@ function removerMensagens({ platform, ids, autor, tudo, teste, feito }) {
   if (teste) limpar(apagadasMod, false); // 🔨 v0.197: o 🧹 leva também os de teste já apagados
   for (const m of descontadas.values()) descontarDosTotais(m);
 
-  if (!saíram.length && !tudo) return;
   const idsFora = [...new Set(saíram)];
-  // O comentário em destaque na tela também sai, se for um deles
+  // O comentário em destaque na tela também sai, se for um deles (mesmo já não estando entre os últimos)
   if (state.featured && (combina(state.featured) || idsFora.includes(String(state.featured.id)))) {
     tirarDestaque(); // ⏱️🎛️ v0.179: cancela o tempo de tela e zera o player junto
   }
+  if (!saíram.length && !tudo && !respostas.size) return;
   persistSaved();
   broadcast({ type: 'saved', saved: state.saved });
   // ☎️ v0.177: no WhatsApp o «autor» é o telefone — as telas removem pelos ids
-  broadcast({ type: 'apagadas', platform: platform || null, ids: idsFora, autor: platform === 'whatsapp' ? null : quem, tudo: !!tudo, ...(teste ? { teste: true } : {}) });
+  broadcast({ type: 'apagadas', platform: platform || null, ids: idsFora, autor: platform === 'whatsapp' ? null : quem, tudo: !!tudo, ...(teste ? { teste: true } : {}), ...(respostas.size ? { respostas: [...respostas] } : {}) });
   feedPendingBroadcast();
+  if (!idsFora.length && !tudo) return; // (só o trecho citado saiu)
   const motivo = teste ? 'comentários de teste apagados' : tudo ? 'o chat foi limpo' : quem ? `alguém foi banido/silenciado` : 'apagada pela moderação';
   console.log(`  🗑️ ${platform || 'chat'}: ${idsFora.length} mensagem(ns) fora da tela (${motivo}).`);
 }
@@ -8871,11 +8958,13 @@ function depois(a, b) {
 
 // Ids já vistos: evita mensagem duplicada quando o histórico recuperado de um
 // serviço traz algo que também chegou (ou vai chegar) pelo tempo real.
-const seenMessageIds = new Set();
-function markSeen(id) {
-  seenMessageIds.add(id);
+// (com o lugar de cada um na linha do tempo e de quem é, para saber se a moderação já o tinha
+// tirado: no WhatsApp, a resposta não diz quem é o citado, porque isso é o telefone dele)
+const seenMessageIds = new Map();
+function markSeen(id, m = null) {
+  seenMessageIds.set(id, m && { ordem: m.ordem, timestamp: m.timestamp, fromHistory: m.fromHistory, authorId: m.authorId });
   if (seenMessageIds.size > 20000) {
-    const iterator = seenMessageIds.values();
+    const iterator = seenMessageIds.keys();
     for (let i = 0; i < 10000; i++) seenMessageIds.delete(iterator.next().value);
   }
 }
@@ -9080,6 +9169,10 @@ function onChatMessage(message) {
   // 🕒 O lugar na linha do tempo é decidido AQUI, na chegada, e viaja junto
   // com a mensagem: painel, chat fixo e overlay usam todos o mesmo número
   marcarOrdem(message);
+  if (message.id) markSeen(message.id, message);
+  if (message.resposta) arrumarResposta(message);
+  // 📱 v0.198: o selo escrito pelo grupo ou pelo canal também não leva telefone à tela
+  for (const s of message.selos || []) if (s && s.proprio) s.nome = nomeParaFora(s.nome, message.platform);
   platformTotals[message.platform] = (platformTotals[message.platform] || 0) + 1;
   contarCategorias(message);
   marcarRobo(message);
@@ -10169,7 +10262,7 @@ function lembrarDaVespera() {
       try { e = JSON.parse(linha); } catch { continue; } // (a primeira pode estar pela metade)
       if (e?.t === 'apagou') anotarTiradas(e);
       if (e?.t !== 'chat' || !e.m?.id || ehMensagemDeTeste(e.m)) continue;
-      markSeen(e.m.id);
+      markSeen(e.m.id, e.m);
       if (e.m.horaDaqui) continue;
       const conta = `${e.m.platform}:${e.m.conta || ''}`;
       ultimoDaVespera[conta] = Math.max(ultimoDaVespera[conta] || 0, Number(e.m.timestamp) || 0);
@@ -10461,7 +10554,8 @@ const TEST_SAMPLES = [
     badges: ['mod', 'membro'], subTier: 'member', memberLevel: 'Membro (1 ano)', membroMeses: 12,
     selos: [
       { id: 'youtube:mod', cargo: 'mod', nome: 'Moderador', img: null },
-      { id: 'youtube:membro', cargo: 'membro', nome: 'Membro (1 ano)', img: null },
+      { id: 'youtube:membro', cargo: 'membro', nome: 'Membro (1 ano)', img: null, meses: 12 },
+      { id: 'youtube:ranking', cargo: null, nome: 'Posição no ranking do chat', rotulo: '👑 #1', img: null },
     ],
   },
   {
@@ -10477,12 +10571,12 @@ const TEST_SAMPLES = [
     platform: 'youtube', author: 'Carlos Membro', text: 'Membro há 6 meses e cada dia melhor!', badges: ['membro'], subTier: 'member',
     // 🕒 v0.118: o selo de membro traz o tempo (para a faixa por tempo de membro)
     memberLevel: 'Member (6 months)', membroMeses: 6,
-    selos: [{ id: 'youtube:membro', cargo: 'membro', nome: 'Member (6 months)', img: null }],
+    selos: [{ id: 'youtube:membro', cargo: 'membro', nome: 'Member (6 months)', img: null, meses: 6 }], marcas: [{ tipo: 'marco', meses: 6 }],
   },
   {
     // emoji do próprio canal no meio do texto (o YouTube manda como imagem)
     platform: 'youtube', author: 'Veterana Ouro', badges: ['membro'], subTier: 'member', memberLevel: 'Membro Ouro (2 anos)', membroMeses: 24,
-    selos: [{ id: 'youtube:membro', cargo: 'membro', nome: 'Membro Ouro (2 anos)', img: null }],
+    selos: [{ id: 'youtube:membro', cargo: 'membro', nome: 'Membro Ouro (2 anos)', img: null, meses: 24 }],
     runs: [{ type: 'text', text: 'Dois anos de membro ' }, { type: 'emote', alt: ':coracao-do-canal:', url: '/amostras/emoji.png' }, { type: 'text', text: ' e contando!' }],
   },
   {
@@ -10540,7 +10634,7 @@ const TEST_SAMPLES = [
   },
   // ---------------- 🟣 Twitch ----------------
   {
-    platform: 'twitch', author: 'maria_gamer', authorLogin: 'maria_gamer', authorColor: '#ff69b4',
+    platform: 'twitch', author: 'maria_gamer', authorLogin: 'maria_gamer', authorColor: '#ff69b4', marcas: [{ tipo: 'primeira' }],
     runs: [{ type: 'text', text: 'Esse overlay ficou muito bom! ' }, { type: 'emote', alt: 'Kappa', url: EMOTE_KAPPA }],
   },
   {
@@ -10549,39 +10643,41 @@ const TEST_SAMPLES = [
     // Distintivos completos, como a Twitch manda de verdade (com a arte dela)
     selos: [
       { id: 'twitch:moderator', cargo: 'mod', nome: 'Moderador', img: SELO_MOD_TWITCH },
-      { id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 2 anos', img: null },
+      { id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 2 anos', img: null, meses: 24 },
     ],
   },
   {
     platform: 'twitch', author: 'CanalDoStreamer', authorLogin: 'canaldostreamer', authorColor: '#e91916', text: 'Obrigado pelo raid, galera! 💜',
-    badges: ['dono'], selos: [{ id: 'twitch:broadcaster', cargo: 'dono', nome: 'Transmissor', img: SELO_DONO_TWITCH }],
+    badges: ['dono'], selos: [{ id: 'twitch:broadcaster', cargo: 'dono', nome: 'Transmissor', img: SELO_DONO_TWITCH }], marcas: [{ tipo: 'anuncio', cor: '#00d6d6' }],
   },
   {
     platform: 'twitch', author: 'Vipzinha', authorLogin: 'vipzinha', authorColor: '#9147ff', text: 'VIP presente com bits guardados 💎',
-    badges: ['vip', 'sub'], subTier: 't1',
+    badges: ['vip', 'sub'], subTier: 't1', resposta: { id: '', para: 'maria_gamer', login: 'maria_gamer', texto: 'Esse overlay ficou muito bom! Kappa' },
     selos: [
       { id: 'twitch:vip', cargo: 'vip', nome: 'VIP', img: SELO_VIP_TWITCH },
-      { id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 3 meses', img: null },
+      { id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 3 meses', img: null, meses: 3 },
       { id: 'twitch:bits', cargo: null, nome: 'Cheer 1000', img: null },
     ],
   },
   {
     platform: 'twitch', author: 'PrimeiroDaFila', authorLogin: 'primeirodafila', authorColor: '#00ff7f', text: 'Fundador desde o primeiro dia! 🏆',
     badges: ['sub'], subTier: 'twitchFounder',
-    selos: [{ id: 'twitch:founder', cargo: 'founder', nome: 'Fundador', img: null }, { id: 'twitch:sub-gifter', cargo: null, nome: 'Presenteou 10 assinaturas', img: null }],
+    selos: [{ id: 'twitch:founder', cargo: 'founder', nome: 'Fundador', img: null }, { id: 'twitch:sub-gifter', cargo: null, nome: 'Deu 10 inscrições de presente', img: null }],
+    marcas: [{ tipo: 'sequencia', quantas: 5 }],
   },
   {
     platform: 'twitch', author: 'AssinantePrime', authorLogin: 'assinanteprime', authorColor: '#daa520', text: 'Sub do Prime renovada 📦',
     badges: ['sub'], subTier: 'prime',
     selos: [{ id: 'twitch:premium', cargo: null, nome: 'Prime Gaming', img: SELO_PRIME_TWITCH }, { id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante', img: null }],
+    marcas: [{ tipo: 'inscricao', meses: 9 }],
   },
   {
-    platform: 'twitch', author: 'TierDois', authorLogin: 'tierdois', authorColor: '#ff7f50', text: 'Tier 2 na área 🥈',
-    badges: ['sub'], subTier: 't2', selos: [{ id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 1 ano', img: null }],
+    platform: 'twitch', author: 'TierDois', authorLogin: 'tierdois', authorColor: '#ff7f50', text: 'Tier 2 na área 🥈', acao: true,
+    badges: ['sub'], subTier: 't2', selos: [{ id: 'twitch:subscriber', cargo: 'sub', nome: 'Assinante há 1 ano', img: null, meses: 12 }],
   },
   {
     platform: 'twitch', author: 'StreamerAmigo', authorLogin: 'streameramigo', authorColor: '#8a2be2', text: 'Passando pra prestigiar ✨',
-    selos: [{ id: 'twitch:partner', cargo: null, nome: 'Parceiro verificado', img: SELO_VERIFICADO_TWITCH }],
+    selos: [{ id: 'twitch:partner', cargo: null, nome: 'Parceiro verificado', img: SELO_VERIFICADO_TWITCH }], marcas: [{ tipo: 'outroCanal' }],
   },
   { platform: 'twitch', author: 'Nightbot', authorLogin: 'nightbot', text: 'Siga o canal nas redes sociais! 🤖', badges: ['bot'] },
   { platform: 'twitch', author: 'Bitzeira', authorLogin: 'bitzeira', authorColor: '#ff69b4', text: 'Toma uns Bits pra animar! 🎉', presente: { tipo: 'bits', nome: '', quantidade: 500, vezes: 1, cor: '#9c3ee8' }, badges: ['presente Bits'] },
@@ -10591,7 +10687,7 @@ const TEST_SAMPLES = [
   },
   // ---------------- 🟢 Kick ----------------
   { platform: 'kick', author: 'KickPresenteiro', authorLogin: 'kickpresenteiro', authorColor: '#ff9f1c', text: 'Bora pra cima! 💚', presente: { tipo: 'kicks', nome: 'Rage Quit', quantidade: 500, vezes: 1, cor: '#53fc18' }, badges: ['presente KICKs'] },
-  { platform: 'kick', author: 'pedrinho77', authorLogin: 'pedrinho77', authorColor: '#53fc18', text: 'kkkkk melhor momento da live' },
+  { platform: 'kick', author: 'pedrinho77', authorLogin: 'pedrinho77', authorColor: '#53fc18', text: 'kkkkk melhor momento da live', resposta: { id: '', para: 'vip_da_casa', login: 'vip_da_casa', texto: 'Cheguei com a galera! 🎉' } },
   // 🎁 v0.178: resgate de recompensa sem texto (só o aviso do resgate)
   { platform: 'kick', author: 'Resgatadora', authorLogin: 'resgatadora', text: '', resgate: { titulo: 'Beba água!', custo: null, cor: '#53fc18', entrada: false }, badges: ['resgate Beba água!'] },
   {
@@ -10599,7 +10695,7 @@ const TEST_SAMPLES = [
     badges: ['vip'],
     selos: [
       { id: 'kick:vip', cargo: 'vip', nome: 'VIP do canal', img: null },
-      { id: 'kick:sub_gifter', cargo: null, nome: 'Presenteou 5 assinaturas', img: null },
+      { id: 'kick:sub_gifter', cargo: null, nome: 'Deu 5 inscrições de presente', rotulo: '🎁 5', dica: 'Deu 5 inscrições de presente', img: null },
     ],
   },
   {
@@ -10616,7 +10712,7 @@ const TEST_SAMPLES = [
     badges: ['mod', 'sub'], subTier: 'kick',
     selos: [
       { id: 'kick:moderator', cargo: 'mod', nome: 'Moderador', img: null },
-      { id: 'kick:subscriber', cargo: 'sub', nome: 'Assinante há 4 meses', img: null },
+      { id: 'kick:subscriber', cargo: 'sub', nome: 'Assinante há 4 meses', img: null, meses: 4 },
     ],
   },
   {
@@ -10625,11 +10721,17 @@ const TEST_SAMPLES = [
   },
   { platform: 'kick', author: 'BotRix', authorLogin: 'botrix', text: 'Comandos: !discord !redes', badges: ['bot'] },
   // 🎞️ v0.176.2: GIF do chat da Twitch (na live real vem da GIPHY; a amostra usa um GIF do programa)
-  { platform: 'twitch', author: 'AssinanteT3', authorLogin: 'assinantet3', authorColor: '#00e5a0', badges: ['sub'], subTier: 't3', runs: [{ type: 'emote', gif: true, alt: 'Yay GIF', url: '/amostras/gif-twitch.gif' }] },
+  { platform: 'twitch', author: 'AssinanteT3', authorLogin: 'assinantet3', authorColor: '#00e5a0', badges: ['sub'], subTier: 't3', marcas: [{ tipo: 'voltou' }], runs: [{ type: 'emote', gif: true, alt: 'Yay GIF', url: '/amostras/gif-twitch.gif' }] },
   // 🎁 v0.178: resgate de pontos do canal (recompensa com texto)
   { platform: 'twitch', author: 'Resgatador', authorLogin: 'resgatador', authorColor: '#ff7eb6', text: 'Bebe água aí! 💧', resgate: { titulo: 'Beba água!', custo: 50, cor: '#9147ff', entrada: true }, badges: ['resgate Beba água!'] },
   // ---------------- 🩵 Bilibili ----------------
-  { platform: 'bilibili', author: '小明', authorLogin: '4521', text: '主播好棒！' },
+  {
+    platform: 'bilibili', author: '小明', authorLogin: '4521', text: '主播好棒！',
+    selos: [
+      { id: 'bilibili:guarda', cargo: null, nome: 'Capitão', rotulo: '⚓ Capitão', dica: 'Capitão: assinatura do canal na Bilibili', img: null },
+      { id: 'bilibili:medalha', cargo: null, nome: '猫猫 21', proprio: true, img: null },
+    ],
+  },
   { platform: 'bilibili', author: '小刚', authorLogin: '7788', text: '', presente: { tipo: 'bilibili', nome: '辣条', quantidade: null, vezes: 10, cor: '#00a1d6' }, badges: ['presente Bilibili'] },
   {
     platform: 'bilibili', author: '小红', authorLogin: '9876', text: '来自上海的支持！🇨🇳',
@@ -10649,23 +10751,23 @@ const TEST_SAMPLES = [
     superchat: { amount: 'R$ 50,00', color: '#32bcad', headerColor: '#32bcad', textColor: '#000000' }, badges: ['Pix R$ 50,00'],
   },
   // ---------------- 📨 Telegram ----------------
-  { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Mandei um salve pelo Telegram! 📨' },
+  { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Mandei um salve pelo Telegram! 📨', selos: [seloDonoDoGrupo('telegram')] },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Essa aqui foi com estrelas! ✨', presente: { tipo: 'estrelas', nome: '', quantidade: 50, vezes: 1, cor: '#ffb300' }, badges: ['presente estrelas'] },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Olha a foto que tirei da tela 📸', midia: { tipo: 'imagem', nome: 'foto', arquivo: 'foto.png' } },
-  { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', midia: { tipo: 'audio', nome: 'mensagem de voz', arquivo: 'voz.ogg', duracao: 2 } },
+  { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', resposta: { para: 'Tio do Zap', login: '10001', texto: '', anexo: 'imagem' }, midia: { tipo: 'audio', nome: 'mensagem de voz', arquivo: 'voz.ogg', duracao: 2 } },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Gravei esse vídeo pra vocês 🎬', midia: { tipo: 'video', nome: 'video.mp4', arquivo: 'video.mp4', duracao: 2 } },
   { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', midia: { tipo: 'imagem', nome: 'figurinha', arquivo: 'figurinha.webp' } },
   { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', midia: { tipo: 'lottie', nome: 'figurinha', arquivo: 'figurinha.tgs' } },
   { platform: 'telegram', author: 'Sobrinha do Zap', authorLogin: '', authorId: '10002', channel: 'Grupo da Live', text: '', midia: { tipo: 'video', nome: 'figurinha', arquivo: 'figurinha.webm' } },
   { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: 'Segue o arquivo que prometi 📎', midia: { tipo: 'arquivo', nome: 'arquivo.txt', arquivo: 'arquivo.txt' } },
-  { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: '📍 Praça da Sé — São Paulo, SP (-23.55052, -46.63331)' },
+  { platform: 'telegram', author: 'Tio do Zap', authorLogin: '@tiodozap', authorId: '10001', avatar: '/amostras/avatar-tg.png', channel: 'Grupo da Live', text: '📍 Praça da Sé — São Paulo, SP (-23.55052, -46.63331)', marcas: [{ tipo: 'encaminhada' }] },
   // ---------------- 💬 WhatsApp ----------------
-  { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'Cheguei pelo WhatsApp! 💬' },
+  { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'Cheguei pelo WhatsApp! 💬', selos: [seloAdmin('whatsapp')] },
   // número sem nome salvo: na tela vira "📱 Convidado", só o painel vê o número
-  { platform: 'whatsapp', author: '+55 21 99876-5432', authorLogin: '5521998765432', authorId: '5521998765432', channel: 'Grupo da Live', text: 'Oi, é a primeira vez que mando mensagem aqui' },
+  { platform: 'whatsapp', author: '+55 21 99876-5432', authorLogin: '5521998765432', authorId: '5521998765432', channel: 'Grupo da Live', text: 'Oi, é a primeira vez que mando mensagem aqui', resposta: { para: 'Prima da Live', login: '5511912345678', texto: 'Cheguei pelo WhatsApp! 💬' } },
   { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'Olha essa foto 😍', midia: { tipo: 'imagem', nome: 'foto', arquivo: 'foto.png' } },
   { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: '', midia: { tipo: 'audio', nome: 'mensagem de voz', arquivo: 'voz.ogg', duracao: 2 } },
-  { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'Vídeo da festa 🎉', midia: { tipo: 'video', nome: 'video.mp4', arquivo: 'video.mp4', duracao: 2 } },
+  { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'Vídeo da festa 🎉', marcas: [{ tipo: 'encaminhada', muitas: true }], midia: { tipo: 'video', nome: 'video.mp4', arquivo: 'video.mp4', duracao: 2 } },
   { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: '', midia: { tipo: 'imagem', nome: 'figurinha', arquivo: 'figurinha.webp' } },
   { platform: 'whatsapp', author: 'Prima da Live', authorLogin: '5511912345678', authorId: '5511912345678', avatar: '/amostras/avatar-wa.png', channel: 'Grupo da Live', text: 'O documento que você pediu 📄', midia: { tipo: 'arquivo', nome: 'arquivo.txt', arquivo: 'arquivo.txt' } },
 ];
@@ -10693,6 +10795,7 @@ const testVezes = new Map(); // amostra com vários textos: qual é o próximo
 // Guardamos a chave de cada uma para conseguir tirá-las depois sem encostar
 // em ninguém de verdade — senão os nomes fakes ficavam concorrendo no sorteio.
 const participantesDeTeste = new Set();
+const ultimoExemplo = new Map(); // ↩️ v0.198: rede e autor → o id do último exemplo dessa pessoa
 function sendTestMessage(atrasMs = 0) {
   let sample = TEST_SAMPLES[testCounter++ % TEST_SAMPLES.length];
   // Amostras de funcoes desligadas no Labs sao puladas
@@ -10732,12 +10835,16 @@ function sendTestMessage(atrasMs = 0) {
     superchat: sample.superchat || null,
     ...(sample.resgate ? { resgate: { ...sample.resgate } } : {}), // 🎁 v0.178
     ...(sample.presente ? { presente: { ...sample.presente } } : {}), // 🪙 v0.195
+    // 🏷️ v0.198: as etiquetas; a resposta aponta para o último exemplo da outra pessoa
+    ...(sample.marcas ? { marcas: sample.marcas } : {}), ...(sample.acao ? { acao: true } : {}),
+    ...(sample.resposta ? { resposta: { ...sample.resposta, id: ultimoExemplo.get(`${sample.platform}|${sample.resposta.para}`) || '' } } : {}),
     membroMeses: Number.isFinite(sample.membroMeses) ? sample.membroMeses : null, // 🕒 v0.118
     runs: Array.isArray(sample.runs) ? sample.runs : [{ type: 'text', text: String(texto || '') || (midia ? `[${midia.nome}]` : '') }],
     midia: midia || undefined,
     timestamp: atrasMs && horaDaRede() - atrasMs,
     ...(atrasMs > JANELA_CHEGADA_MS ? { fromHistory: true } : {}),
   };
+  ultimoExemplo.set(`${sample.platform}|${sample.author}`, mensagem.id);
   // 🧪 v0.137: fica anotado quem entrou no sorteio por causa desta amostra
   participantesDeTeste.add(chaveParticipante(mensagem));
   // 🎟️ v0.119: a amostra de Super Sticker faz o mesmo caminho da figurinha
@@ -14688,6 +14795,8 @@ function tratarMensagem(ws, raw) {
       }
       // 🎛️ mídia nova = player zerado e PAUSADO (o volume escolhido fica)
       state.midiaPlayer = midiaPlayerZerado();
+      // 🎞️ v0.198: a não ser que a pessoa tenha pedido para tocar sozinho
+      if (state.settings.midiaTela.tocarSozinho && midiaComSom(state.featured?.midia)) state.midiaPlayer.estado = 'tocando';
       broadcast({ type: 'featured', featured: state.featured, transcricaoDestaque: transcricaoDoDestaque() });
       broadcast({ type: 'midiaPlayer', player: state.midiaPlayer });
       agendarTempoDeTelaDestaque(); // ⏱️ v0.179: quem tira depois do tempo de tela é o servidor
@@ -14951,7 +15060,7 @@ function tratarMensagem(ws, raw) {
         ytdlp: sanitizeYtDlp({ ...state.settings.ytdlp, ...(ws.role === 'local' ? (incoming.ytdlp || {}) : {}) }),
         // 👥 v0.141: de onde as mensagens do WhatsApp/Telegram podem vir
         chats: { ...state.settings.chats, ...(incoming.chats || {}) },
-        midiaTela: { ...state.settings.midiaTela, ...(incoming.midiaTela || {}) },
+        midiaTela: { ...state.settings.midiaTela, ...(incoming.midiaTela || {}), meio: { ...state.settings.midiaTela.meio, ...(incoming.midiaTela || {}).meio } },
         sombra: { ...state.settings.sombra, ...(incoming.sombra || {}) }, // ✨ v0.86
         // 🔊 v0.77: cada widget mandado substitui só a própria configuração
         audiosOverlay: sanitizeAudiosOverlay({ ...state.settings.audiosOverlay, ...(incoming.audiosOverlay || {}) }),
@@ -15250,6 +15359,9 @@ function tratarMensagem(ws, raw) {
         const mt = state.settings.midiaTela;
         mt.escala = Math.round(numeroEntre(mt.escala, 20, 100, 45));
         mt.telaCheia = mt.telaCheia === true;
+        mt.meio = Object.fromEntries(Object.keys(DEFAULT_SETTINGS.midiaTela.meio).map((t) => [t, mt.meio[t] !== false])); // 🎞️ v0.198
+        mt.tipoNoCartao = mt.tipoNoCartao !== false;
+        mt.tocarSozinho = mt.tocarSozinho === true;
 
         // ✨ sombra dos overlays: só tipo conhecido e opacidade 0..100
         const sb = state.settings.sombra;

@@ -6,6 +6,7 @@ const { criarCaminhos } = require('./caminhos');
 const { presente, quantia, umaLinha, criarSequencias } = require('./moedas');
 const { novaEspera, passageiro, desdeQuando } = require('./retomada');
 const { feito, pessoa, modosQueMudaram } = require('./moderacao');
+const { marca, selo, comMarcas } = require('./marcas');
 
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
@@ -578,6 +579,12 @@ class YouTubeConnector {
     const selos = [];
     let memberLevel = null;
     let membroMeses = null;
+    // 🏷️ v0.198: a coroa de quem está no ranking do chat («#1», «#2»…)
+    for (const b of renderer.beforeContentButtons || []) {
+      const v = b?.buttonViewModel;
+      const n = /^CROWN/.test(v?.iconName || '') && quantia(/^#(\d{1,4})$/.exec(v.title || '')?.[1]);
+      if (n) selos.push(selo('youtube:ranking', { nome: 'Posição no ranking do chat', rotulo: `👑 #${n}` }));
+    }
     for (const badge of renderer.authorBadges || []) {
       const r = badge.liveChatAuthorBadgeRenderer;
       if (!r) continue;
@@ -609,6 +616,7 @@ class YouTubeConnector {
           cargo: 'membro',
           nome: dica || 'Membro do canal',
           img: typeof url === 'string' && url.startsWith('https://') ? url : null,
+          ...(meses ? { meses } : {}),
         });
       } else if (icon) {
         // Qualquer selo novo que o YouTube inventar entra assim mesmo
@@ -666,6 +674,7 @@ class YouTubeConnector {
       memberLevel,
       membroMeses,
       superchat,
+      ...comMarcas({ marcas: [marco && marca('marco', { meses: mesesDeMembro(textoDe(marco.headerPrimaryText)) })] }),
       runs,
       timestamp: Math.floor(Number(renderer.timestampUsec) / 1000) || 0, // (sem ela, o servidor põe a da chegada)
       ...(this.lendoHistorico ? { fromHistory: true } : {}),
