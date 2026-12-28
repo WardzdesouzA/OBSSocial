@@ -1,4 +1,17 @@
 {
+  "0.199.0": {
+    "titulo": "🙋 Les Demandes à l’écran du live, et plus de pièces dans Organiser l’écran",
+    "itens": [
+      "🙋 Les Demandes ont maintenant un widget pour le live : la demande en cours, avec le build, les add-ons et le nombre de parties restantes ; les suivantes ; et comment demander. Il n’apparaît que quand vous le décidez : avec le 🙋 du panneau (« 📺 À l’écran »), sur la page 🙋 Demandes des réglages ou avec une touche du Stream Deck.",
+      "🎛️ Choisissez son apparence : liste, seulement la demande en cours, rotation ou un bandeau qui défile à l’écran. Dans 🧩 Widgets, vous activez ou désactivez chaque partie, changez les couleurs et la taille, et pouvez libérer les pièces pour le composer à votre façon.",
+      "🖼️ Le widget utilise les images du catalogue de votre jeu : le portrait du personnage et le dessin des éléments qui ont une image. Pour Dead by Daylight, elles viennent du site officiel, avec le 🔄 de la page 🙋 Demandes, et la mention des droits de l’éditeur du jeu s’affiche avec elles.",
+      "🖱️ Organiser l’écran a reçu les pièces qui manquaient : les Demandes, le média du commentaire, le Média direct, l’image de la Table des pistes, la photo agrandie et la Météo complète. Cliquez sur la fiche, regardez l’exemple sur la carte et choisissez la place et la taille, aussi sur l’écran vertical. Si vous n’y touchez pas, celles d’avant restent là où elles ont toujours été.",
+      "⚠️ Avec un catalogue de jeu vide, aucune demande n’est reconnue, et on voyait seulement « aucun élément reconnu ». Maintenant, le panneau et les réglages vous préviennent, et un bouton du panneau mène au catalogue.",
+      "🔗 Les raccourcis vers une carte de la page 🙋 Demandes s’ouvrent au bon endroit. Avant, ils arrivaient sur 🧪 Labs.",
+      "🔍 La photo agrandie peut passer devant les widgets : utilisez le ▲ de sa fiche dans Organiser l’écran. Si vous n’y touchez pas, elle reste derrière eux, comme toujours.",
+      "🔊 Le son choisi pour 👥 Spectateurs en direct, 🏆 Série de victoires, 🌤️ Météo, 🎅 Où est le Père Noël ? et 📎 Média de l’abonné à l’écran est maintenant enregistré. Avant, il disparaissait et on n’entendait rien."
+    ]
+  },
   "0.198.0": {
     "titulo": "🎨 Thèmes refaits, étiquettes de chaque plateforme et médias au milieu de l’écran",
     "itens": [

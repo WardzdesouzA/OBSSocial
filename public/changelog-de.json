@@ -1,4 +1,17 @@
 {
+  "0.199.0": {
+    "titulo": "🙋 Wünsche im Stream und mehr Teile in Bildschirm anordnen",
+    "itens": [
+      "🙋 Die Wünsche haben jetzt ein Widget für den Stream: den aktuellen Wunsch mit Build, Add-ons und den noch fehlenden Runden, die nächsten und wie man sich etwas wünscht. Es kommt nur auf den Bildschirm, wenn du es sagst: über das 🙋 im Dashboard („📺 Auf dem Bildschirm“), auf der Seite 🙋 Wünsche in den Einstellungen oder mit einer Stream-Deck-Taste.",
+      "🎛️ Wähle, wie es erscheint: Liste, nur der aktuelle, Rotation oder ein Laufband quer über den Bildschirm. Unter 🧩 Widgets schaltest du jeden Teil ein und aus, änderst Farben und Größe und kannst die Teile lösen, um es dir selbst zusammenzustellen.",
+      "🖼️ Das Widget nutzt die Bilder aus dem Katalog deines Spiels: das Porträt des Charakters und das Bild jedes Eintrags, der eines hat. Bei Dead by Daylight kommen sie von der offiziellen Website, über das 🔄 auf der Seite 🙋 Wünsche, und der Rechtehinweis des Spieleherstellers wird mit angezeigt.",
+      "🖱️ In Bildschirm anordnen sind die fehlenden Teile dazugekommen: die Wünsche, das Medium des Kommentars, das Direkte Medium, das Bild vom Soundboard, das vergrößerte Foto und die Wetter-Vollkarte. Klicke auf den Eintrag, sieh dir das Beispiel auf der Karte an und wähle Platz und Größe, auch für den Hochkant-Bildschirm. Wenn du nichts änderst, bleiben die bisherigen dort, wo sie immer waren.",
+      "⚠️ Mit leerem Spielkatalog wird kein Wunsch erkannt, und zu sehen war nur „kein Eintrag erkannt“. Jetzt weisen das Dashboard und die Einstellungen darauf hin, und ein Knopf im Dashboard führt zum Katalog.",
+      "🔗 Die Verknüpfungen zu einer Karte der Seite 🙋 Wünsche öffnen sich an der richtigen Stelle. Vorher landeten sie in 🧪 Labs.",
+      "🔍 Das vergrößerte Foto kann vor den Widgets liegen: Nutze das ▲ an seinem Eintrag in Bildschirm anordnen. Wenn du nichts änderst, bleibt es wie immer dahinter.",
+      "🔊 Der Ton, den du für 👥 Live-Zuschauer, 🏆 Siegesserie, 🌤️ Wetter, 🎅 Wo ist der Weihnachtsmann? und 📎 Abonnenten-Medium auf dem Bildschirm auswählst, wird jetzt gespeichert. Vorher verschwand er, und es war nichts zu hören."
+    ]
+  },
   "0.198.0": {
     "titulo": "🎨 Neu gestaltete Themes, Hinweise jeder Plattform und Medien in der Bildschirmmitte",
     "itens": [

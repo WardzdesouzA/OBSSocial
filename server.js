@@ -749,7 +749,7 @@ const DEFAULT_SETTINGS = {
   // overlay, de baixo para cima. O padrão reproduz o comportamento de sempre:
   // a moldura do usuário embaixo, o destaque sobre ela, os widgets por cima.
   layers: {
-    ordem: ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem'],
+    ordem: ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem', 'pedidos'],
   },
   // 🧩 Modo peças soltas do destaque: cada parte do cartão em posição própria
   // (arrastadas no 🖱️ Organizar a tela). x/y em % do cartão; escala em %.
@@ -952,6 +952,41 @@ const DEFAULT_SETTINGS = {
       vnTitulo: true, vnMapa: true, vnUltima: true, vnProxima: true, vnDepois: true, vnPresentes: true, vnFim: true, vnRodape: true,
       vnPais: 'auto', vnCidades: 4, // as próximas cidades do país: 'auto' = o deste computador, pelo fuso | '' = nenhum | BR, PT…
     },
+    // 🙋 v0.199: os Pedidos na tela de quem assiste (o conteúdo é a projeção `paraTela` de pedidos.js; o nome de quem
+    // pediu, o valor, as imagens e o idioma dos nomes seguem as escolhas da página 🙋 Pedidos)
+    pedidos: {
+      pecasLivre: false, pecasLargura: 400, pecasAltura: 720, // (soltas, as peças começam onde estão no desenho normal)
+      pecas: {
+        titulo: PECA(4, 2), estado: PECA(56, 2.4, { larg: 40 }), retrato: PECA(4, 6.6, { larg: 25 }),
+        personagem: PECA(32, 7.5, { larg: 64 }), quem: PECA(32, 14.4, { larg: 64 }), partidas: PECA(32, 17, { larg: 64 }),
+        build: PECA(4, 22.3, { larg: 92 }), addons: PECA(4, 38.9, { larg: 92 }), outros: PECA(4, 48.6, { larg: 92 }),
+        proximos: PECA(4, 58.6, { larg: 92, alt: 30 }), rodape: PECA(4, 88.8, { larg: 92 }),
+      },
+      position: 'middle-right', scale: 100, bgColor: '#111827', bgOpacity: 0.92,
+      textColor: '#ffffff', accentColor: '#f59e0b', borderRadius: 16,
+      x: 4, y: 8, animation: 'fade', animationOut: 'fade', animationSeconds: 0, animationOutSeconds: 0,
+      loopAnimation: 'none', loopSeconds: 3, loopDurationSeconds: 0, screenSeconds: 0, mediaUrl: '', customCSS: '',
+      fontFamily: '', fontSize: 18, bold: true,
+      faixa: { position: 'bottom-center', x: 0, y: 89 }, // a faixa tem o lugar dela: o do cartão fica guardado para quando ela sair (ver lugarDoWidget)
+      pdModo: 'lista',          // lista (o da vez e os próximos) | atual (só o da vez) | rodizio (os próximos um por vez) | faixa (uma linha correndo)
+      pdQuantos: '5',           // quantos próximos: de '0' a 'todos' (a lista mostra os que couberem na tela e diz quantos faltam)
+      pdSegundos: 6,            // rodízio: a cada quantos segundos troca
+      pdVelocidade: 80,         // faixa: pixels por segundo
+      pdLargura: 400,           // px (na faixa vale pdFaixa)
+      pdFaixa: 100,             // % da largura da tela
+      pdItens: 'ambos',         // perks, add-ons…: 'ambos' (imagem e nome) | 'imagem' | 'nome'
+      pdImagem: 100,            // tamanho das imagens (%)
+      pdTitulo: true, pdEstado: true, pdRetrato: true, pdPersonagem: true, pdQuem: true, pdPartidas: true,
+      pdBuild: true, pdAddons: true, pdOutros: true, pdRodape: true, pdQuemProximos: true, pdRetratoProximos: true,
+      pdTituloTexto: '', pdRodapeTexto: '', // vazios = os de fábrica, no idioma da tela
+      pdSumirVazio: false,      // sem pedido nenhum, o widget sai da tela sozinho
+    },
+    // 🖱️ v0.199: o que entra no MEIO da tela também tem lugar e tamanho em «Organizar a tela». 'auto' = onde sempre ficou
+    meioMidia: { position: 'auto', x: null, y: null, scale: 100 },  // a imagem, o vídeo ou o áudio do comentário em destaque
+    meioDireta: { position: 'auto', x: null, y: null, scale: 100 }, // 🎞️ Mídia direta
+    meioTrilha: { position: 'auto', x: null, y: null, scale: 100 }, // a imagem de uma tecla da Mesa de Trilhas
+    meioFoto: { position: 'auto', x: null, y: null, scale: 100, frente: false },   // 🔍 a foto de perfil ampliada
+    meioClima: { position: 'auto', x: null, y: null, scale: 100 },  // 🌤️ o cartão completo do Clima
   },
   // Chat ao vivo fixo (/chat)
   chat: {
@@ -1022,8 +1057,13 @@ let settingsSemCopia = false;
 // settings.json (mergeSettings) — declarados mais abaixo, davam ReferenceError
 // (zona morta do const) em qualquer instalação com um som configurado, e
 // loadSettings engolia o erro e voltava TUDO ao padrão de fábrica (v0.155).
-const AUDIO_OV_CHAVES = new Set(['featured', 'midia', 'qr', 'raffle', 'likemeter', 'audience', 'winstreak', 'aviso', 'relogio', 'clima', 'viagem']);
+const AUDIO_OV_CHAVES = new Set(['featured', 'midia', 'qr', 'raffle', 'likemeter', 'audience', 'winstreak', 'aviso', 'relogio', 'clima', 'viagem', 'pedidos']);
 const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
+// 🙋 v0.199: idem (arrumarWidgetPedidos roda dentro de mergeSettings)
+const PEDIDOS_TELA_MODOS = ['lista', 'atual', 'rodizio', 'faixa'];
+const PEDIDOS_TELA_ITENS = ['ambos', 'imagem', 'nome'];
+const PEDIDOS_TELA_LUGARES = ['custom', 'top-left', 'top-center', 'top-right', 'middle-left', 'center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
+const PEDIDOS_TELA_TODOS = 300; // «Todos»: a lista mostra os que couberem na tela e diz quantos faltam
 
 // 📱 v0.163: o bloco do mini Mesa só aceita o que conhece — nomes de tema e
 // de animação da lista, cores em #hex, intensidade entre 10 e 100 e a cópia
@@ -1168,6 +1208,8 @@ function mergeSettings(base) {
   for (const key of Object.keys(DEFAULT_SETTINGS.widgets)) {
     widgets[key] = { ...DEFAULT_SETTINGS.widgets[key], ...((src.widgets || {})[key] || {}) };
   }
+  arrumarWidgetPedidos(widgets.pedidos);
+  arrumarPecasDoMeio(widgets);
   // Migracao: o antigo mediaUrl+mediaMode vira um dos dois "encaixes" novos
   if (src.mediaUrl && src.mediaCard === undefined && src.mediaFullscreen === undefined) {
     if ((src.mediaMode || 'card') === 'fullscreen') src.mediaFullscreen = src.mediaUrl;
@@ -1417,6 +1459,7 @@ const state = {
   // dele e desde quando está lá
   clima: { visible: false, indice: 0, desde: Date.now(), completo: { visible: false, cidade: null, desde: 0 } }, // «desde» nunca é 0: as telas contam o rodízio a partir dele
   viagem: { visible: false }, // 🎅 v0.193.2: a viagem do Papai Noel na tela de quem assiste
+  pedidosTela: { visible: false }, // 🙋 v0.199: os Pedidos na tela (exemplo: true = o pedido de mentira do 🧪)
   clipboard: loadClipboard(), // 📋 v0.90: HISTÓRICO da área de transferência (lista de entradas)
   connections: loadConnections(), // memoria das conexoes: plataforma -> { channel, active }
   livepix: null, // 💜 v0.174: conta, controles, carteira, assinaturas e recompensas da LivePix
@@ -1714,7 +1757,7 @@ function urlLocalDeArquivo(valor, pastas) {
 // o sanitizeStyle usa a de mídia já na criação dele; veja o comentário lá.)
 
 function numeroEntre(valor, min, max, padrao) {
-  const n = Number(valor);
+  const n = valor && typeof valor === 'object' ? NaN : Number(valor); // (um objeto num arquivo mexido à mão pode até lançar erro na conta)
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : padrao;
 }
 
@@ -2252,6 +2295,7 @@ function enviarPedidosAo(ws) {
 function broadcastPedidos(motivos) {
   let clientes;
   try { clientes = wss.clients; } catch { return; } // o wss ainda não nasceu: não há quem avisar
+  broadcastPedidosTela(); // 📺 v0.199
   const projecoes = new Map();
   const prontos = new Map();
   for (const c of clientes) {
@@ -2273,6 +2317,82 @@ function broadcastPedidos(motivos) {
     try { c.send(texto); } catch { /* caiu */ }
   }
 }
+// ── 📺 v0.199: os Pedidos na tela de quem assiste ──
+// O que aparece é a projeção `paraTela` do núcleo: sem telefone, sem contato e sem a
+// frase, com o nome, o valor e as imagens pelas escolhas da página 🙋 Pedidos. Fora da
+// tela vai só isso (nada da fila), e cada quadro só sai quando mudou de verdade: a fila
+// muda muito numa live, o que está na tela nem sempre.
+let pedidosTelaEnviada = ''; // o último quadro que saiu
+// 🖱️ v0.199: as peças do meio da tela (só lugar e tamanho; o resto é de cada função)
+function arrumarPecasDoMeio(widgets) {
+  const naFrente = (widgets.meioFoto || {}).frente === true; // (de fábrica a foto ampliada fica atrás dos widgets, como sempre ficou)
+  for (const k of ['meioMidia', 'meioDireta', 'meioTrilha', 'meioFoto', 'meioClima']) {
+    const w = widgets[k] || {}, lugar = (v) => (v === null || v === undefined || v === '' ? null : numeroEntre(v, -500, 500, null));
+    const x = lugar(w.x), y = lugar(w.y);
+    widgets[k] = { position: w.position === 'custom' && x !== null && y !== null ? 'custom' : 'auto', x, y, scale: numeroEntre(w.scale, 10, 1000, 100) };
+  }
+  widgets.meioFoto.frente = naFrente;
+}
+// os ajustes próprios do widget sempre no formato certo (vêm da página, do backup ou de um arquivo mexido à mão)
+function arrumarWidgetPedidos(w) {
+  const de = DEFAULT_SETTINGS.widgets.pedidos;
+  if (!PEDIDOS_TELA_MODOS.includes(w.pdModo)) w.pdModo = de.pdModo;
+  if (!PEDIDOS_TELA_ITENS.includes(w.pdItens)) w.pdItens = de.pdItens;
+  const n = ['string', 'number'].includes(typeof w.pdQuantos) ? String(w.pdQuantos).trim() : '';
+  w.pdQuantos = n === 'todos' ? 'todos' : /^\d{1,3}$/.test(n) ? String(Math.min(PEDIDOS_TELA_TODOS, Number(n))) : de.pdQuantos;
+  w.pdSegundos = Math.round(numeroEntre(w.pdSegundos, 2, 120, de.pdSegundos));
+  w.pdVelocidade = Math.round(numeroEntre(w.pdVelocidade, 10, 600, de.pdVelocidade));
+  w.pdLargura = Math.round(numeroEntre(w.pdLargura, 160, 1900, de.pdLargura));
+  w.pdFaixa = Math.round(numeroEntre(w.pdFaixa, 10, 100, de.pdFaixa));
+  w.pdImagem = Math.round(numeroEntre(w.pdImagem, 40, 400, de.pdImagem));
+  for (const k of ['pdTituloTexto', 'pdRodapeTexto']) w[k] = typeof w[k] === 'string' ? w[k].slice(0, 300) : '';
+  const f = w.faixa || {};
+  w.faixa = { position: PEDIDOS_TELA_LUGARES.includes(f.position) ? f.position : de.faixa.position, x: numeroEntre(f.x, -500, 500, de.faixa.x), y: numeroEntre(f.y, -500, 500, de.faixa.y) };
+}
+function pedidosTelaOpcoes() {
+  const w = state.settings.widgets.pedidos;
+  return { idioma: idiomaDoConsole(), proximos: w.pdModo === 'atual' ? 0 : w.pdQuantos === 'todos' ? PEDIDOS_TELA_TODOS : Number(w.pdQuantos) };
+}
+// o exemplo com o catálogo do próprio streamer; sem catálogo, a tela usa um neutro
+const pedidosExemploNaTela = () => pedidosNucleo.exemploParaTela(pedidosTelaOpcoes()) || { exemplo: true, neutro: true };
+function pedidosNaTela() {
+  const ligado = pedidosLigado() && pedidosProntos();
+  const t = state.pedidosTela;
+  if (!ligado || !t.visible) return { ligado, visible: false };
+  return { ligado, visible: true, ...(t.exemplo ? pedidosExemploNaTela() : pedidosNucleo.paraTela(pedidosTelaOpcoes())) };
+}
+function broadcastPedidosTela() {
+  let clientes;
+  try { clientes = wss.clients; } catch { return; }
+  const quadro = { type: 'pedidosTela', tela: pedidosNaTela() };
+  const texto = JSON.stringify(quadro);
+  if (texto !== pedidosTelaEnviada) { pedidosTelaEnviada = texto; broadcast(quadro); }
+  let exemplo = null; // 🧪 a prévia do editor recebe o exemplo de novo quando ele muda (outro jogo, outra escolha)
+  for (const c of clientes) if (c.querExemploPedidos) exemplo = enviarExemploPedidos(c, exemplo);
+}
+function enviarExemploPedidos(ws, pronto) {
+  const texto = pronto || JSON.stringify({ type: 'pedidosExemplo', tela: pedidosLigado() && pedidosProntos() ? pedidosExemploNaTela() : null });
+  if (ws.readyState === 1 && ws.exemploPedidosEnviado !== texto) {
+    ws.exemploPedidosEnviado = texto;
+    try { ws.send(texto); } catch { /* caiu */ }
+  }
+  return texto;
+}
+function mostrarPedidosNaTela(visible) { state.pedidosTela = { visible }; broadcastPedidosTela(); }
+function pedidosTelaToggle(ws, msg) {
+  const op = 'pedidosTelaToggle';
+  if (!pedidosLigado()) return avisoPedidos(ws, { ok: false, op, erro: 'desligado', texto: PEDIDOS_DESLIGADO });
+  if (!pedidosProntos()) return avisoPedidos(ws, { ok: false, op, erro: 'indisponivel', texto: PEDIDOS_SEM_NUCLEO });
+  let antes = state.pedidosTela.visible;
+  const visible = typeof msg.visible === 'boolean' ? msg.visible : !antes;
+  // com o exemplo do 🧪 na live, a escolha de agora vale mais do que voltar ao que estava antes dele. E, para o tempo na tela, o que
+  // conta é o que estava no ar antes dele: posto agora, o widget começa a contar agora
+  if (exemploAntes && exemploAntes.alvo === 'pedidos') { antes = exemploAntes.dados.visible === true; exemploAntes = null; avisarExemplo(); }
+  mostrarPedidosNaTela(visible);
+  if (visible && !antes) scheduleWidgetHide('pedidos', '', () => mostrarPedidosNaTela(false));
+  avisoPedidos(ws, { ok: true, op, visible });
+}
+
 // O resumo dos catálogos (nunca os itens). A cópia de um catálogo que não abre vai
 // só como nome de arquivo, e só para o computador do streamer.
 function catalogosParaCliente(ws) {
@@ -2322,6 +2442,11 @@ function pedidosDbdEstado() {
 // site oficial que estiver rodando para; nada mais é apagado nem mexido.
 function sincronizarPedidosComLabs() {
   if (!pedidosLigado() && pedidosDbd) { try { pedidosDbd.cancelar(); } catch { /* segue */ } }
+  // 📺 v0.199: desligado, sai da tela; ligar de novo não põe nada na live sozinho
+  if (!pedidosLigado() && state.pedidosTela.visible) {
+    state.pedidosTela = { visible: false };
+    if (exemploAntes && exemploAntes.alvo === 'pedidos') { exemploAntes = null; avisarExemplo(); }
+  }
   broadcastPedidos(['labs']);
   broadcastCatalogosPedidos();
 }
@@ -2529,6 +2654,7 @@ function pedidosControleEstado() {
     jogo: typeof r.jogo === 'string' && r.jogo ? r.jogo : null, jogoNome,
     agora: a ? { n: a.n, personagem: typeof a.personagem === 'string' ? a.personagem : null, quem, faltam: a.faltam, total: a.total } : null,
     fila: Number(r.fila) || 0, revisar: Number(r.revisar) || 0,
+    naTela: state.pedidosTela.visible === true, // 📺 v0.199
   };
 }
 
@@ -3552,7 +3678,12 @@ function scheduleWidgetHide(kind, instanceId, hideFn) {
   clearTimeout(hideTimers.get(key));
   hideTimers.delete(key);
   if (!secs) return;
-  const timer = setTimeout(() => { hideTimers.delete(key); hideFn(); }, secs * 1000);
+  const comQual = exemploAntes; // (🧪 o exemplo posto DEPOIS de o tempo começar a contar não é o que tem de sair)
+  const timer = setTimeout(() => {
+    hideTimers.delete(key);
+    if (exemploAntes !== comQual && venceuSobOExemplo(kind, instanceId)) return;
+    hideFn();
+  }, secs * 1000);
   if (timer.unref) timer.unref();
   hideTimers.set(key, timer);
 }
@@ -5970,7 +6101,7 @@ const OP_CATEGORY = {
   pedidoPular: 'pedidos', pedidoRetomar: 'pedidos', pedidoRecusar: 'pedidos', pedidoDevolvido: 'pedidos',
   pedidoIgnorar: 'pedidos', pedidoConfirmar: 'pedidos', pedidoCorrigir: 'pedidos', pedidoNovo: 'pedidos',
   pedidoDeMensagem: 'pedidos', pedidoLiberarNome: 'pedidos', pedidosFimDaLive: 'pedidos', pedidosLimparTestes: 'pedidos',
-  pedidosRecomecar: 'pedidos',
+  pedidosRecomecar: 'pedidos', pedidosTelaToggle: 'pedidos', // 📺 v0.199
   pedidosCatalogoLer: 'pedidos', pedidosCatalogoCriar: 'pedidos', pedidosCatalogoRenomear: 'pedidos',
   pedidosCatalogoApagar: 'pedidos', pedidosCatalogoRecriar: 'pedidos', pedidosCatalogoItem: 'pedidos',
   pedidosCatalogoItemApagar: 'pedidos', pedidosCatalogoTipo: 'pedidos', pedidosCatalogoTipoApagar: 'pedidos',
@@ -7938,7 +8069,9 @@ const BACKUP_FREQ_RE = /^(manual|temporeal|([1-9]|[1-5][0-9]|60)s|([1-9]|[1-5][0
 // conhecidas em ajustarSorteio; os dois eram os últimos pontos em que uma
 // mensagem plantava chaves novas que acumulavam a cada envio
 const SECOES_LIVRES = new Set(['pecas', 'layoutV', 'perfilAuto', 'janelas']);
-const FILHOS_LIVRES = { panel: ['colDrip', 'columnsOrder', 'ordem'], chat: ['platforms', 'pecas'], backup: ['itens'], deck: ['cores'], widgets: ['pecas'], selos: ['ocultos'], clima: ['cidades', 'fontes', 'chaves'], pedidos: ['precoPorMoeda'] }; // 🙋 v0.192: a moeda é a chave (o sanitizador dos pedidos limpa)
+// 🔊 v0.199: os sons também: o padrão só traz os widgets que têm som de fábrica, e o
+// som dos outros sumia aqui (quem confere as chaves é o sanitizeAudiosOverlay)
+const FILHOS_LIVRES = { audiosOverlay: [...AUDIO_OV_CHAVES], panel: ['colDrip', 'columnsOrder', 'ordem'], chat: ['platforms', 'pecas'], backup: ['itens'], deck: ['cores'], widgets: ['pecas'], selos: ['ocultos'], clima: ['cidades', 'fontes', 'chaves'], pedidos: ['precoPorMoeda'] }; // 🙋 v0.192: a moeda é a chave (o sanitizador dos pedidos limpa)
 // 🔒 v0.179: rede de segurança — uma configuração que ficaria maior que isto
 // não entra (o envio é recusado e o cliente recebe a configuração vigente)
 const SETTINGS_MAX_BYTES = 2 * 1024 * 1024;
@@ -9914,8 +10047,20 @@ function setLikemeter(enabled) {
 // que ajustar mesmo sem live rolando. Antes de mexer, o que estava no ar fica
 // guardado aqui e volta ao pé da letra quando o exemplo sai — o aviso que
 // você escreveu, o seu QR e a sua winstreak não são perdidos por um teste.
-const EXEMPLO_ALVOS = new Set(['relogio', 'aviso', 'qr', 'likemeter', 'raffle', 'winstreak', 'audience']);
+const EXEMPLO_ALVOS = new Set(['relogio', 'aviso', 'qr', 'likemeter', 'raffle', 'winstreak', 'audience', 'pedidos']);
 let exemploAntes = null; // { alvo, dados }
+
+// ⏱️ v0.199: acabou o tempo na tela do que estava no ar ANTES do exemplo: o exemplo fica até ser tirado, e o que já devia ter saído
+// não volta depois dele
+function venceuSobOExemplo(alvo, id) {
+  if (!exemploAntes || exemploAntes.alvo !== alvo) return false;
+  const d = exemploAntes.dados;
+  if (d.id && id && d.id !== id) return false; // (é um dos adicionais: o exemplo está no principal)
+  if (d.likemeter) d.likemeter.enabled = false;
+  else if (d.raffle) d.raffle.visible = false;
+  else d.visible = false;
+  return true;
+}
 
 function exemploGanhador(nome, plataforma) {
   return { author: nome, platform: plataforma, avatar: null, weight: 1 };
@@ -9935,7 +10080,7 @@ function exemploOverlayNoAr(alvo) {
     broadcast({ type: 'relogio', relogio: relogioPublico() });
   } else if (alvo === 'aviso') {
     const inst = findAviso(null); // o exemplo mexe no aviso principal
-    guardar({ visible: inst.visible, texto: inst.texto });
+    guardar({ id: inst.id, visible: inst.visible, texto: inst.texto });
     inst.texto = 'Exemplo de aviso na tela 📢 — ajuste a posição e o tamanho por aqui';
     inst.visible = true;
     broadcastAvisos();
@@ -9991,6 +10136,11 @@ function exemploOverlayNoAr(alvo) {
     };
     state.audience.visible = true;
     broadcast({ type: 'audience', audience: state.audience });
+  } else if (alvo === 'pedidos') { // 🙋 v0.199
+    if (!pedidosLigado() || !pedidosProntos()) return;
+    guardar({ visible: state.pedidosTela.visible });
+    state.pedidosTela = { visible: true, exemplo: true };
+    broadcastPedidosTela();
   }
 }
 
@@ -10041,7 +10191,7 @@ function exemploOverlayFora(alvo) {
     state.audience.platforms = dados.platforms || {};
     state.audience.visible = dados.visible === true;
     broadcast({ type: 'audience', audience: state.audience });
-  }
+  } else if (qual === 'pedidos') mostrarPedidosNaTela(dados.visible === true); // 🙋 v0.199
 }
 
 // ---------- 💬 WhatsApp modo biblioteca local (Baileys sob demanda) ----------
@@ -14271,6 +14421,7 @@ wss.on('connection', (ws, req) => {
     relogio: relogioPublico(),
     clima: climaPublico(),                       // 🌤️ v0.167 (o público vê só cidades e retratos)
     viagem: state.viagem,                        // 🎅 v0.193.2
+    pedidosTela: pedidosNaTela(),                // 🙋 v0.199
     climaChaves: ws.role === 'viewer' ? null : climaChavesResumo(ws),          // (só «tem chave», nunca a chave)
     audience: state.audience,
     exemplo: exemploAntes ? exemploAntes.alvo : null, // 🧪 v0.99
@@ -14427,6 +14578,13 @@ function tratarMensagem(ws, raw) {
     ws.pedidosQuer = msg.quer === 'fila' || msg.quer === 'resumo' ? msg.quer : null;
     ws.pedidosResumoEnviado = null;
     enviarPedidosAo(ws);
+    return;
+  }
+
+  // 🧪 v0.199: a prévia do 🖱️ Organizar a tela quer o pedido de exemplo (só leitura): vem o de
+  // agora e, daí em diante, só quando ele mudar
+  if (msg.type === 'pedidosExemplo') {
+    if (!ws.querExemploPedidos) { ws.querExemploPedidos = true; enviarExemploPedidos(ws); }
     return;
   }
 
@@ -15101,7 +15259,7 @@ function tratarMensagem(ws, raw) {
           widgets: {
             ...((state.settings.layoutV || {}).widgets || {}),
             ...Object.fromEntries(Object.entries(incoming.layoutV?.widgets || {}).map(
-              ([k, v]) => [k, { ...((state.settings.layoutV || {}).widgets || {})[k], ...v }]
+              ([k, v]) => [k, v === null ? null : { ...((state.settings.layoutV || {}).widgets || {})[k], ...v }] // (null = volta a acompanhar a tela deitada)
             )),
           },
         },
@@ -15150,6 +15308,7 @@ function tratarMensagem(ws, raw) {
         }
         state.settings.pecas = pecas;
         // 🧩 As peças dos widgets seguem a mesma régua, widget por widget
+        arrumarPecasDoMeio(state.settings.widgets); // 🖱️ v0.199
         for (const [kind, wdef] of Object.entries(DEFAULT_SETTINGS.widgets)) {
           if (!wdef.pecas) {
             // Widget sem peças: nada disso pode ficar guardado nele
@@ -15479,12 +15638,12 @@ function tratarMensagem(ws, raw) {
           t.densidade = num(t.densidade, 80, 130, 100);
         }
         const POS_RE = /^[a-z-]{2,20}$/;
-        const limparPos = (o, xk, yk) => {
+        const limparPos = (o, xk, yk, livre) => { // (livre: o widget guarda o canto de uma caixa estimada, que pode passar da borda sem que ele passe)
           const out = {};
           if (typeof o.position === 'string' && POS_RE.test(o.position)) out.position = o.position;
           for (const k of [xk, yk]) {
             const v = Number(o[k]);
-            if (Number.isFinite(v)) out[k] = Math.max(0, Math.min(100, Math.round(v * 10) / 10));
+            if (Number.isFinite(v)) out[k] = Math.max(livre ? -500 : 0, Math.min(livre ? 500 : 100, Math.round(v * 10) / 10));
           }
           return out;
         };
@@ -15492,9 +15651,9 @@ function tratarMensagem(ws, raw) {
         const limpo = { widgets: {} };
         if (lv.featured && typeof lv.featured === 'object') limpo.featured = limparPos(lv.featured, 'posX', 'posY');
         if (lv.media && typeof lv.media === 'object') limpo.media = limparPos(lv.media, 'x', 'y');
-        for (const k of Object.keys(DEFAULT_SETTINGS.widgets)) {
+        for (const k of [...Object.keys(DEFAULT_SETTINGS.widgets), 'pedidosFaixa']) {
           const v = (lv.widgets || {})[k];
-          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y');
+          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y', true);
         }
         s2.layoutV = limpo;
       }
@@ -15523,6 +15682,7 @@ function tratarMensagem(ws, raw) {
       // { ligado:false }); mudou a regra, o visual ou o idioma → a fila sai de novo
       if (incoming.labs && 'pedidos' in incoming.labs && (settingsAntes.labs || {}).pedidos !== state.settings.labs.pedidos) sincronizarPedidosComLabs();
       else if (incoming.pedidos || 'idioma' in incoming) agendarBroadcastPedidos('config');
+      else if (incoming.widgets && incoming.widgets.pedidos) broadcastPedidosTela(); // (quantos próximos, o modo…)
       // 🌤️ v0.167: cidades/fontes/intervalo mudaram → a busca acompanha
       // 🗺️ v0.169: trocar a lista do rodízio (cidades / Brasil / estado) também recomeça a contagem
       if (incoming.clima) { if (incoming.clima.cidades || incoming.clima.lista) { state.clima.indice = 0; state.clima.desde = Date.now(); } sincronizarClima(); broadcastClima(); }
@@ -16881,6 +17041,7 @@ function tratarMensagem(ws, raw) {
       // 🌤️ v0.167 (e o 🗂️ cartão completo, v0.169)
       if (state.clima.visible || state.clima.completo.visible) { state.clima.visible = false; state.clima.completo.visible = false; climaServico.acompanharCompleto(null); sincronizarClima(); broadcastClima(); }
       if (state.viagem.visible) mostrarViagem(false); // 🎅 v0.193.2
+      if (state.pedidosTela.visible) mostrarPedidosNaTela(false); // 🙋 v0.199
       if (state.trilhaTela) setTrilhaTela(null); // 🖼️🎞️ v0.86
       // 🎞️ v0.129: a mídia direta sai da tela (o item fica carregado no painel)
       if (state.midiaDireta.visible) { state.midiaDireta.visible = false; state.midiaDireta.player = midiaDiretaPlayerInicial(state.midiaDireta.player); broadcastMidiaDireta(); }
@@ -16909,6 +17070,10 @@ function tratarMensagem(ws, raw) {
     case 'pedidosCatalogoTipoApagar': case 'pedidosCatalogoImagem': case 'pedidosCatalogoImagens':
     case 'pedidosDbdAtualizar': case 'pedidosDbdCancelar':
       tratarOpPedidos(ws, msg);
+      break;
+    // 📺 v0.199: os Pedidos na tela de quem assiste (mostrar, esconder, alternar)
+    case 'pedidosTelaToggle':
+      pedidosTelaToggle(ws, msg);
       break;
     // 🎁 as recompensas de pontos do canal (Twitch), para a página dos Pedidos
     // oferecer na lista das aceitas: só leitura
@@ -17206,6 +17371,10 @@ const CONTROLE_ACOES = [
     msg: controlePedidos((p) => { const ref = refControlePedidos(p, false); return ref.erro ? ref : { type: 'pedidoRetomar', ...ref }; }) },
   { id: 'pedidos/jogo', grupo: 'pedidos', nome: 'Pedidos: trocar o jogo', desc: 'Escolhe o jogo da vez, pelo id ou pelo nome do catálogo', params: [CP_PEDIDOS.jogo],
     msg: controlePedidos((p) => { const jogo = jogoControlePedidos(p.jogo); return jogo ? { type: 'pedidosJogo', jogo } : { erro: PEDIDOS_SEM_JOGO }; }) },
+  // 📺 v0.199: os Pedidos na tela de quem assiste
+  { id: 'pedidos/mostrar', grupo: 'pedidos', nome: 'Pedidos na tela: mostrar', desc: 'Põe os Pedidos na tela', msg: controlePedidos(() => ({ type: 'pedidosTelaToggle', visible: true })) },
+  { id: 'pedidos/esconder', grupo: 'pedidos', nome: 'Pedidos na tela: esconder', desc: 'Tira os Pedidos da tela', msg: controlePedidos(() => ({ type: 'pedidosTelaToggle', visible: false })) },
+  { id: 'pedidos/alternar', grupo: 'pedidos', nome: 'Pedidos na tela: mostrar/esconder', desc: 'Mostra ou esconde os Pedidos na tela', msg: controlePedidos(() => ({ type: 'pedidosTelaToggle' })) },
   // 🧰 Outros
   { id: 'teste/comentario', grupo: 'outros', nome: 'Comentário de teste', desc: 'Manda um comentário de mentira, como o 🧪 do painel', msg: () => ({ type: 'test' }) },
   { id: 'teste/limpar', grupo: 'outros', nome: 'Apagar os comentários de teste', desc: 'Tira do painel e da tela todos os comentários de mentira, e as fichas que eles criaram no sorteio', msg: () => ({ type: 'testLimpar' }) },

@@ -479,6 +479,91 @@
   .vn-dados dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
   .vn-negrito .vn-dados dd { font-weight: 700; }
   .vn-rodape { margin-top: 6px; font-size: 0.74em; opacity: 0.7; }
+  /* 🙋 v0.199: os Pedidos na tela. As peças são filhas diretas do widget (é assim que o 🧩 «peças soltas» arrasta cada uma); fora
+     dele quem as arruma é esta grade: título e estado em cima, o retrato ao lado do pedido da vez, e o resto embaixo.
+     As duas linhas «1fr» deixam o texto no meio da altura do retrato */
+  .widget[data-widget="pedidos"] {
+    box-sizing: border-box; width: var(--pd-larg, 400px); align-items: start;
+    grid-template: auto 1fr auto auto auto 1fr / auto minmax(0, 1fr) auto;
+    padding: calc(14px * var(--w-pad, 1)) calc(16px * var(--w-pad, 1));
+    font-family: var(--pd-font, inherit); font-size: var(--pd-size, 18px); line-height: 1.25;
+  }
+  .widget[data-widget="pedidos"].visible { display: grid; }
+  .pd-titulo { grid-area: 1 / 1 / 2 / 3; font-size: 1.05em; align-self: center; overflow-wrap: anywhere; }
+  .pd-negrito .pd-titulo, .pd-negrito .pd-personagem .pd-nome { font-weight: 800; }
+  .pd-maiusculo, .pd-rotulo { text-transform: uppercase; }
+  .pd-estado { grid-area: 1 / 3; align-self: center; margin-left: 0.8em; max-width: 15em; font-size: 0.74em; text-align: right; }
+  /* (a bolinha diz se dá para pedir agora: a cor dela não muda com tema nenhum) */
+  .pd-estado::before { content: ''; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.45em; border-radius: 50%; background: #22c55e; }
+  .pd-estado.pd-fechado::before { background: none; box-shadow: inset 0 0 0 0.13em currentColor; opacity: 0.7; }
+  .pd-retrato { grid-area: 2 / 1 / 7 / 2; align-self: center; width: calc(5.5em * var(--pd-img, 1)); aspect-ratio: 1; margin: 0.45em 0.7em 0 0; }
+  .pd-retrato img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .pd-personagem { grid-area: 3 / 2 / 4 / -1; margin-top: 0.35em; }
+  .pd-personagem .pd-nome { display: block; font-size: 1.4em; line-height: 1.12; overflow-wrap: anywhere; }
+  .pd-quem { grid-area: 4 / 2 / 5 / -1; margin-top: 0.2em; font-size: 0.82em; overflow-wrap: anywhere; }
+  .pd-quem b { font-weight: 700; }
+  .pd-partidas { grid-area: 5 / 2 / 6 / -1; font-size: 0.82em; font-variant-numeric: tabular-nums; }
+  .pd-negrito .pd-partidas { font-weight: 700; }
+  .pd-sem-retrato .pd-personagem, .pd-sem-retrato .pd-quem, .pd-sem-retrato .pd-partidas { grid-column-start: 1; }
+  .pd-rotulo { display: block; color: var(--w-accent, #f59e0b); font-size: 0.67em; font-weight: 800; letter-spacing: 0.09em; line-height: 1.35; }
+  .pd-build { grid-area: 7 / 1 / 8 / -1; margin-top: 0.55em; }
+  .pd-addons { grid-area: 8 / 1 / 9 / -1; margin-top: 0.55em; }
+  .pd-outros { grid-area: 9 / 1 / 10 / -1; margin-top: 0.55em; }
+  .pd-outros .pd-grupo + .pd-grupo { margin-top: 0.4em; }
+  .pd-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9em), 1fr)); gap: 0.25em 0.6em; margin-top: 0.15em; }
+  .pd-item { display: flex; align-items: center; gap: 0.45em; min-width: 0; }
+  .pd-item .pd-nome { min-width: 0; font-size: 0.8em; line-height: 1.15; overflow-wrap: anywhere; }
+  .pd-ico { flex: none; width: calc(2.3em * var(--pd-img, 1)); height: calc(2.3em * var(--pd-img, 1)); object-fit: contain; border-radius: 0.25em; }
+  .pd-so-imagem { display: flex; flex-wrap: wrap; gap: 0.4em; }
+  .pd-so-imagem .pd-ico { width: calc(2.9em * var(--pd-img, 1)); height: calc(2.9em * var(--pd-img, 1)); }
+  .pd-so-nome { display: flex; flex-wrap: wrap; gap: 0 0.35em; }
+  .pd-so-nome .pd-item { gap: 0.35em; }
+  .pd-so-nome .pd-item:not(:last-child)::after { content: '·'; opacity: 0.6; }
+  /* a raridade fica atrás do desenho do add-on, como no jogo */
+  .pd-ico[data-raridade="comum"] { background: #6b5b4b; }
+  .pd-ico[data-raridade="incomum"] { background: #a3842c; }
+  .pd-ico[data-raridade="raro"] { background: #2f7d43; }
+  .pd-ico[data-raridade="muitoRaro"] { background: #6d3d92; }
+  .pd-ico[data-raridade="visceral"] { background: #b0215e; }
+  .pd-ico[data-raridade="evento"] { background: #b8651b; }
+  .pd-proximos { grid-area: 10 / 1 / 11 / -1; margin-top: 0.7em; padding-top: 0.5em; }
+  .pd-proximos::before, .pd-rodape::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: currentColor; opacity: 0.2; }
+  .pd-sozinho::before { content: none; }
+  .pd-linha { display: flex; align-items: center; gap: 0.45em; min-height: 1.75em; padding: 0.075em 0; }
+  .pd-num { flex: none; min-width: 1.15em; text-align: center; font-weight: 800; color: var(--w-accent, #f59e0b); font-variant-numeric: tabular-nums; }
+  .pd-mini { flex: none; width: calc(1.75em * var(--pd-img, 1)); height: calc(1.75em * var(--pd-img, 1)); object-fit: contain; }
+  .pd-linha .pd-nome { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pd-linha .pd-de { flex: 0 1 auto; max-width: 45%; font-size: 0.8em; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pd-mais { font-size: 0.78em; opacity: 0.8; font-variant-numeric: tabular-nums; }
+  .pd-rodape { grid-area: 11 / 1 / 12 / -1; margin-top: 0.6em; padding-top: 0.45em; font-size: 0.76em; line-height: 1.35; overflow-wrap: anywhere; }
+  .pd-rodape > div + div { margin-top: 0.1em; }
+  .pd-direitos { grid-area: 12 / 1 / 13 / -1; margin-top: 0.7em; font-size: 9.5px; line-height: 1.25; opacity: 0.62; }
+  .widget.pd-solto > .pd-direitos { position: absolute; left: 4%; right: 4%; bottom: 0.7%; margin: 0; }
+  /* mudou o pedido da vez (ou o próximo do rodízio): o novo entra devagar, sem nada sair do lugar */
+  .pd-entra { animation: pdEntra 0.6s ease-out; }
+  @keyframes pdEntra { from { opacity: 0; } }
+  /* a faixa: uma linha só, correndo. São duas cópias iguais: quando a primeira acaba de sair, a segunda está no lugar dela */
+  .widget[data-widget="pedidos"].pd-faixa { padding: calc(8px * var(--w-pad, 1)) 0; white-space: nowrap; }
+  .widget[data-widget="pedidos"].pd-faixa.visible { display: block; }
+  /* (encostada num lado, a folga de 40 px só existe se sobrar tela: a faixa nunca passa da borda) */
+  .pd-faixa.wpos-top-left, .pd-faixa.wpos-middle-left, .pd-faixa.wpos-bottom-left { left: min(40px, var(--pd-sobra, 0px)); }
+  .pd-faixa.wpos-top-right, .pd-faixa.wpos-middle-right, .pd-faixa.wpos-bottom-right { right: min(40px, var(--pd-sobra, 0px)); }
+  .widget[data-widget="pedidos"].pd-inteira { border-radius: 0; } /* (de ponta a ponta da tela, sem canto para arredondar) */
+  .pd-trilho { display: flex; width: max-content; animation: pdCorre var(--pd-volta, 30s) linear infinite; }
+  @keyframes pdCorre { to { transform: translateX(-50%); } }
+  .pd-copia { display: flex; align-items: center; box-sizing: border-box; min-width: var(--pd-larg, 100vw); }
+  .pd-copia > * { flex: none; margin: 0 0.9em; padding: 0; max-width: none; text-align: left; }
+  .pd-faixa .pd-retrato { width: calc(2em * var(--pd-img, 1)); margin-right: -0.35em; }
+  .pd-faixa .pd-personagem .pd-nome { display: inline; font-size: 1.1em; }
+  .pd-faixa .pd-rotulo { display: inline; margin-right: 0.6em; }
+  .pd-faixa .pd-build, .pd-faixa .pd-addons, .pd-faixa .pd-outros, .pd-faixa .pd-grupo, .pd-faixa .pd-proximos, .pd-faixa .pd-rodape { display: flex; align-items: center; }
+  .pd-faixa .pd-outros .pd-grupo + .pd-grupo { margin: 0 0 0 1.2em; }
+  .pd-faixa .pd-itens { display: flex; flex-wrap: nowrap; gap: 0.7em; margin: 0; }
+  .pd-faixa .pd-ico, .pd-faixa .pd-so-imagem .pd-ico { width: calc(1.75em * var(--pd-img, 1)); height: calc(1.75em * var(--pd-img, 1)); }
+  .pd-faixa .pd-linha { min-height: 0; padding: 0; margin-right: 1.1em; }
+  .pd-faixa .pd-linha .pd-de { max-width: none; }
+  .pd-faixa .pd-rodape > div + div { margin: 0 0 0 1.2em; }
+  .pd-faixa .pd-proximos::before, .pd-faixa .pd-rodape::before { content: none; }
   /* 🗂️ v0.169: o cartão completo do Clima — temporário, no meio da tela (como
      o pódio do sorteio), fora do editor; veste as cores do widget 🌤️ Clima */
   #climaCompleto {
@@ -747,14 +832,14 @@
   /* 🔍 Avatar em destaque (botão direito num avatar do painel) */
   #avatarZoom {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    z-index: 6; display: none; text-align: center; pointer-events: none;
+    z-index: var(--av-camada, 6); display: none; text-align: center; pointer-events: none; /* (v0.199: atrás dos widgets ou na frente deles, na ficha dela em «Organizar a tela») */
   }
   /* 🎬 v0.81: entrada/saída padrão ÚNICO em todos os overlays — o fade do
      relógio (fadeIn 0.45s na entrada, foFade 0.4s na saída) */
   #avatarZoom.on { display: block; animation: fadeIn 0.45s ease-out; }
   .avatarZoomExtra {
     position: fixed; transform: translate(-50%, -50%);
-    z-index: 6; display: block; text-align: center; pointer-events: none;
+    z-index: var(--av-camada, 6); display: block; text-align: center; pointer-events: none;
     animation: fadeIn 0.45s ease-out;
   }
   #avatarZoom.on.saindo, .avatarZoomExtra.saindo, #midiaPublico.on.saindo,
@@ -913,6 +998,7 @@
 <div id="relogioWidget" class="widget" data-widget="relogio"></div>
 <div id="climaWidget" class="widget" data-widget="clima"></div>
 <div id="viagemWidget" class="widget" data-widget="viagem" data-no-i18n></div>
+<div id="pedidosWidget" class="widget" data-widget="pedidos" data-no-i18n></div>
 <div id="climaCompleto" style="display:none" data-no-i18n></div>
 <div id="somBloqueadoOv" title="Toque uma vez para o navegador liberar o som">🔇 Toque aqui para liberar o som dos alertas</div>
 
@@ -1045,6 +1131,7 @@ function applySettings(next) {
   customStyle.textContent = String(settings.customCSS || '') + '\n' + widgetCSS;
 
   renderMidiaPublico(); // 📎 escala/tela cheia da mídia acompanham na hora
+  acomodarMeio(); // 🖱️ v0.199
 
   // Redesenha o destaque que ja esta na tela para refletir a mudanca na hora
   if (currentFeaturedId && currentFeaturedMessage) {
@@ -1250,7 +1337,7 @@ function confFor(el) {
 // 🪟 Camadas: a ordem de empilhamento é escolhida no 🖱️ Organizar a tela
 // (aba Camadas). O padrão reproduz o comportamento de sempre: a moldura do
 // usuário embaixo, o destaque em cima dela e os widgets por cima de tudo.
-const CAMADAS_PADRAO = ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem'];
+const CAMADAS_PADRAO = ['media', 'featured', 'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', 'clima', 'viagem', 'pedidos'];
 function ordemDasCamadas() {
   const bruta = Array.isArray(settings?.layers?.ordem) ? settings.layers.ordem : [];
   const ordem = bruta.filter((c) => CAMADAS_PADRAO.includes(c));
@@ -1280,6 +1367,7 @@ const PECAS_WIDGETS_SEL = {
   raffle: { titulo: '.raffle-title', podio: '.podium, .raffle-spinner' },
   clima: { icone: '.cl-icone', temp: '.cl-temp, .cl-descricao', cidade: '.cl-cidade', detalhes: '.cl-detalhes, .cl-fonte' }, // 🌤️ v0.167
   viagem: { titulo: '.vn-titulo', mapa: '.vn-mapa', dados: '.vn-dados' }, // 🎅 v0.193.2
+  pedidos: { titulo: '.pd-titulo', estado: '.pd-estado', retrato: '.pd-retrato', personagem: '.pd-personagem', quem: '.pd-quem', partidas: '.pd-partidas', build: '.pd-build', addons: '.pd-addons', outros: '.pd-outros', proximos: '.pd-proximos', rodape: '.pd-rodape' }, // 🙋 v0.199
 };
 // 🎯 v0.104: como cada peça de widget centraliza o conteúdo quando ganha uma
 // caixa — 'flex' = vira uma caixa centrada (textos, ícone, números);
@@ -1331,7 +1419,7 @@ function aplicarPecasDosWidgets() {
   for (const [kind, sels] of Object.entries(PECAS_WIDGETS_SEL)) {
     const conf = settings?.widgets?.[kind];
     if (!conf) continue;
-    const livre = conf.pecasLivre === true;
+    const livre = widgetEmPecas(kind, settings);
     const alvo = `.widget[data-widget="${kind}"]`;
     // 🐛 v0.96: a caixa das peças só vale para o widget que ESTÁ na tela
     // (.visible). Sem isso, ligar o 🧩 «Overlay em peças» punha um display
@@ -1389,7 +1477,7 @@ function aplicarPecasDosWidgets() {
 function atualizarRecorteDoWidget(el) {
   if (!el || !el.isConnected) return;
   const kind = el.dataset.widget;
-  const solto = settings?.widgets?.[kind]?.pecasLivre === true && pecaEscapaDoWidget(el);
+  const solto = widgetEmPecas(kind, settings) && pecaEscapaDoWidget(el);
   el.classList.toggle('widget--solto', solto);
 }
 
@@ -1413,6 +1501,7 @@ function applyWidgets() {
   for (const el of document.querySelectorAll('.widget')) {
     const conf = confFor(el);
     if (!conf) continue;
+    const lugar = lugarDoWidget(el.dataset.widget, conf); // 🙋 v0.199 (a faixa dos Pedidos tem o dela)
     for (const pos of WPOS) el.classList.remove('wpos-' + pos);
     if (el.dataset.extra === '1') {
       // Widgets adicionais tem posicao propria (por instancia), aplicada
@@ -1422,7 +1511,7 @@ function applyWidgets() {
       // ancorado na conta velha ate o proximo evento qr/winstreak.
       const m = obsMeiaCaixaCss(el.dataset.widget, settings, false);
       el.style.setProperty('--pos-tf', `translate(calc(${m.x} - 50%), calc(${m.y} - 50%))`);
-    } else if (conf.position === 'custom') {
+    } else if (lugar.position === 'custom') {
       // Posicao livre em % da tela (arrastada no editor): o left fica no
       // CANTO da caixinha (shrink-to-fit usa o left — centrar por left
       // encolheria o widget na metade direita da tela) e o translate leva o
@@ -1430,14 +1519,14 @@ function applyWidgets() {
       // o zoom do proprio widget multiplica o transform (centro final =
       // left + zoom × meiaCaixa), e vw/px vivos acompanham o resize.
       const m = obsMeiaCaixaCss(el.dataset.widget, settings, false);
-      el.style.left = (Number(conf.x) || 0) + '%';
-      el.style.top = (Number(conf.y) || 0) + '%';
+      el.style.left = (Number(lugar.x) || 0) + '%';
+      el.style.top = (Number(lugar.y) || 0) + '%';
       el.style.right = 'auto';
       el.style.bottom = 'auto';
       el.style.transform = '';
       el.style.setProperty('--pos-tf', `translate(calc(${m.x} - 50%), calc(${m.y} - 50%))`);
     } else {
-      el.classList.add('wpos-' + (conf.position || 'top-left'));
+      el.classList.add('wpos-' + (lugar.position || 'top-left'));
       el.style.left = '';
       el.style.top = '';
       el.style.right = '';
@@ -2019,6 +2108,7 @@ function comTela(s) {
     if ('y' in lv.media) out.mediaY = lv.media.y;
   }
   for (const [chave, v] of Object.entries(lv.widgets || {})) {
+    if (chave === 'pedidosFaixa' && v && out.widgets?.pedidos) { out.widgets.pedidos.faixa = { ...out.widgets.pedidos.faixa, ...v }; continue; } // 🙋 v0.199
     if (!out.widgets?.[chave] || !v) continue;
     if (v.position) out.widgets[chave].position = v.position;
     if ('x' in v) out.widgets[chave].x = v.x;
@@ -2090,7 +2180,7 @@ function montarAvatarZoomEm(box, az) {
   // ☎️ v0.64: o nome ampliado também respeita a máscara de telefone
   if (pareceTelefone(az.author)) az = { ...az, author: nomeParaTela(az.author) };
   box.innerHTML = '';
-  box.style.setProperty('--avsize', `${Math.max(10, Math.min(70, Number(az.size) || 30))}vmin`);
+  box.style.setProperty('--avsize', `min(80vmin, calc(${Math.max(10, Math.min(70, Number(az.size) || 30))}vmin * var(--av-vezes, 1)))`); // (🖱️ v0.199: vezes o tamanho de «Organizar a tela»)
   // 🔍 v0.146: https OU foto local (Telegram/WhatsApp e amostras) — antes só
   // o https passava e a foto baixada pelo programa virava inicial colorida
   if (avatarUrlOk(az.url)) {
@@ -2147,9 +2237,11 @@ function sumirComFade(el, aoFim) {
 
 function showAvatarZoom(az) {
   const box = document.getElementById('avatarZoom');
+  if (exemploDoMeio('meioFoto')) return;
   if (!az || !az.visible) { sumirComFade(box, () => { box.innerHTML = ''; }); return; }
   cancelarFade(box);
   montarAvatarZoomEm(box, az);
+  acomodarDoMeio('meioFoto');
   // Reinicia a animação de entrada
   box.classList.remove('on');
   void box.offsetWidth;
@@ -2175,10 +2267,21 @@ function showAvatarZooms(lista) {
       el.dataset.azid = az.id;
       document.body.appendChild(el);
     }
-    el.style.left = `calc(50% + ${(i + 1) * 8}vmin)`;
-    el.style.top = `calc(50% + ${(i + 1) * 6}vmin)`;
+    el.dataset.vez = i + 1;
     montarAvatarZoomEm(el, az);
   });
+  acomodarExtras();
+}
+// Elas saem em cascata para a direita e para baixo. Com um lugar escolhido (🖱️ v0.199), saem para o lado em que há mais tela, e param na borda
+function acomodarExtras() {
+  const livre = doMeio('meioFoto').position === 'custom', vmin = Math.min(innerWidth, innerHeight) / 100;
+  const [x, y] = ['--av-x', '--av-y'].map((k) => parseFloat(document.body.style.getPropertyValue(k)));
+  for (const el of document.querySelectorAll('.avatarZoomExtra')) {
+    const vez = Number(el.dataset.vez) || 1;
+    if (!livre) { el.style.left = `calc(50% + ${vez * 8}vmin)`; el.style.top = `calc(50% + ${vez * 6}vmin)`; continue; }
+    el.style.left = entreAsBordas(x / 100 * innerWidth + (x > 50 ? -8 : 8) * vez * vmin, el.offsetWidth, innerWidth) + 'px';
+    el.style.top = entreAsBordas(y / 100 * innerHeight + (y > 50 ? -6 : 6) * vez * vmin, el.offsetHeight, innerHeight) + 'px';
+  }
 }
 
 // 🎭 O molde do perfil só devolve o visual de sempre quando o cartão SAIU da
@@ -2458,6 +2561,78 @@ function aplicarAjustesMidiaTrilha(box, t) {
   try { vi.preservesPitch = t.semDistorcao !== false; } catch {}
 }
 const CAMADAS_DO_MEIO = ['midiaPublico', 'midiaTrilha', 'midiaDireta'];
+// 🖱️ v0.199: o que entra no meio da tela também tem lugar e tamanho escolhidos em «Organizar a tela». O centro fica onde a pessoa deixou e a
+// peça nunca passa da borda; sem escolha ('auto'), tudo fica onde sempre ficou. Em tela cheia não há lugar para escolher
+const doMeio = (k) => ((settings && settings.widgets) || {})[k] || {};
+const vezesDoMeio = (k) => (Number(doMeio(k).scale) || 100) / 100;
+const alturaDoMeio = (k, escala) => Math.min(100, Math.max(20, Math.min(100, Number(escala) || 45)) * vezesDoMeio(k)) + 'vh';
+function acomodarDoMeio(k) {
+  const box = document.getElementById(PECAS_DO_MEIO[k].id), w = doMeio(k), t = obsTamanhoItemPct(k, settings, innerWidth, innerHeight), vezes = vezesDoMeio(k);
+  const livre = w.position === 'custom' && !box.classList.contains('telaCheia');
+  const x = livre ? (Number(w.x) || 0) + t.w / 2 : 50, y = livre ? (Number(w.y) || 0) + t.h / 2 : PECAS_DO_MEIO[k].y;
+  if (k === 'meioFoto') { // (as outras fotos abertas ao mesmo tempo partem do lugar da primeira)
+    document.body.style.setProperty('--av-x', x + '%');
+    document.body.style.setProperty('--av-y', y + '%');
+    document.body.style.setProperty('--av-vezes', String(vezes));
+    document.body.style.setProperty('--av-camada', w.frente === true ? '61' : '6');
+  } else if (k === 'meioClima') { // (maior que o normal, ele cresce até onde o cartão inteiro cabe na tela)
+    const base = 'clamp(11px, 1.05vw, 22px)', quer = `calc(${base} * ${vezes})`;
+    box.style.setProperty('--clc-size', vezes > 1 ? `max(${base}, min(1.7vw, 3.1vh, ${quer}))` : quer);
+  }
+  else box.style.fontSize = vezes === 1 ? '' : vezes + 'em'; // (a pílula do áudio, o nome e o crédito)
+  box.style.width = livre && k !== 'meioClima' ? 'max-content' : '';
+  if (!livre) { box.style.left = box.style.top = ''; return false; }
+  box.style.left = entreAsBordas(x / 100 * innerWidth, box.offsetWidth, innerWidth) + 'px';
+  box.style.top = entreAsBordas(y / 100 * innerHeight, box.offsetHeight, innerHeight) + 'px';
+  return true;
+}
+// o centro mais perto do pedido em que a peça cabe inteira na tela (a que não cabe fica no meio)
+const entreAsBordas = (v, tam, tela) => (tam >= tela ? tela / 2 : Math.max(tam / 2, Math.min(tela - tam / 2, v)));
+function acomodarMeio() {
+  if (!settings) return;
+  for (const k of Object.keys(PECAS_DO_MEIO)) if (k !== 'meioMidia') acomodarDoMeio(k);
+  acomodarExtras();
+  acomodarMidia();
+}
+// No editor, a peça do meio que está escolhida aparece com um exemplo (na live ela só entra quando você manda)
+const FOTO_DE_EXEMPLO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 16 9"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path fill="url(#g)" d="M0 0h16v9H0z"/><circle cx="12.4" cy="2.4" r="1.1" fill="#fff" opacity=".85"/><path fill="#fff" opacity=".85" d="M0 9l5-5 3.2 3.2L11 4.6 16 9z"/></svg>');
+let meioNoEditor = null;
+function exemploDoMeio(k) { // true = a peça está com o exemplo, e o estado da live não mexe nela
+  if (meioNoEditor !== k) return false;
+  const box = document.getElementById(PECAS_DO_MEIO[k].id);
+  cancelarFade(box);
+  box.classList.remove('telaCheia', 'quebrada');
+  if (k === 'meioFoto') montarAvatarZoomEm(box, { author: 'Ana', size: 30 });
+  else {
+    if (!box.querySelector('.exemplo-do-meio')) {
+      const img = document.createElement('img');
+      img.className = 'exemplo-do-meio';
+      img.alt = '';
+      img.src = FOTO_DE_EXEMPLO;
+      box.replaceChildren(img);
+    }
+    const [nome, escala] = { meioMidia: ['--midia-alt', (settings?.midiaTela || {}).escala], meioDireta: ['--md-alt', midiaDiretaState && midiaDiretaState.escala], meioTrilha: ['--mtr-alt', 45] }[k];
+    box.style.setProperty(nome, alturaDoMeio(k, escala));
+  }
+  box.classList.add('on');
+  acomodarDoMeio(k);
+  return true;
+}
+window.previaMeio = (k) => {
+  if (!PREVIA || !settings || (k || null) === meioNoEditor) return;
+  const antes = meioNoEditor;
+  meioNoEditor = k || null;
+  if (antes && antes !== 'meioClima') { // sai o exemplo; volta o que houver de verdade
+    const box = document.getElementById(PECAS_DO_MEIO[antes].id);
+    box.classList.remove('on');
+    box.replaceChildren();
+    delete box.dataset.chave;
+    if (antes === 'meioMidia') { midiaPublicoUrl = null; renderMidiaPublico(); }
+    if (antes === 'meioTrilha') renderMidiaTrilha();
+  }
+  if (k && k !== 'meioClima') exemploDoMeio(k);
+  if (k === 'meioClima' || antes === 'meioClima') showClimaCompleto();
+};
 function porNaFrente(box) {
   for (const id of CAMADAS_DO_MEIO) document.getElementById(id).classList.toggle('na-frente', id === box.id);
 }
@@ -2477,10 +2652,11 @@ function esconderMidiaTrilha(box) {
 function renderMidiaTrilha() {
   const box = document.getElementById('midiaTrilha');
   if (!box) return;
+  if (exemploDoMeio('meioTrilha')) return;
   const t = trilhaTelaAtual;
   if (!t || !t.url || settings?.labs?.trilhas !== true) { esconderMidiaTrilha(box); return; }
   cancelarFade(box);
-  box.style.setProperty('--mtr-alt', Math.max(20, Math.min(100, Number(t.escala) || 45)) + 'vh');
+  box.style.setProperty('--mtr-alt', alturaDoMeio('meioTrilha', t.escala));
   box.classList.toggle('telaCheia', t.modo === 'cheia');
   const chave = t.id + '|' + t.url;
   if (box.dataset.chave !== chave) {
@@ -2507,6 +2683,7 @@ function renderMidiaTrilha() {
   }
   aplicarAjustesMidiaTrilha(box, t); // 🚀 v0.87
   box.classList.add('on');
+  acomodarDoMeio('meioTrilha');
 }
 
 function proporcaoDe(el) {
@@ -2517,6 +2694,7 @@ function proporcaoDe(el) {
 function renderMidiaPublico() {
   const box = document.getElementById('midiaPublico');
   if (!box) return;
+  if (exemploDoMeio('meioMidia')) return;
   // 🎞️ v0.198: vale também para o GIF que veio no texto, e cada tipo se liga e desliga. Desligado, o áudio fica
   // dentro do cartão (um motor de som só, o de lá) ou colado nele, nas peças soltas; o resto só tem o nome no cartão
   const m = currentFeaturedMessage && midiaDoMeio(currentFeaturedMessage);
@@ -2530,8 +2708,7 @@ function renderMidiaPublico() {
   const sozinho = tipo === 'gif' || tipo === 'figurinha';
   cancelarFade(box);
   const conf = (settings && settings.midiaTela) || {};
-  const escala = Math.max(20, Math.min(100, Number(conf.escala) || 45));
-  box.style.setProperty('--midia-alt', escala + 'vh');
+  box.style.setProperty('--midia-alt', alturaDoMeio('meioMidia', conf.escala));
   box.classList.toggle('telaCheia', conf.telaCheia === true);
   // Só reconstrói quando a MÍDIA muda — mexer na escala não reinicia o vídeo
   if (midiaPublicoUrl !== m.url) {
@@ -2595,6 +2772,7 @@ function renderMidiaPublico() {
   // 🧲 v0.73.2: áudio flutuante (moldes/peças) fica colado no cartão
   pararAncoraDoAudio(box);
   if (colado) {
+    box.style.fontSize = box.style.width = ''; // (o tamanho escolhido é o da peça do meio: aqui ele mora no cartão)
     ancorarAudioNoCartao();
     midiaAncoraTimer = setInterval(ancorarAudioNoCartao, 200);
   } else acomodarMidia();
@@ -2621,7 +2799,8 @@ function acomodarMidia() {
   const box = document.getElementById('midiaPublico');
   if (midiaAncoraTimer || !box.classList.contains('on')) return;
   box.style.left = box.style.top = '';
-  box.style.setProperty('--midia-alt', Math.max(20, Math.min(100, Number(ajusteDaMidia().escala) || 45)) + 'vh');
+  box.style.setProperty('--midia-alt', alturaDoMeio('meioMidia', ajusteDaMidia().escala));
+  if (acomodarDoMeio('meioMidia')) return; // 🖱️ v0.199: com lugar escolhido, ela fica lá (não desvia do cartão)
   const W = window.innerWidth, H = window.innerHeight, folga = H * 0.02, L = box.offsetWidth, A = box.offsetHeight;
   if (box.classList.contains('telaCheia') || !currentFeaturedMessage || !A) return;
   const entre = (v, de, ate) => Math.max(de, Math.min(ate, v)), y = entre(H * 0.42, A / 2, H - A / 2), ocupado = ocupadoNaTela();
@@ -2646,10 +2825,10 @@ function acomodarMidia() {
 }
 // (a foto só tem tamanho depois de carregar, o cartão cresce quando a transcrição chega, e as outras vão e vêm)
 if (typeof ResizeObserver === 'function') {
-  const olho = new ResizeObserver(() => acomodarMidia());
-  for (const el of [featuredSlot, ...CAMADAS_DO_MEIO.map((id) => document.getElementById(id))]) olho.observe(el);
+  const olho = new ResizeObserver(() => acomodarMeio());
+  for (const el of [featuredSlot, ...Object.values(PECAS_DO_MEIO).map((p) => document.getElementById(p.id))]) olho.observe(el);
 }
-window.addEventListener('resize', acomodarMidia);
+window.addEventListener('resize', acomodarMeio);
 
 // 🎞️ v0.129: «Mídia direta» — o apresentador mostra ao público uma imagem,
 // um vídeo, um áudio ou um embed (YouTube, TikTok, Instagram…) direto de um
@@ -2689,6 +2868,7 @@ function esconderMidiaDireta(box) {
 function renderMidiaDireta() {
   const box = document.getElementById('midiaDireta');
   if (!box) return;
+  if (exemploDoMeio('meioDireta')) return;
   const st = midiaDiretaState;
   const item = st && st.item;
   // 📺 Na prévia do editor esta camada fica de fora (não suja o mapa)
@@ -2697,7 +2877,7 @@ function renderMidiaDireta() {
   // o público não vê nada, e o painel explica o que houve para quem transmite.
   if (PREVIA || !item || !item.url || st.visible !== true || (item.tipo === 'embed' && item.semQuadro)) { esconderMidiaDireta(box); return; }
   cancelarFade(box);
-  box.style.setProperty('--md-alt', Math.max(20, Math.min(100, Number(st.escala) || 45)) + 'vh');
+  box.style.setProperty('--md-alt', alturaDoMeio('meioDireta', st.escala));
   // 📐 v0.132: a proporção que o site pede (retrato no Instagram e no TikTok)
   const prop = Number(item.embed && item.embed.proporcao);
   box.style.setProperty('--md-prop', String(Number.isFinite(prop) && prop > 0.2 && prop < 4 ? prop : 16 / 9));
@@ -3616,9 +3796,16 @@ setInterval(() => {
 // lugares); o cartão pequeno não é afetado. Na prévia do editor não aparece.
 const climaCompletoEl = document.getElementById('climaCompleto');
 let climaCompletoMostrado = false;
+const CLIMA_DE_EXEMPLO = { // 🖱️ v0.199: só no editor
+  visible: true, cidade: EXEMPLO_PREVIA.clima.cidades[0], previsao: {
+    horas: Array.from({ length: 8 }, (_, i) => ({ hora: `2026-01-10T${String(9 + i * 2).padStart(2, '0')}:00`, condicao: ['sol', 'parcial', 'nublado', 'chuva'][i % 4], temp: 22 + (i % 4), chuvaPct: i * 10 })),
+    dias: Array.from({ length: 7 }, (_, i) => ({ data: `2026-01-${10 + i}`, condicao: ['sol', 'parcial', 'nublado', 'chuva'][i % 4], tmax: 29 - (i % 3), tmin: 18 + (i % 2), chuvaPct: 10 + i * 10 })),
+  },
+};
 function showClimaCompleto() {
-  const comp = climaAtual && climaAtual.completo;
-  const visivel = !!(comp && comp.visible && comp.cidade) && !PREVIA;
+  const noEditor = meioNoEditor === 'meioClima'; // 🖱️ v0.199: escolhido no editor, ele aparece lá com um exemplo
+  const comp = noEditor ? CLIMA_DE_EXEMPLO : climaAtual && climaAtual.completo;
+  const visivel = noEditor || (!!(comp && comp.visible && comp.cidade) && !PREVIA);
   if (!visivel) {
     if (!climaCompletoMostrado) return;
     climaCompletoMostrado = false;
@@ -3628,7 +3815,7 @@ function showClimaCompleto() {
     return;
   }
   const conf = settings?.widgets?.clima || {};
-  climaPintarCompleto(climaCompletoEl, comp, climaRetratoDe(climaAtual, comp.cidade), settings?.clima || {}, { fontes: climaAtual.fontes });
+  climaPintarCompleto(climaCompletoEl, comp, climaRetratoDe(climaAtual, comp.cidade), settings?.clima || {}, { fontes: (climaAtual || {}).fontes });
   // as cores e a letra do widget 🌤️ Clima (as mesmas do cartão pequeno)
   climaCompletoEl.style.setProperty('--clc-bg', hexToRgba(conf.bgColor || '#0b1a2e', conf.bgOpacity === undefined ? 0.9 : conf.bgOpacity));
   climaCompletoEl.style.setProperty('--clc-fg', conf.textColor || '#ffffff');
@@ -3641,6 +3828,7 @@ function showClimaCompleto() {
     climaCompletoEl.classList.remove('clc-sai');
     climaCompletoEl.classList.add('clc-entra');
   }
+  acomodarDoMeio('meioClima');
 }
 
 // ---------- 🎅 v0.193.2: «Onde está o Papai Noel» para o público ----------
@@ -3671,6 +3859,216 @@ function pintarViagem() {
     pais: typeof w.vnPais === 'string' ? w.vnPais : 'auto', cidades: Math.max(0, Math.round(Number(w.vnCidades ?? 4)) || 0), fuso: fusoOverlay(),
   });
 }
+
+// ---------- 🙋 v0.199: os Pedidos na tela de quem assiste ----------
+// O servidor manda só o que o público pode ver (o nome de quem pediu, o valor e as imagens seguem as escolhas da página 🙋 Pedidos).
+// Aqui se decide como mostrar: lista, só o da vez, rodízio dos próximos ou uma faixa correndo.
+const pedidosEl = document.getElementById('pedidosWidget');
+// (o aviso de direitos exatamente como a dona do jogo o escreve no site oficial)
+const AVISO_BEHAVIOUR = '© 2015-2026 and BEHAVIOUR, DEAD BY DAYLIGHT and other related trademarks and logos belong to Behaviour Interactive Inc. All rights reserved.';
+let pedidosAtual = null;     // o que está na live
+let pedidosDeExemplo = null; // só na prévia do editor: o exemplo que o servidor montou com o catálogo do streamer
+const pedidosGiro = { relogio: 0, segundos: 0, i: 0, n: null }; // o rodízio: de quem é a vez de aparecer
+const pedidosVistos = { agora: null, giro: null };               // o que já estava pintado (só o que mudou entra devagar)
+let pedidosCorrida = null;   // a faixa: onde ela estava quando o conteúdo mudou (para seguir dali, e não do começo)
+const tPd = (x) => (window.OBS_I18N ? OBS_I18N.t(x) : x);
+const ajustesDosPedidos = () => settings?.widgets?.pedidos || {};
+// sem catálogo nenhum, o editor e o 🧪 mostram um pedido neutro: nomes inventados, sem imagem
+function pedidosNeutros() {
+  const w = ajustesDosPedidos(), conf = settings?.pedidos || {}, comNome = conf.nomeNaTela !== false;
+  const quantos = w.pdModo === 'atual' ? 0 : w.pdQuantos === 'todos' ? 40 : Math.min(40, Number(w.pdQuantos) || 0), nomes = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva', 'Gui', 'Lia', 'Nina'];
+  const alguem = (i) => ({ n: i + 1, quem: comNome ? nomes[i % 8] + (i > 7 ? ' ' + (Math.floor(i / 8) + 1) : '') : null, anonimo: false, personagem: { id: 'p' + i, nome: `${tPd('Personagem')} ${i + 1}` } });
+  const itens = [1, 2, 3, 4].map((i) => ({ id: 'k' + i, tipo: 'perk', nome: 'Perk ' + i })).concat([1, 2].map((i) => ({ id: 'a' + i, tipo: 'addon', nome: `${tPd('Add-on')} ${i}` })), { id: 'o1', tipo: 'oferenda', nome: tPd('Oferenda') });
+  const agora = { ...alguem(0), itens, tipos: [{ id: 'perk', papel: 'perk', nome: 'Perk' }, { id: 'addon', papel: 'addon', nome: tPd('Add-on') }, { id: 'oferenda', papel: 'oferenda', nome: tPd('Oferenda') }], partidas: { faltam: 2, total: 3 }, pago: true };
+  if (conf.valorNaTela === true) agora.valor = { texto: 'R$ 30,00', aproximado: false };
+  return { abertos: { pagos: true, gratis: true, fechados: false, preco: 'R$ 10,00' }, gratisPor: { resgate: true, chat: false }, agora, proximos: Array.from({ length: quantos }, (_, i) => alguem(i + 1)), fila: Math.max(quantos, 5), avisoBehaviour: false };
+}
+// o que mostrar agora (null = nada). No editor, sem pedido nenhum na live, é sempre o exemplo: é ele que a pessoa está ajustando
+function pedidosParaMostrar() {
+  if (!settings) return null;
+  const real = pedidosAtual && pedidosAtual.visible ? pedidosAtual : null;
+  if (PREVIA) {
+    if (settings.labs?.pedidos !== true) return null;
+    if (!real || (!real.agora && !real.fila) || real.neutro) return pedidosDeExemplo && !pedidosDeExemplo.neutro ? pedidosDeExemplo : pedidosNeutros();
+    return real;
+  }
+  if (!real) return null;
+  if (real.neutro) return pedidosNeutros();
+  return ajustesDosPedidos().pdSumirVazio === true && !real.agora && !real.fila ? null : real;
+}
+function showPedidos(tela) {
+  if (tela) pedidosAtual = tela;
+  const t = pedidosParaMostrar();
+  if (!t) { clearInterval(pedidosGiro.relogio); pedidosGiro.relogio = 0; hideWidgetEl(pedidosEl, 'pedidos'); return; }
+  const chegando = !pedidosEl.classList.contains('visible') || !!pedidosEl.dataset.leaving;
+  if (chegando) pedidosVistos.agora = pedidosVistos.giro = null; // (quem anima a chegada é o widget)
+  const vistos = { ...pedidosVistos };
+  pintarPedidos(t, chegando);
+  showWidgetEl(pedidosEl, 'pedidos');
+  ajustarPedidos(t, vistos);
+}
+function pdEl(classe, ...filhos) { const d = document.createElement('div'); d.className = classe; d.append(...filhos.filter((x) => x !== null && x !== undefined && x !== '')); return d; }
+function pdSpan(classe, texto, tag) { const s = document.createElement(tag || 'span'); if (classe) s.className = classe; s.textContent = texto; return s; }
+// (decoding sync: a imagem já guardada aparece no mesmo quadro, sem piscar a cada mudança da fila)
+function pdImagem(classe, url) { const i = document.createElement('img'); i.className = classe; i.alt = ''; i.decoding = 'sync'; i.onerror = () => pdFalhou(url); i.src = url; return i; }
+// a imagem que não abre (o arquivo sumiu, ou os catálogos voltaram de um backup, que não leva as imagens) dá lugar ao nome. Com o widget
+// na tela, ela é procurada de novo de tempos em tempos e volta sozinha quando existir
+const pdFalhas = new Set();
+let pdFalhouAgora = 0;
+const pdAbre = (url) => !!url && !pdFalhas.has(url);
+function pdFalhou(url) {
+  if (pdFalhas.has(url)) return;
+  pdFalhas.add(url);
+  const deNovo = () => setTimeout(() => {
+    if (!pedidosEl.classList.contains('visible')) { pdFalhas.delete(url); return; }
+    const i = new Image();
+    i.onload = () => { pdFalhas.delete(url); showPedidos(null); };
+    i.onerror = deNovo;
+    i.src = url;
+  }, 30000);
+  deNovo();
+  clearTimeout(pdFalhouAgora);
+  pdFalhouAgora = setTimeout(() => showPedidos(null), 30); // (falham várias juntas: uma pintura só)
+}
+const pdNomeDoPedido = (p) => (p.personagem && p.personagem.nome) || tPd(`Pedido nº ${p.n}`);
+// (só o que é do programa se traduz: o «Anônimo», o Pix sem nome e o apelido de quem chegou com o número no lugar do nome. Nome de gente, nunca)
+const pdDeQuem = (p) => { const q = p.anonimo ? 'Anônimo' : p.quem || ''; return /^(?:Anônimo|Apoiador Pix|📱 Convidado [0-9A-Z]{1,7})$/u.test(q) ? tPd(q) : q; };
+// a mesma peça serve aos quatro modos; quem muda a forma dela é o desenho (CSS)
+function pecasDosPedidos(t, limite) {
+  const w = ajustesDosPedidos(), solto = widgetEmPecas('pedidos', settings), ve = (k) => solto || w[k] !== false; // (soltas, quem esconde é o 👁 de cada peça)
+  const pecas = [], a = t.agora, A = t.abertos || {}, itensComo = ['imagem', 'nome'].includes(w.pdItens) ? w.pdItens : 'ambos';
+  if (ve('pdTitulo')) pecas.push(pdSpan('pd-titulo' + (w.pdTituloTexto ? '' : ' pd-maiusculo'), w.pdTituloTexto || tPd('🙋 Pedidos'), 'div'));
+  if (ve('pdEstado')) pecas.push(pdSpan('pd-estado' + (A.fechados ? ' pd-fechado' : ''), tPd(A.pagos && A.gratis ? 'pagos e grátis abertos' : A.pagos ? 'pagos abertos' : A.gratis ? 'grátis abertos' : 'fechados'), 'div'));
+  if (a) {
+    const troca = pedidosVistos.agora !== null && pedidosVistos.agora !== a.n, novas = [];
+    const personagem = a.personagem || null;
+    if (ve('pdRetrato') && personagem && pdAbre(personagem.imagem)) novas.push(pdEl('pd-retrato', pdImagem('', personagem.imagem)));
+    if (ve('pdPersonagem')) novas.push(pdEl('pd-personagem', pdSpan('pd-rotulo', tPd('Agora')), pdSpan('pd-nome', pdNomeDoPedido(a))));
+    const quem = pdDeQuem(a), valor = a.valor && a.valor.texto ? (a.valor.aproximado ? '≈ ' : '') + a.valor.texto : '';
+    if (ve('pdQuem') && (quem || valor)) novas.push(pdEl('pd-quem', quem ? tPd('pedido de') + ' ' : '', quem ? pdSpan('', quem, 'b') : '', quem && valor ? ' · ' : '', valor));
+    const n = a.partidas && a.partidas.total, falta = n ? a.partidas.faltam : 0;
+    if (ve('pdPartidas') && n) novas.push(pdSpan('pd-partidas', tPd(n === 1 ? '1 partida' : falta >= n ? `${n} partidas` : falta === 1 ? `falta 1 de ${n}` : `faltam ${falta} de ${n}`), 'div'));
+    // os itens por tipo: as perks são a build, os add-ons vêm depois, e o que sobrar (item, oferenda, mapa…) fica junto. O poder do
+    // próprio personagem não precisa ser dito: ele já vem com ele
+    const tipos = (a.tipos || []).filter((x) => !(x.papel === 'poder' && personagem)), grupos = { perk: [], addon: [], outros: [] };
+    for (const tipo of tipos) {
+      const itens = (a.itens || []).filter((i) => i.tipo === tipo.id && !(personagem && i.id === personagem.id));
+      if (itens.length) grupos[tipo.papel === 'perk' || tipo.papel === 'addon' ? tipo.papel : 'outros'].push(pdGrupo(tipo.papel === 'perk' ? tPd('Build') : tipo.id === 'addon' ? tPd('Add-ons') : tipo.nome, itens, itensComo));
+    }
+    if (ve('pdBuild') && grupos.perk.length) novas.push(pdEl('pd-build', ...grupos.perk));
+    if (ve('pdAddons') && grupos.addon.length) novas.push(pdEl('pd-addons', ...grupos.addon));
+    if (ve('pdOutros') && grupos.outros.length) novas.push(pdEl('pd-outros', ...grupos.outros));
+    if (troca) for (const x of novas) x.classList.add('pd-entra');
+    pecas.push(...novas);
+  } else if (!t.fila && ve('pdPersonagem')) pecas.push(pdEl('pd-personagem', pdSpan('pd-nome', tPd('Nenhum pedido na fila'))));
+  const proximos = pdProximos(t, limite);
+  if (proximos) { if (!pecas.some((x) => /pd-(personagem|build|addons|outros|quem|partidas)/.test(x.className))) proximos.classList.add('pd-sozinho'); pecas.push(proximos); }
+  if (ve('pdRodape')) pecas.push(pdEl('pd-rodape', ...(w.pdRodapeTexto ? [pdSpan('', w.pdRodapeTexto, 'div')] : pdComoPedir(t))));
+  if (t.avisoBehaviour === true) pecas.push(pdSpan('pd-direitos', AVISO_BEHAVIOUR, 'div'));
+  return pecas;
+}
+function pdGrupo(nome, itens, como) {
+  const caixa = pdEl('pd-itens' + (como === 'imagem' ? ' pd-so-imagem' : como === 'nome' ? ' pd-so-nome' : ''));
+  for (const i of itens) {
+    const item = pdEl('pd-item'), abre = pdAbre(i.imagem);
+    if (como !== 'nome' && abre) { const im = pdImagem('pd-ico', i.imagem); if (i.raridade) im.dataset.raridade = i.raridade; item.append(im); }
+    if (como !== 'imagem' || !abre) item.append(pdSpan('pd-nome', i.nome || '')); // (item sem imagem mostra o nome sempre)
+    caixa.append(item);
+  }
+  return pdEl('pd-grupo', pdSpan('pd-rotulo', nome), caixa);
+}
+function pdLinha(p, posicao) {
+  const w = ajustesDosPedidos(), quem = w.pdQuemProximos !== false ? pdDeQuem(p) : '';
+  return pdEl('pd-linha', posicao ? pdSpan('pd-num', String(posicao)) : '', w.pdRetratoProximos !== false && p.personagem && pdAbre(p.personagem.imagem) ? pdImagem('pd-mini', p.personagem.imagem) : '', pdSpan('pd-nome', pdNomeDoPedido(p)), quem ? pdSpan('pd-de', quem) : '');
+}
+function pdProximos(t, limite) {
+  const lista = t.proximos || [], modo = ajustesDosPedidos().pdModo;
+  if (!lista.length || modo === 'atual') return null;
+  if (modo === 'rodizio') {
+    // de quem é a vez: segue o mesmo pedido mesmo que a fila mude de tamanho; se ele saiu, entra quem ficou no lugar dele
+    let i = lista.findIndex((p) => p.n === pedidosGiro.n); if (i < 0) i = pedidosGiro.i % lista.length;
+    pedidosGiro.i = i; pedidosGiro.n = lista[i].n;
+    const linha = pdLinha(lista[i], 0); if (pedidosVistos.giro !== null && pedidosVistos.giro !== lista[i].n) linha.classList.add('pd-entra'); pedidosVistos.giro = lista[i].n;
+    return pdEl('pd-proximos', pdEl('pd-rotulo', tPd('Próximo') + ' ', `${i + 1}/${Math.max(lista.length, t.fila || 0)}`), linha);
+  }
+  const vao = lista.slice(0, limite), sobra = Math.max(0, (t.fila || 0) - vao.length);
+  return pdEl('pd-proximos', pdSpan('pd-rotulo', tPd('Próximos')), ...vao.map((p, i) => pdLinha(p, i + 1)), sobra ? pdSpan('pd-mais', tPd(`+${sobra} na fila`), 'div') : '');
+}
+// o rodapé diz como pedir, pelo que está aberto agora
+function pdComoPedir(t) {
+  const A = t.abertos || {}, g = t.gratisPor || {}, frases = [];
+  if (A.fechados || (!A.pagos && !A.gratis)) return [pdSpan('', tPd('Pedidos fechados'), 'div')];
+  if (A.pagos) frases.push(pdEl('', tPd('Peça na mensagem do pagamento'), A.preco ? ` · ${A.preco} ` : '', A.preco ? tPd('por partida') : '')); else frases.push(pdSpan('', tPd('Pedidos pagos fechados'), 'div'));
+  if (A.gratis && (g.chat || g.resgate)) frases.push(pdSpan('', tPd(g.chat && g.resgate ? 'Grátis: escreva no chat ou use os pontos do canal' : g.chat ? 'Grátis: escreva o pedido no chat' : 'Grátis: use os pontos do canal'), 'div'));
+  return frases;
+}
+function pintarPedidos(t, chegando, limite = Infinity) {
+  const w = ajustesDosPedidos(), faixa = w.pdModo === 'faixa', esc = (Number(w.scale) || 100) / 100, st = pedidosEl.style, media = pedidosEl.querySelector('.w-media');
+  st.setProperty('--pd-larg', faixa ? (Number(w.pdFaixa) || 100) / esc + 'vw' : (Number(w.pdLargura) || 400) + 'px');
+  st.setProperty('--pd-sobra', (100 - (Number(w.pdFaixa) || 100)) / esc + 'vw');
+  st.setProperty('--pd-size', (Number(w.fontSize) || 18) + 'px'); st.setProperty('--pd-img', String((Number(w.pdImagem) || 100) / 100));
+  st.setProperty('--pd-font', w.fontFamily ? `'${String(w.fontFamily).replace(/['"\\]/g, '')}', 'Segoe UI', sans-serif` : 'inherit');
+  const pecas = pecasDosPedidos(t, limite);
+  const classe = (nome, sim) => pedidosEl.classList.toggle(nome, sim);
+  classe('pd-negrito', w.bold !== false); classe('pd-faixa', faixa); classe('pd-inteira', faixa && (Number(w.pdFaixa) || 100) >= 100); classe('pd-solto', widgetEmPecas('pedidos', settings));
+  classe('pd-sem-retrato', !pecas.some((x) => x.classList.contains('pd-retrato')));
+  if (faixa) correrPedidos(pecas, media, chegando); else { pedidosCorrida = null; pedidosEl.replaceChildren(...(media ? [media] : []), ...pecas); }
+  pedidosVistos.agora = t.agora ? t.agora.n : null;
+  // o rodízio só gira com mais de um para mostrar
+  const girar = w.pdModo === 'rodizio' && (t.proximos || []).length > 1 ? Math.max(2, Number(w.pdSegundos) || 6) : 0;
+  if (girar !== pedidosGiro.segundos || !pedidosGiro.relogio) {
+    clearInterval(pedidosGiro.relogio); pedidosGiro.segundos = girar;
+    pedidosGiro.relogio = girar ? setInterval(girarPedidos, girar * 1000) : 0;
+  }
+}
+function girarPedidos() {
+  const t = pedidosParaMostrar(), lista = (t && t.proximos) || []; if (lista.length < 2 || pedidosEl.dataset.leaving) return;
+  pedidosGiro.i = (pedidosGiro.i + 1) % lista.length; pedidosGiro.n = lista[pedidosGiro.i].n;
+  const velho = pedidosEl.querySelector('.pd-proximos'), novo = pdProximos(t, Infinity); if (velho && novo) velho.replaceWith(novo);
+}
+// a faixa: mudou o conteúdo, ela segue do ponto em que estava (voltar ao começo a cada pedido novo seria um soluço)
+function correrPedidos(pecas, media, chegando) {
+  const w = ajustesDosPedidos(), esc = (Number(w.scale) || 100) / 100, passo = (Number(w.pdVelocidade) || 80) / esc; // (px por segundo, na escala do widget)
+  const copia = pdEl('pd-copia', ...pecas), trilho = pdEl('pd-trilho', copia);
+  const antes = pedidosCorrida && !chegando ? (pedidosCorrida.x + (performance.now() - pedidosCorrida.em) / 1000 * pedidosCorrida.passo) % pedidosCorrida.larg : 0;
+  pedidosEl.replaceChildren(...(media ? [media] : []), trilho);
+  const seg = copia.cloneNode(true); seg.setAttribute('aria-hidden', 'true'); for (const x of seg.querySelectorAll('.pd-entra')) x.classList.remove('pd-entra'); trilho.append(seg);
+  // (medir exige estar na tela: o widget que está chegando só ganha tamanho no showWidgetEl, logo depois — ver ajustarPedidos)
+  pedidosCorrida = { x: antes, em: performance.now(), passo, larg: 1, trilho, copia };
+}
+// com o widget já na tela: a faixa ganha a velocidade certa, e a lista mostra só os próximos que cabem (o resto vira «+N na fila»)
+function ajustarPedidos(t, vistos) {
+  const c = pedidosCorrida;
+  if (c) {
+    const larg = c.copia.offsetWidth; if (!larg) return;
+    c.larg = larg; c.x %= larg; c.em = performance.now();
+    c.trilho.style.setProperty('--pd-volta', larg / c.passo + 's'); c.trilho.style.animationDelay = `-${c.x / c.passo}s`;
+    return;
+  }
+  const w = ajustesDosPedidos(); if (w.pdModo === 'rodizio' || w.pdModo === 'atual' || (t.proximos || []).length < 1) return;
+  let cabem = t.proximos.length;
+  for (let vez = 0; vez < 4 && cabem > 0; vez++) {
+    const passa = pedidosQueSobram(w), linha = pedidosEl.querySelector('.pd-linha'); if (passa <= 1 || !linha) return; // (1 px: as medidas vêm arredondadas)
+    cabem = Math.max(0, cabem - Math.max(1, Math.ceil(passa / (linha.offsetHeight || 1))));
+    Object.assign(pedidosVistos, vistos); // (é a mesma pintura, mais curta: o que chegou agora continua entrando devagar)
+    pintarPedidos(t, false, cabem);
+  }
+}
+// quantos px (na escala do widget) a lista passa do lugar que ela tem: a tela inteira ou, com as peças soltas, a caixa delas
+function pedidosQueSobram(w) {
+  const esc = (Number(w.scale) || 100) / 100, H = window.innerHeight / esc;
+  if (widgetEmPecas('pedidos', settings)) {
+    const lista = pedidosEl.querySelector('.pd-proximos'); if (!lista) return 0;
+    const p = (w.pecas || {}).proximos || {}, caixa = pedidosEl.clientHeight;
+    return lista.scrollHeight - (Number(p.alt) ? caixa * Number(p.alt) / 100 : Math.max(0, caixa - lista.offsetTop));
+  }
+  const alt = pedidosEl.offsetHeight;
+  if (w.position !== 'custom') return alt - (H - 80 / esc); // (os cantos prontos têm 40 px de folga em cima e embaixo)
+  const meio = Math.max(0, Math.min(H, (Number(w.y) || 0) / 100 * H + pedidosCaixa(w).alt / 2)); // o lugar escolhido é o MEIO: cresce igual para cima e para baixo
+  return alt - 2 * Math.min(meio, H - meio);
+}
+window.addEventListener('resize', () => { if (pedidosEl.classList.contains('visible') && !pedidosEl.dataset.leaving) showPedidos(null); });
+if (window.OBS_I18N && OBS_I18N.aoMudar) OBS_I18N.aoMudar(() => showPedidos(null)); // o dicionário chegou depois da primeira pintura
 
 // ⏳ Reta final: os últimos segundos antes de o timer acabar.
 // Quantos segundos e se vale para o número ou para o Aviso saem das
@@ -4114,6 +4512,7 @@ const VISORES_OV = {
   relogio: () => elOvVisivel('relogioWidget'),
   clima: () => elOvVisivel('climaWidget'), // 🌤️ v0.167
   viagem: () => elOvVisivel('viagemWidget'), // 🎅 v0.193.2
+  pedidos: () => elOvVisivel('pedidosWidget'), // 🙋 v0.199
 };
 const presencaOvAtual = new Map();
 setInterval(() => {
@@ -4189,6 +4588,8 @@ const hubOv = connectHub((event) => {
       showRelogio(event.relogio);
       showClima(event.clima || null); // 🌤️ v0.167
       showViagem(event.viagem || null); // 🎅 v0.193.2
+      showPedidos(event.pedidosTela || null); // 🙋 v0.199
+      if (PREVIA) hubOv.send({ type: 'pedidosExemplo' }); // (o exemplo do editor, com o catálogo do streamer)
       prepararSomNaLive();
       trilhasOv = Array.isArray(event.trilhas) ? event.trilhas : [];
       // Quem abre no meio de uma trilha entra tocando junto (sincronizado)
@@ -4203,6 +4604,7 @@ const hubOv = connectHub((event) => {
       showRelogio(null);
       showClima(null);     // 🌤️ v0.167: estilo, unidade e o que mostrar
       showViagem(null);    // 🎅 v0.193.2: idem
+      showPedidos(null);   // 🙋 v0.199: idem
       showQrs(null);       // 📱 v0.139: o código é repintado com o estilo novo
       prepararSomNaLive();
       // 🎵 Desligar o Labs das trilhas cala a live na hora
@@ -4327,6 +4729,12 @@ const hubOv = connectHub((event) => {
       break;
     case 'viagem': // 🎅 v0.193.2
       showViagem(event.viagem);
+      break;
+    case 'pedidosTela': // 🙋 v0.199
+      showPedidos(event.tela);
+      break;
+    case 'pedidosExemplo':
+      if (PREVIA) { pedidosDeExemplo = event.tela; showPedidos(null); }
       break;
     case 'clima': // 🌤️ v0.167
       showClima(event.clima);

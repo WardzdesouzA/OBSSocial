@@ -1,4 +1,17 @@
 {
+  "0.199.0": {
+    "titulo": "🙋 Los Pedidos en la pantalla del directo, y más piezas en Organizar la pantalla",
+    "itens": [
+      "🙋 Los Pedidos ahora tienen un widget para el directo: el pedido actual, con la build, los add-ons y cuántas partidas faltan; los próximos; y cómo pedir. Solo entra en pantalla cuando tú lo mandas: en el 🙋 del panel («📺 En pantalla»), en la página 🙋 Pedidos de la configuración o con una tecla del Stream Deck.",
+      "🎛️ Elige cómo aparece: lista, solo el actual, rotación o una cinta que recorre la pantalla. En 🧩 Widgets activas y desactivas cada parte, cambias los colores y el tamaño, y puedes soltar las piezas para armarlo a tu manera.",
+      "🖼️ El widget usa las imágenes del catálogo de tu juego: el retrato del personaje y el dibujo de los elementos que tengan imagen. En Dead by Daylight vienen del sitio oficial, con el 🔄 de la página 🙋 Pedidos, y el aviso de derechos de la dueña del juego aparece junto a ellas.",
+      "🖱️ En Organizar la pantalla entraron las piezas que faltaban: los Pedidos, el archivo del comentario, el Medio directo, la imagen de la Mesa de Pistas, la foto ampliada y el Clima completo. Haz clic en la ficha, mira el ejemplo en el mapa y elige el lugar y el tamaño, también en la pantalla vertical. Si no tocas nada, las de antes siguen donde siempre estuvieron.",
+      "⚠️ Con el catálogo del juego vacío no se reconoce ningún pedido, y solo se veía «ningún elemento reconocido». Ahora el panel y la configuración avisan, y un botón del panel te lleva al catálogo.",
+      "🔗 Los atajos a una tarjeta de la página 🙋 Pedidos se abren en el lugar correcto. Antes acababan en 🧪 Labs.",
+      "🔍 La foto ampliada puede pasar por delante de los widgets: usa el ▲ de su ficha en Organizar la pantalla. Si no tocas nada, sigue detrás de ellos, como siempre.",
+      "🔊 El sonido que eliges para 👥 Espectadores en vivo, 🏆 Winstreak, 🌤️ Clima, 🎅 Dónde está Papá Noel y 📎 Medio del suscriptor en pantalla ahora queda guardado. Antes desaparecía y no sonaba nada."
+    ]
+  },
   "0.198.0": {
     "titulo": "🎨 Temas rehechos, etiquetas de cada plataforma y multimedia en el medio de la pantalla",
     "itens": [
