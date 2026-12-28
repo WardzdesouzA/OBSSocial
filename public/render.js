@@ -800,13 +800,18 @@ function midiaDoMeio(message) {
 function tipoDaMidia(message) {
   const m = midiaGuardada(message), solta = midiaSolta(message);
   if (solta) return solta.gif === true ? 'gif' : 'figurinha';
-  if (!m) return '';
+  if (!m) return soORotulo(message) ? message.anexoErro.tipo : '';
   if (m.figurinha === true || m.tipo === 'lottie' || m.nome === 'figurinha') return 'figurinha';
   if (m.gif === true || (m.tipo === 'imagem' && /\.gif$/i.test(m.url))) return 'gif';
   return Object.hasOwn(TIPO_DO_ANEXO, m.tipo) ? m.tipo : 'arquivo';
 }
-// «[foto]» é o que o programa escreve quando a pessoa manda só a mídia: não é comentário dela
-const soORotulo = (message) => !!midiaGuardada(message) && messageText(message).trim() === `[${message.midia.nome}]`;
+// «[foto]», ou «[foto que não chegou]», é o que o programa escreve quando a pessoa manda só a mídia: não é
+// comentário dela
+function soORotulo(message) {
+  const m = midiaGuardada(message), e = !m && message?.anexoErro;
+  const rotulo = m ? m.nome : e && Object.hasOwn(TIPO_DO_ANEXO, e.tipo) ? `${e.nome} que não chegou` : null;
+  return rotulo !== null && messageText(message).trim() === `[${rotulo}]`;
+}
 function tipoElement(tipo, classe = 'tipo-midia') {
   const el = document.createElement('span');
   el.className = classe;

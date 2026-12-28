@@ -1499,7 +1499,7 @@ window.OBS_I18N_DICTS.tr = {
     "Alguém mandou um GIF no chat da Twitch. Ele aparece?": "Biri Twitch sohbetine GIF gönderdi. Görünür mü?",
     "Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.": "Görünür, hareketli olarak. Panelde ve sabit sohbette metin ve emote’ların yanında, doğru sırada durur; öne çıkan yorumda ise ekranın ortasına gelir. Twitch, GIF’leri (GIPHY) Tier 2 ve 3 abonelerine açtı; OBS Social, GIF’i tam olarak Twitch’in verdiği URL’den gösterir (yalnızca https). GIF’in açıklaması alternatif metin olarak kalır: fareyle üzerine gelince ipucunda görünür ve 🔎 aramada geçerlidir. Bir abone beklemeden nasıl göründüğünü görmek ister misiniz? 💬 test yorumu düğmesinde bir GIF örneği var.",
     "Uma imagem, um vídeo ou um áudio do público aparece na live?": "İzleyicilerin gönderdiği görsel, video veya sesler yayında görünür mü?",
-    "Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.": "Yorumu öne çıkardığınızda görünür: ekranın ortasında; kart da kişinin ne gönderdiğini söyler. GIF’ler ve hareketli çıkartmalar kendiliğinden, sessiz oynar; ses ve video ise paneldeki «Şu an ekranda» çubuğunda ▶️ düğmesine basmanızı bekler. Boyut, tam ekran ve ortaya nelerin geleceği 🌟 Öne çıkan yorum → 🎞️ Görsel, GIF, video ve ses bölümündedir.",
+    "No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.": "Ekranın ortasında yalnızca yorumu öne çıkardığınızda görünür; kart da kişinin ne gönderdiğini söyler. GIF’ler ve hareketli çıkartmalar kendiliğinden, sessiz oynar; ses ve video ise paneldeki «Şu an ekranda» çubuğunda ▶️ düğmesine basmanızı bekler. Boyut, tam ekran ve ortaya nelerin geleceği 🌟 Öne çıkan yorum → 🎞️ Görsel, GIF, video ve ses bölümündedir. Dikkat: 💬 Canlı sohbette fotoğraflar ve çıkartmalar geldikleri anda kendiliğinden görünür. Göstermemek için 💬 Canlı sohbet → 👁️ Neler görünsün bölümünde «İzleyicilerin fotoğraf ve çıkartmalarını göster» seçeneğini kapatın.",
     "Como mostro na tela um vídeo do YouTube ou do TikTok, uma imagem ou um áudio?": "Ekranda bir YouTube ya da TikTok videosunu, bir görseli ya da bir sesi nasıl gösteririm?",
     "Pelo botão 🎞️ Mídia direta do painel: cole a URL (YouTube, TikTok, Instagram, Vimeo, clipe da Twitch, post do X, anexo do Discord, arquivo solto…) ou escolha um arquivo do próprio computador — nada é enviado para a biblioteca, a mídia é mostrada de onde está. O 👁️ põe e tira da tela, com tamanho, ⛶ tela cheia, um player completo comandado do painel (play/pause, posição, 🔊 volume, 🚀 velocidade, 🔁 repetir) e um crédito de fonte («Fonte: @perfil · site») que vai junto para a tela. Sites que escondem o arquivo do vídeo (Instagram, TikTok…) aparecem como quadro do site; para tê-los no nosso player, ligue 🧪 Labs → 🎬 Extrator da mídia direta e baixe o extrator (yt-dlp) em 🔌 Conexões — alguns só entregam o vídeo logado, e aí entram os 🍪 cookies do seu navegador. Mostrar conteúdo de terceiros na sua live é responsabilidade de quem transmite.": "Panelin 🎞️ Doğrudan medya düğmesiyle: URL’yi yapıştırın (YouTube, TikTok, Instagram, Vimeo, Twitch klibi, X gönderisi, Discord eki, tek dosya…) ya da kendi bilgisayarınızdan bir dosya seçin — kütüphaneye hiçbir şey yüklenmez, medya olduğu yerden gösterilir. 👁️ ekrana koyar ve kaldırır; boyut, ⛶ tam ekran, panelden yönetilen tam bir oynatıcı (oynat/duraklat, konum, 🔊 ses, 🚀 hız, 🔁 tekrar) ve ekrana birlikte giden bir kaynak künyesi («Kaynak: @profil · site») vardır. Video dosyasını gizleyen siteler (Instagram, TikTok…) sitenin çerçevesi olarak görünür; onları kendi oynatıcımızda görmek için 🧪 Labs → 🎬 Doğrudan medya çıkarıcı’yı açın ve çıkarıcıyı (yt-dlp) 🔌 Bağlantılar’dan indirin — bazıları videoyu yalnızca oturum açıkken verir, o zaman tarayıcınızın 🍪 çerezleri devreye girer. Yayınınızda üçüncü taraf içerik göstermek yayıncının sorumluluğundadır.",
     "Dá para apertar os botões da Mesa de trilhas pelo celular?": "Parça Masası’nın düğmelerine telefondan basabilir miyim?",
@@ -2008,6 +2008,16 @@ window.OBS_I18N_DICTS.tr = {
     // 🧾 v0.142: o anexo do WhatsApp/Telegram que não chegou
     "O arquivo não chegou:": "Dosya gelmedi:",
     "Copiar a ficha técnica deste anexo": "Bu ekin teknik künyesini kopyala",
+    "passa do tamanho máximo": "en büyük boyutu aşıyor",
+    "não deu para guardar no disco": "diske kaydedilemedi",
+    "a mensagem chegou sem o endereço do arquivo": "mesaj, dosyanın adresi olmadan geldi",
+    "a mensagem chegou sem a chave para abrir o arquivo": "mesaj, dosyayı açacak anahtar olmadan geldi",
+    "a biblioteca não sabe baixar mídia": "kitaplık medya indiremiyor",
+    "a biblioteca não devolveu o arquivo": "kitaplık dosyayı vermedi",
+    "a conexão caiu no meio do download": "indirme sırasında bağlantı koptu",
+    "veio vazio": "boş geldi",
+    "o Telegram demorou demais para responder": "Telegram’ın yanıt vermesi çok uzun sürdü",
+    "o WhatsApp (gateway) demorou demais para responder": "WhatsApp’ın (gateway) yanıt vermesi çok uzun sürdü",
     // 👥 v0.141: recusar mensagens de grupos, canais e comunidades
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o bot": "Gruplardan, kanallardan ve topluluklardan gelen mesajları kabul et — yalnızca botla birebir sohbeti almak için kapatın",
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o número da live": "Gruplardan, kanallardan ve topluluklardan gelen mesajları kabul et — yalnızca yayın numarasıyla birebir sohbeti almak için kapatın",
@@ -2767,6 +2777,8 @@ window.OBS_I18N_DICTS.tr = {
     'Mostrar foto do autor': 'Yazarın fotoğrafını göster',
     'Mostrar ícone da plataforma': 'Platform simgesini göster',
     'Mostrar selos (mod, membro...)': 'Rozetleri göster (mod, üye...)',
+    "Mostrar fotos e figurinhas do público": "İzleyicilerin fotoğraf ve çıkartmalarını göster",
+    "As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou.": "Kişinin Telegram’dan, WhatsApp’tan ya da Super Sticker olarak gönderdikleri. Kapalıyken sohbet yalnızca ne gönderdiğini söyler.",
     'Sombra no cartão': 'Kartta gölge',
     'Sombra no texto': 'Metinde gölge',
     '⏱️ Tempo de tela (em segundos): quanto tempo o comentário fica antes de sair sozinho. 0 = fica até você tirar. Máximo 3600 (1 hora)': '⏱️ Ekran süresi (saniye): yorumun kendiliğinden çıkmadan önce ne kadar kalacağı. 0 = sen kaldırana kadar kalır. En fazla 3600 (1 saat)',
@@ -4331,6 +4343,8 @@ window.OBS_I18N_DICTS.tr = {
     "🖼️ Tamanho na tela": "🖼️ Ekrandaki boyut",
     "Tamanho da mídia na tela do público (20% a 100% da altura)": "Halk ekranındaki medya boyutu (yüksekliğin %20–%100’ü)",
     "A mídia toma a tela inteira do público (fundo escurecido)": "Medya halk ekranının tamamını kaplar (karartılmış arka plan)",
+    "🙈 não aparece na live": "🙈 yayında görünmüyor",
+    "Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio": "Bu tür 🌟 Öne çıkan yorum → 🎞️ Görsel, GIF, video ve ses bölümünde kapalı",
     "Ampliar a imagem": "Görseli büyüt",
     "🔑 token guardado — deixe vazio para usar o mesmo (digite para trocar)": "🔑 token kayıtlı — aynısını kullanmak için boş bırakın (değiştirmek için yazın)",
     "Dar play / pausar a mídia na tela do público": "Halk ekranındaki medyayı oynat / duraklat",
@@ -4829,6 +4843,8 @@ window.OBS_I18N_DICTS.tr = {
     "Ver na aba Moderação": "Moderasyon sekmesinde gör",
   },
   padroes: [
+    // 📦 v0.198: o arquivo que não chegou
+    [/^o servidor respondeu (\d+)$/, "sunucu $1 yanıtını verdi"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ Sohbette görünmeyen ödüller: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 Bit"],

@@ -494,9 +494,10 @@ function montar(item, original) {
   if (!soMidia) corpo.appendChild(renderRuns(message.runs));
   // 🎟️ v0.119: figurinha guardada como mídia do inscrito (Super Sticker,
   // Telegram, WhatsApp) aparece no chat fixo como uma figurinha grande
-  const mid = message.midia;
-  if (mid && mid.tipo === 'imagem' && String(mid.url || '').startsWith('/midia-inscritos/')) {
+  const mid = midiaGuardada(message), foto = !!mid && mid.tipo === 'imagem' && chat.showMedia !== false;
+  if (foto) {
     const fig = document.createElement('img');
+    fig.onerror = () => fig.replaceWith(tipoElement(tipoDaMidia(message)));
     fig.src = mid.url;
     fig.alt = mid.nome || 'figurinha';
     fig.className = 'emote figurinha';
@@ -507,7 +508,8 @@ function montar(item, original) {
   if (corpo.textContent.trim() || corpo.querySelector('img')) content.appendChild(sep);
   content.appendChild(corpo);
   // 🎞️ v0.198: a foto e a figurinha aparecem aqui; do áudio, do vídeo e do arquivo o chat diz o que é
-  if (midiaGuardada(message) && mid.tipo !== 'imagem') {
+  // (e também do que não chegou a baixar, ou da foto, com «Mostrar fotos e figurinhas» desligado)
+  if (mid ? !foto : soMidia) {
     if (!sep.parentNode) corpo.before(sep);
     if (!soMidia) content.append(' ');
     content.appendChild(tipoElement(tipoDaMidia(message)));

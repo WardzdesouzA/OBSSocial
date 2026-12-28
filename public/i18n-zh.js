@@ -1499,7 +1499,7 @@ window.OBS_I18N_DICTS.zh = {
     "Alguém mandou um GIF no chat da Twitch. Ele aparece?": "有人在 Twitch 聊天里发了 GIF。会显示吗？",
     "Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.": "会，而且会动。在面板和固定聊天中，它和文字、表情按正确顺序排在一起；在精选评论中，它会出现在屏幕中央。Twitch 向 Tier 2 和 Tier 3 订阅者开放了 GIF（GIPHY），OBS Social 直接按 Twitch 提供的 URL 显示 GIF（仅 https）。GIF 的说明文字保留为替代文本：悬停时显示在提示中，并可用于 🔎 搜索。想不等订阅者就看看效果？💬 测试评论按钮里有一个 GIF 示例。",
     "Uma imagem, um vídeo ou um áudio do público aparece na live?": "观众发来的图片、视频或音频会出现在直播里吗？",
-    "Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.": "把评论设为精选时会出现：显示在屏幕中央，卡片会写明对方发来的是什么。GIF 和动态贴纸会自动播放，没有声音；音频和视频要等你在面板的「当前显示中」栏里按 ▶️。大小、全屏以及哪些内容显示在中央，都在 🌟 精选评论 → 🎞️ 图片、GIF、视频和音频 里设置。",
+    "No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.": "只有把评论设为精选时，才会显示在屏幕中央，卡片会写明对方发来的是什么。GIF 和动态贴纸会自动播放，没有声音；音频和视频要等你在面板的「当前显示中」栏里按 ▶️。大小、全屏以及哪些内容显示在中央，都在 🌟 精选评论 → 🎞️ 图片、GIF、视频和音频 里设置。注意：在 💬 实时聊天 里，照片和贴纸一到就会自动显示。不想显示的话，请在 💬 实时聊天 → 👁️ 显示哪些内容 里关闭「显示观众发来的照片和贴纸」。",
     "Como mostro na tela um vídeo do YouTube ou do TikTok, uma imagem ou um áudio?": "如何在屏幕上显示 YouTube 或 TikTok 视频、图片或音频？",
     "Pelo botão 🎞️ Mídia direta do painel: cole a URL (YouTube, TikTok, Instagram, Vimeo, clipe da Twitch, post do X, anexo do Discord, arquivo solto…) ou escolha um arquivo do próprio computador — nada é enviado para a biblioteca, a mídia é mostrada de onde está. O 👁️ põe e tira da tela, com tamanho, ⛶ tela cheia, um player completo comandado do painel (play/pause, posição, 🔊 volume, 🚀 velocidade, 🔁 repetir) e um crédito de fonte («Fonte: @perfil · site») que vai junto para a tela. Sites que escondem o arquivo do vídeo (Instagram, TikTok…) aparecem como quadro do site; para tê-los no nosso player, ligue 🧪 Labs → 🎬 Extrator da mídia direta e baixe o extrator (yt-dlp) em 🔌 Conexões — alguns só entregam o vídeo logado, e aí entram os 🍪 cookies do seu navegador. Mostrar conteúdo de terceiros na sua live é responsabilidade de quem transmite.": "通过面板的 🎞️ 直接媒体按钮：粘贴 URL（YouTube、TikTok、Instagram、Vimeo、Twitch 剪辑、X 帖子、Discord 附件、单独的文件…）或从自己的电脑选择一个文件 —— 不会上传到媒体库，媒体从它所在的位置直接显示。👁️ 负责上屏和撤下，可调大小、⛶ 全屏，还有一个由面板控制的完整播放器（播放/暂停、进度、🔊 音量、🚀 速度、🔁 循环）和一个随之上屏的来源标注（「来源：@账号 · 网站」）。隐藏视频文件的网站（Instagram、TikTok…）会以网站框架显示；要在我们的播放器里播放它们，请开启 🧪 实验室 → 🎬 直接媒体提取器，并在 🔌 连接中下载提取器（yt-dlp）—— 有些网站只在登录后提供视频，这时就需要你浏览器的 🍪 Cookie。在你的直播中展示第三方内容是主播自己的责任。",
     "Dá para apertar os botões da Mesa de trilhas pelo celular?": "可以用手机按音轨台的按钮吗？",
@@ -2008,6 +2008,16 @@ window.OBS_I18N_DICTS.zh = {
     // 🧾 v0.142: o anexo do WhatsApp/Telegram que não chegou
     "O arquivo não chegou:": "文件没有送到：",
     "Copiar a ficha técnica deste anexo": "复制这个附件的技术信息",
+    "passa do tamanho máximo": "超出了大小上限",
+    "não deu para guardar no disco": "无法保存到磁盘",
+    "a mensagem chegou sem o endereço do arquivo": "消息里没有文件的地址",
+    "a mensagem chegou sem a chave para abrir o arquivo": "消息里没有打开文件所需的密钥",
+    "a biblioteca não sabe baixar mídia": "这个库不支持下载媒体",
+    "a biblioteca não devolveu o arquivo": "这个库没有返回文件",
+    "a conexão caiu no meio do download": "下载过程中连接断开了",
+    "veio vazio": "收到的是空文件",
+    "o Telegram demorou demais para responder": "Telegram 响应时间太长",
+    "o WhatsApp (gateway) demorou demais para responder": "WhatsApp（网关）响应时间太长",
     // 👥 v0.141: recusar mensagens de grupos, canais e comunidades
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o bot": "接收来自群组、频道和社区的消息 — 关闭后只接收与机器人的私聊",
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o número da live": "接收来自群组、频道和社区的消息 — 关闭后只接收与直播号码的私聊",
@@ -2767,6 +2777,8 @@ window.OBS_I18N_DICTS.zh = {
     'Mostrar foto do autor': '显示作者头像',
     'Mostrar ícone da plataforma': '显示平台图标',
     'Mostrar selos (mod, membro...)': '显示徽章（管理员、会员…）',
+    "Mostrar fotos e figurinhas do público": "显示观众发来的照片和贴纸",
+    "As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou.": "通过 Telegram、WhatsApp 或 Super Sticker 发来的那些。关闭后，聊天里只写明对方发来的是什么。",
     'Sombra no cartão': '卡片阴影',
     'Sombra no texto': '文字阴影',
     '⏱️ Tempo de tela (em segundos): quanto tempo o comentário fica antes de sair sozinho. 0 = fica até você tirar. Máximo 3600 (1 hora)': '⏱️ 屏幕停留时间（秒）：评论自动离开前停留多久。0 = 一直停留，直到您移除。最大 3600（1 小时）',
@@ -4331,6 +4343,8 @@ window.OBS_I18N_DICTS.zh = {
     "🖼️ Tamanho na tela": "🖼️ 屏幕上的大小",
     "Tamanho da mídia na tela do público (20% a 100% da altura)": "公众屏幕上媒体的大小(高度的 20% 到 100%)",
     "A mídia toma a tela inteira do público (fundo escurecido)": "媒体占据公众的整个屏幕(背景变暗)",
+    "🙈 não aparece na live": "🙈 不会出现在直播里",
+    "Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio": "这个类型已在 🌟 精选评论 → 🎞️ 图片、GIF、视频和音频 里关闭",
     "Ampliar a imagem": "放大图片",
     "🔑 token guardado — deixe vazio para usar o mesmo (digite para trocar)": "🔑 令牌已保存 — 留空即沿用(输入则替换)",
     "Dar play / pausar a mídia na tela do público": "播放/暂停公众屏幕上的媒体",
@@ -4829,6 +4843,8 @@ window.OBS_I18N_DICTS.zh = {
     "Ver na aba Moderação": "在「聊天管理」标签页查看",
   },
   padroes: [
+    // 📦 v0.198: o arquivo que não chegou
+    [/^o servidor respondeu (\d+)$/, "服务器返回了 $1"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ 不会出现在聊天中的奖励：$1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 $2"],

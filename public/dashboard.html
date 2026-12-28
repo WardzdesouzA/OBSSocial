@@ -529,9 +529,11 @@
   #featuredView .msg-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #featuredView .featured-time { color: var(--muted); font-size: 12px; flex: none; }
   /* 🎞️ v0.198: os controles da mídia passam para a linha de baixo quando não cabem ao lado do comentário (antes, por cima dele) */
+  #featuredView > b { flex: none; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1500px) { .featured-bar { flex-wrap: wrap; } #midiaTelaCtrl.com-player { order: 1; flex: 1 1 100%; } }
-  @media (max-width: 800px) { #midiaTelaCtrl { order: 1; flex: 1 1 100%; } #midiaPlayerCtrl { flex-wrap: wrap; } }
-  @media (max-width: 600px) { #featuredView { flex-wrap: wrap; row-gap: 2px; } }
+  @media (max-width: 1100px) { #midiaTelaCtrl { order: 1; flex: 1 1 100%; } }
+  @media (max-width: 800px) { #midiaPlayerCtrl { flex-wrap: wrap; } }
+  @media (max-width: 600px) { #featuredView { flex-wrap: wrap; row-gap: 2px; } #featuredView > b { max-width: 70%; } }
 
   .toolbar {
     display: flex; gap: 10px; padding: 8px 20px; background: var(--panel);
@@ -1374,9 +1376,12 @@
         <span id="mpVelWrap" title="Velocidade da mídia na tela do público (0.05× a 32×, de 0.01 em 0.01)"></span>
         <label class="check" style="margin:0;white-space:nowrap" title="Marcado, a velocidade muda o tom (voz de desenho/lentidão); desmarcado, a voz fica natural"><input type="checkbox" id="mpDistorcer"> 🎭 Distorcer a voz</label>
       </span>
-      <span style="font-size:12px;color:var(--muted);white-space:nowrap">🖼️ Tamanho na tela</span>
-      <input type="range" id="midiaTelaEscala" min="20" max="100" step="5" style="width:110px" title="Tamanho da mídia na tela do público (20% a 100% da altura)">
-      <label class="check" style="margin:0;white-space:nowrap" title="A mídia toma a tela inteira do público (fundo escurecido)"><input type="checkbox" id="midiaTelaCheia"> ⛶ Tela cheia</label>
+      <span id="midiaTelaTamanho" style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--muted);white-space:nowrap">🖼️ Tamanho na tela</span>
+        <input type="range" id="midiaTelaEscala" min="20" max="100" step="5" style="width:110px" title="Tamanho da mídia na tela do público (20% a 100% da altura)">
+        <label class="check" style="margin:0;white-space:nowrap" title="A mídia toma a tela inteira do público (fundo escurecido)"><input type="checkbox" id="midiaTelaCheia"> ⛶ Tela cheia</label>
+      </span>
+      <span id="midiaTelaOff" style="display:none;font-size:12px;color:var(--muted)" title="Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio">🙈 não aparece na live</span>
     </div>
     <button id="hideBtn" class="icon-btn danger" style="display:none" title="Tirar o comentário da tela">✖</button>
   </div>
@@ -3522,8 +3527,7 @@ function montarAnexoErro(message) {
   rotulo.textContent = 'O arquivo não chegou:';
   aviso.appendChild(rotulo);
   const motivo = document.createElement('span');
-  motivo.className = 'ae-texto';
-  motivo.setAttribute('data-no-i18n', '1'); // recado da própria plataforma
+  motivo.className = 'ae-texto'; // (o que é recado da própria plataforma fica como veio)
   motivo.textContent = ' ' + e.motivo;
   aviso.appendChild(motivo);
   bloco.appendChild(aviso);
@@ -5532,6 +5536,8 @@ function setFeatured(message) {
   featuredView.appendChild(platformIcon(message.platform, 16));
   const author = document.createElement('b');
   author.textContent = message.author + ': ';
+  author.title = message.author; // (um nome comprido aparece cortado)
+  author.dataset.noI18n = '1';
   featuredView.appendChild(author);
   // 🕐 v0.50: mesma hora que o público vê na tela
   if (message.timestamp) {
@@ -5544,6 +5550,8 @@ function setFeatured(message) {
   text.className = 'msg-text';
   const soMidia = soORotulo(message);
   if (!soMidia) text.appendChild(renderRuns(message.runs));
+  const gif = text.querySelector('.gif');
+  if (gif) text.prepend(gif, ' '); // (nesta linha o fim do texto pode ficar cortado: o GIF vem antes)
   featuredView.appendChild(text);
   const tipo = tipoDaMidia(message); // 🎞️ v0.198
   if (tipo) featuredView.append(' ', tipoElement(tipo));
@@ -5562,10 +5570,14 @@ hideBtn.onclick = () => hub.send({ type: 'unfeature' });
 function atualizarMidiaTelaCtrl(message) {
   const ctrl = document.getElementById('midiaTelaCtrl');
   if (!ctrl) return;
-  const tem = !!(message && midiaDoMeio(message)); // 🎞️ v0.198: o GIF que veio no texto também
-  ctrl.style.display = tem ? 'flex' : 'none';
-  if (!tem) return;
   const conf = (settings && settings.midiaTela) || {};
+  const m = message && midiaDoMeio(message); // 🎞️ v0.198: o GIF que veio no texto também
+  // o tipo desligado não vai para o meio da tela: o áudio e o GIF do texto ficam no cartão, o resto não aparece
+  const tipo = m ? tipoDaMidia(message) : '', noMeio = !!m && conf.meio?.[tipo] !== false, sumiu = !!m && !noMeio && tipo !== 'audio' && !midiaSolta(message);
+  ctrl.style.display = noMeio || sumiu || tipo === 'audio' ? 'flex' : 'none';
+  document.getElementById('midiaTelaTamanho').style.display = noMeio ? 'inline-flex' : 'none';
+  document.getElementById('midiaTelaOff').style.display = sumiu ? '' : 'none';
+  if (!m) return;
   const escala = document.getElementById('midiaTelaEscala');
   const cheia = document.getElementById('midiaTelaCheia');
   if (document.activeElement !== escala) escala.value = Math.max(20, Math.min(100, Number(conf.escala) || 45));
@@ -5634,8 +5646,8 @@ function mpFormata(seg) {
 function atualizarPlayerCtrl() {
   const wrap = document.getElementById('midiaPlayerCtrl');
   if (!wrap) return;
-  const m = featuredComMidia && featuredComMidia.midia;
-  const ehAv = ['audio', 'video'].includes(tipoDaMidia(featuredComMidia)); // (GIF e figurinha animada tocam sozinhos)
+  const m = featuredComMidia && featuredComMidia.midia, tipo = m ? tipoDaMidia(featuredComMidia) : '';
+  const ehAv = tipo === 'audio' || (tipo === 'video' && settings?.midiaTela?.meio?.video !== false); // (GIF e figurinha animada tocam sozinhos)
   wrap.style.display = ehAv ? 'inline-flex' : 'none';
   wrap.parentElement.classList.toggle('com-player', ehAv);
   if (!ehAv) return;

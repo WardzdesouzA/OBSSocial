@@ -482,14 +482,15 @@
   .trilha-edit { border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
   .trilha-edit .row { margin: 0; align-items: center; flex-wrap: wrap; }
   /* 🏷️ Lista de liga/desliga dos distintivos, com a prévia de cada um */
-  .selos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+  .selos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
   .selo-linha {
-    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px 10px; cursor: pointer;
     border: 1px solid var(--border); border-radius: 10px;
     padding: 8px 10px; background: var(--panel2);
   }
   .selo-linha .selo-nome { font-size: 13px; }
   .selo-linha .selo-previa { margin-left: auto; flex-shrink: 0; }
+  @media (max-width: 480px) { .selo-linha { flex-wrap: wrap; } .selo-linha .selo-nome { flex: 1 1 90px; min-width: 0; } } /* (sem lugar ao lado do nome, o exemplo desce) */
   #etiquetasLista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); } /* 🏷️ v0.198 */
   .selo-linha.off { opacity: 0.55; }
   .selo-linha .badge {
@@ -773,7 +774,7 @@
     .cfg-wrap { flex-direction: column; align-items: stretch; }
     .cfg-content { width: 100%; }
     .cfg-header { padding: 8px 12px; gap: 8px; }
-    .cfg-header h1 { font-size: 15px; min-width: 0; }
+    .cfg-header h1 { font-size: 15px; min-width: 0; overflow-wrap: anywhere; }
     .cfg-wrap { padding: 10px 12px 60px; gap: 12px; }
     /* 📱 o menu fica guardado atrás do botão com o nome da página */
     .cfg-nav { top: var(--cab, 56px); z-index: 15; width: 100%; max-height: none; overflow: visible; background: var(--bg); padding: 6px 0; margin: -4px 0; }
@@ -1977,6 +1978,7 @@
             <label class="check"><input type="checkbox" id="c-showAvatar"> Mostrar foto de quem comentou</label>
             <label class="check"><input type="checkbox" id="c-showPlatformIcon"> Mostrar ícone da plataforma</label>
             <label class="check"><input type="checkbox" id="c-showBadges"> Mostrar selos (mod, membro...)</label>
+            <label class="check" title="As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou."><input type="checkbox" id="c-showMedia"> Mostrar fotos e figurinhas do público</label>
           </div>
           <div class="settings-grid">
             <div>
@@ -4374,7 +4376,7 @@
           <details class="faq-item"><summary>O que são os distintivos ao lado dos nomes?</summary><div class="faq-resposta">Os cargos de cada rede: dono, moderador, VIP, assinante, membro, fundador (Twitch e Kick), OG, verificado e 🤖 BOT. Ao lado vêm as etiquetas do que a plataforma conta: a quem a pessoa responde, primeiro comentário, meses de inscrição, anúncio e outras. Em 🏷️ Distintivos do chat você desliga qualquer um deles — ou usa a arte original da plataforma.</div></details>
           <details class="faq-item"><summary>Dá para receber mensagens do Telegram e do WhatsApp na live?</summary><div class="faq-resposta">Dá, como funções experimentais do 🧪 Labs — cada uma ganha uma aba e uma coluna no painel, com texto, foto, áudio, vídeo e figurinha, prévia antes de ir para a tela, resposta assinada pelo painel e ⏳ timeout / 🚫 banimento pelo botão direito. 📨 Telegram: 100% oficial e grátis — crie um bot no @BotFather, cole o token em 🔌 Conexões e as pessoas falam com o bot (ou num grupo em que ele seja administrador). 💬 WhatsApp: NÃO é oficial da Meta e existe risco real de banimento do número — use sempre um número SECUNDÁRIO da live; escolha a biblioteca local (grátis, escaneando um QR) ou o gateway Whapi (pago). Nos dois, um seletor decide se entram também grupos, canais e comunidades ou só a conversa direta. Os números de telefone nunca aparecem no painel nem na tela.</div></details>
           <details class="faq-item"><summary>Alguém mandou um GIF no chat da Twitch. Ele aparece?</summary><div class="faq-resposta">Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.</div></details>
-          <details class="faq-item"><summary>Uma imagem, um vídeo ou um áudio do público aparece na live?</summary><div class="faq-resposta">Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.</div></details>
+          <details class="faq-item"><summary>Uma imagem, um vídeo ou um áudio do público aparece na live?</summary><div class="faq-resposta">No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.</div></details>
           <details class="faq-item"><summary>Como trago as doações (LivePix, PixGG, Pix) para o painel?</summary><div class="faq-resposta">Cada serviço tem o seu caminho, e cada um ganha aba e coluna próprias no painel, com nome, valor e mensagem — você decide quando cada doação vai para a tela (destaque ou fila). 💜 LivePix: em 🔌 Conexões, cole o ID e o segredo do cliente de uma aplicação criada de graça em dashboard.livepix.gg → Configurações → API; a aba ainda controla os alertas do widget dela (⏸ represar, ⏭ pular, 🔁 repetir) e mostra a carteira. 💚 PixGG: em 🔌 Conexões, cole a chave do widget de alertas (ou a URL inteira dele) — o OBS Social lê o mesmo canal que o widget usa, com a autorização da PixGG; pausar e bloquear quem doa é no painel da PixGG (🔗). 💠 Pix direto do banco: ligue em 🧪 Labs, escolha o banco na lista (Banco do Brasil, Bradesco, Santander, Inter, BS2, Sicoob, OpenPix/Woovi, Asaas e outros — ou um perfil personalizado) e preencha as credenciais que o portal dele fornece — cada Pix recebido vira um comentário com nome, valor e mensagem do pagador, sem taxa de plataforma. Só entram provedores cuja API devolve o nome de quem pagou e a mensagem; a lista avisa quem atende PF ou PJ e quem pede certificado. As chaves ficam cifradas só no seu computador. E a 💰 Arrecadação da live (🧪 Labs) soma tudo, com a taxa de cada serviço, e mostra o que chega de verdade.</div></details>
         </div>
       </section>
@@ -5882,7 +5884,7 @@ const CHAT_FIELDS = {
   direction: 'value',
   fadeAfterSeconds: 'valueAsNumber',
   showAvatar: 'checked', showPlatformIcon: 'checked', showBadges: 'checked',
-  accentBar: 'checked', textShadow: 'checked', superchatColors: 'checked', textoAbaixo: 'checked',
+  accentBar: 'checked', textShadow: 'checked', superchatColors: 'checked', textoAbaixo: 'checked', showMedia: 'checked',
   customCSS: 'value',
 };
 const CHAT_PLATFORMS = ['youtube', 'twitch', 'kick', 'bilibili', 'telegram', 'whatsapp', 'livepix', 'pix', 'pixgg'];
@@ -6197,7 +6199,7 @@ for (const id of ['sombraTipoSel', 'sombraOpNum']) {
 
 // 🎞️ v0.198: cada opção da mídia no meio da tela manda só ela (o tamanho e a tela cheia também mudam pelo painel)
 {
-  const mandar = (midiaTela) => { recordChange('featured'); hub.send({ type: 'settings', settings: { midiaTela } }); };
+  const mandar = (midiaTela) => { recordChange('featured', { midiaTela }); hub.send({ type: 'settings', settings: { midiaTela } }); };
   for (const el of document.querySelectorAll('[data-meio]')) el.addEventListener('change', () => mandar({ meio: { [el.dataset.meio]: el.checked } }));
   for (const chave of ['telaCheia', 'tipoNoCartao', 'tocarSozinho']) {
     const el = document.getElementById('mt-' + chave);
@@ -7109,7 +7111,8 @@ function fillTemaNovo() {
   const caixa = document.getElementById('temaNovo');
   if (!caixa) return;
   const g = temaNovoGuardado(), vestiu = g && g !== 'ok' && g.tema ? g : null;
-  const pronto = vestiu ? TEMAS_PRONTOS.find((p) => p.id === vestiu.id) : g ? null : temaComVisualNovo(temaDeTodoDia());
+  const novato = settings?.nasceuNaV198 === true && !temaLocalLer(); // (não teve o visual de antes)
+  const pronto = vestiu ? TEMAS_PRONTOS.find((p) => p.id === vestiu.id) : g || novato ? null : temaComVisualNovo(temaDeTodoDia());
   caixa.hidden = !pronto || !!temporadaValendo();
   if (caixa.hidden) return;
   const por = (id, texto) => { document.getElementById(id).textContent = texto; };
@@ -13481,8 +13484,11 @@ const TELA_WIDGET_CHAVES = ['position', 'x', 'y', 'scale', 'pecasLivre', 'pecasL
 // à parte (__oculto), que nunca vai ao servidor dentro da seção: sendSnapshot a
 // tira e manda { panel: { ocultos } } junto.
 const SECAO_OCULTO = { raffle: 'raffle', 'widget:qr': 'qr', 'widget:likemeter': 'likemeter', 'widget:audience': 'aud', 'widget:winstreak': 'ws', 'widget:aviso': 'aviso' };
-function snapshotFrom(source, key) {
+// 🎞️ v0.198: o tamanho e a tela cheia da mídia também mudam pelo painel, no meio da live. Por isso a foto do 🌟 só leva
+// (e o ◀ só devolve) as opções da mídia em que aquele passo mexeu, que chegam em «mexeu»
+function snapshotFrom(source, key, mexeu) {
   const snap = snapshotFromBase(source, key);
+  if (snap && key === 'featured' && mexeu?.midiaTela) snap.midiaTela = mesmosCampos(mexeu.midiaTela, source.midiaTela);
   if (snap && SECAO_OCULTO[key]) snap.__oculto = (((source.panel || {}).ocultos || {})[SECAO_OCULTO[key]] === true);
   return snap;
 }
@@ -13491,7 +13497,7 @@ function snapshotFromBase(source, key) {
   if (key === 'featured') {
     const out = {};
     for (const field of FEATURED_KEYS) out[field] = source[field];
-    for (const bloco of ['midiaTela', 'sombra']) out[bloco] = JSON.parse(JSON.stringify(source[bloco] || {})); // 🎞️ v0.198 (não vão para os moldes)
+    out.sombra = { ...source.sombra }; // ✨ v0.198 (não vai para os moldes)
     return out;
   }
   if (key === 'chat') return JSON.parse(JSON.stringify(source.chat || {}));
@@ -13570,9 +13576,9 @@ function sendSnapshot(key, snap) {
   } finally { telaAplicandoHist = false; }
 }
 
-function recordChange(key) {
+function recordChange(key, mexeu) {
   const hist = historyOf(key);
-  const snap = snapshotFrom(settings, key);
+  const snap = snapshotFrom(settings, key, mexeu);
   if (!snap) return;
   hist.undo.push(snap);
   if (hist.undo.length > HISTORY_LIMIT) hist.undo.shift();
@@ -13832,24 +13838,26 @@ document.getElementById('alvoDestaqueAbrir').addEventListener('click', (e) => {
 function undoSection(key) {
   const hist = historyOf(key);
   if (!hist.undo.length) return;
-  hist.redo.push(snapshotFrom(settings, key));
-  sendSnapshot(key, hist.undo.pop());
+  const foto = hist.undo.pop();
+  hist.redo.push(snapshotFrom(settings, key, foto));
+  sendSnapshot(key, foto);
   updateHistoryButtons();
 }
 
 function redoSection(key) {
   const hist = historyOf(key);
   if (!hist.redo.length) return;
-  hist.undo.push(snapshotFrom(settings, key));
-  sendSnapshot(key, hist.redo.pop());
+  const foto = hist.redo.pop();
+  hist.undo.push(snapshotFrom(settings, key, foto));
+  sendSnapshot(key, foto);
   updateHistoryButtons();
 }
 
 function resetSection(key) {
-  const snap = snapshotFrom(defaultSettings, key);
+  const snap = snapshotFrom(defaultSettings, key, defaultSettings);
   if (!snap) return;
   const hist = historyOf(key);
-  hist.undo.push(snapshotFrom(settings, key)); // o reset também pode ser desfeito
+  hist.undo.push(snapshotFrom(settings, key, defaultSettings)); // o reset também pode ser desfeito
   hist.redo = [];
   sendSnapshot(key, snap);
   updateHistoryButtons();

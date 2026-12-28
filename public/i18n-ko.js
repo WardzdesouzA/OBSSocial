@@ -1499,7 +1499,7 @@ window.OBS_I18N_DICTS.ko = {
     "Alguém mandou um GIF no chat da Twitch. Ele aparece?": "누군가 Twitch 채팅에 GIF를 보냈어요. 나타나나요?",
     "Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.": "움직이는 그대로 나타납니다. 패널과 고정 채팅에서는 텍스트와 이모트 옆에 올바른 순서로 나오고, 강조 댓글에서는 화면 가운데로 갑니다. Twitch는 Tier 2와 3 구독자에게 GIF(GIPHY)를 열어 주었고, OBS Social은 Twitch가 전달하는 URL에서 그대로 GIF를 보여줍니다(https만). GIF의 설명은 대체 텍스트로 남습니다: 마우스를 올리면 도움말에 나타나고 🔎 검색에도 잡힙니다. 구독자를 기다리지 않고 어떻게 보이는지 확인하고 싶나요? 💬 테스트 댓글 버튼에 GIF 샘플이 있습니다.",
     "Uma imagem, um vídeo ou um áudio do público aparece na live?": "시청자가 보낸 이미지, 동영상, 오디오가 방송에 나오나요?",
-    "Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.": "댓글을 강조하면 화면 가운데에 나오고, 카드에는 무엇을 보냈는지 표시됩니다. GIF와 움직이는 스티커는 소리 없이 저절로 재생되고, 오디오와 동영상은 패널의 «지금 화면에 표시 중» 막대에서 ▶️를 누를 때까지 기다립니다. 크기, 전체 화면, 가운데에 띄울 것은 🌟 강조 댓글 → 🎞️ 이미지, GIF, 동영상, 오디오에서 정합니다.",
+    "No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.": "화면 가운데에는 댓글을 강조했을 때만 나오고, 카드에는 무엇을 보냈는지 표시됩니다. GIF와 움직이는 스티커는 소리 없이 저절로 재생되고, 오디오와 동영상은 패널의 «지금 화면에 표시 중» 막대에서 ▶️를 누를 때까지 기다립니다. 크기, 전체 화면, 가운데에 띄울 것은 🌟 강조 댓글 → 🎞️ 이미지, GIF, 동영상, 오디오에서 정합니다. 주의: 💬 실시간 채팅에서는 사진과 스티커가 도착하는 대로 저절로 나타납니다. 보여 주고 싶지 않다면 💬 실시간 채팅 → 👁️ 표시할 항목에서 «시청자의 사진과 스티커 표시»를 끄세요.",
     "Como mostro na tela um vídeo do YouTube ou do TikTok, uma imagem ou um áudio?": "YouTube나 TikTok 동영상, 이미지, 오디오를 화면에 어떻게 보여주나요?",
     "Pelo botão 🎞️ Mídia direta do painel: cole a URL (YouTube, TikTok, Instagram, Vimeo, clipe da Twitch, post do X, anexo do Discord, arquivo solto…) ou escolha um arquivo do próprio computador — nada é enviado para a biblioteca, a mídia é mostrada de onde está. O 👁️ põe e tira da tela, com tamanho, ⛶ tela cheia, um player completo comandado do painel (play/pause, posição, 🔊 volume, 🚀 velocidade, 🔁 repetir) e um crédito de fonte («Fonte: @perfil · site») que vai junto para a tela. Sites que escondem o arquivo do vídeo (Instagram, TikTok…) aparecem como quadro do site; para tê-los no nosso player, ligue 🧪 Labs → 🎬 Extrator da mídia direta e baixe o extrator (yt-dlp) em 🔌 Conexões — alguns só entregam o vídeo logado, e aí entram os 🍪 cookies do seu navegador. Mostrar conteúdo de terceiros na sua live é responsabilidade de quem transmite.": "패널의 🎞️ 다이렉트 미디어 버튼으로요: URL(YouTube, TikTok, Instagram, Vimeo, Twitch 클립, X 게시물, Discord 첨부 파일, 파일 직접 링크…)을 붙여넣거나 컴퓨터의 파일을 고르세요 — 라이브러리로는 아무것도 올라가지 않고, 미디어는 있는 곳에서 그대로 표시됩니다. 👁️ 는 화면에 넣고 빼며, 크기, ⛶ 전체 화면, 패널에서 조작하는 완전한 플레이어(재생/일시정지, 위치, 🔊 볼륨, 🚀 속도, 🔁 반복), 그리고 화면에 함께 나가는 출처 표기(«출처: @프로필 · 사이트»)가 있습니다. 동영상 파일을 숨기는 사이트(Instagram, TikTok…)는 사이트 프레임으로 나타납니다; 내장 플레이어에서 재생하려면 🧪 Labs → 🎬 다이렉트 미디어 추출기를 켜고 🔌 연결에서 추출기(yt-dlp)를 내려받으세요 — 일부는 로그인해야만 동영상을 주는데, 그때 브라우저의 🍪 쿠키가 쓰입니다. 방송에서 제3자 콘텐츠를 보여주는 것은 방송하는 사람의 책임입니다.",
     "Dá para apertar os botões da Mesa de trilhas pelo celular?": "휴대폰으로 사운드보드 버튼을 누를 수 있나요?",
@@ -2008,6 +2008,16 @@ window.OBS_I18N_DICTS.ko = {
     // 🧾 v0.142: o anexo do WhatsApp/Telegram que não chegou
     "O arquivo não chegou:": "파일이 오지 않았습니다:",
     "Copiar a ficha técnica deste anexo": "이 첨부 파일의 기술 정보 복사",
+    "passa do tamanho máximo": "최대 크기를 넘었어요",
+    "não deu para guardar no disco": "디스크에 저장하지 못했어요",
+    "a mensagem chegou sem o endereço do arquivo": "메시지에 파일 주소가 없었어요",
+    "a mensagem chegou sem a chave para abrir o arquivo": "메시지에 파일을 여는 키가 없었어요",
+    "a biblioteca não sabe baixar mídia": "라이브러리가 미디어를 내려받지 못해요",
+    "a biblioteca não devolveu o arquivo": "라이브러리가 파일을 돌려주지 않았어요",
+    "a conexão caiu no meio do download": "내려받는 도중에 연결이 끊겼어요",
+    "veio vazio": "빈 파일이 왔어요",
+    "o Telegram demorou demais para responder": "Telegram의 응답이 너무 오래 걸렸어요",
+    "o WhatsApp (gateway) demorou demais para responder": "WhatsApp(게이트웨이)의 응답이 너무 오래 걸렸어요",
     // 👥 v0.141: recusar mensagens de grupos, canais e comunidades
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o bot": "그룹, 채널, 커뮤니티에서 오는 메시지 받기 — 끄면 봇과의 1:1 대화만 들어옵니다",
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o número da live": "그룹, 채널, 커뮤니티에서 오는 메시지 받기 — 끄면 방송용 번호와의 1:1 대화만 들어옵니다",
@@ -2767,6 +2777,8 @@ window.OBS_I18N_DICTS.ko = {
     'Mostrar foto do autor': '작성자 사진 표시',
     'Mostrar ícone da plataforma': '플랫폼 아이콘 표시',
     'Mostrar selos (mod, membro...)': '배지 표시(매니저, 멤버...)',
+    "Mostrar fotos e figurinhas do público": "시청자의 사진과 스티커 표시",
+    "As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou.": "Telegram, WhatsApp, Super Sticker로 보낸 것들이에요. 끄면 채팅에는 무엇을 보냈는지만 표시돼요.",
     'Sombra no cartão': '카드 그림자',
     'Sombra no texto': '텍스트 그림자',
     '⏱️ Tempo de tela (em segundos): quanto tempo o comentário fica antes de sair sozinho. 0 = fica até você tirar. Máximo 3600 (1 hora)': '⏱️ 화면 표시 시간(초): 댓글이 스스로 사라지기까지 머무는 시간이에요. 0 = 직접 내릴 때까지 유지. 최대 3600(1시간)',
@@ -4331,6 +4343,8 @@ window.OBS_I18N_DICTS.ko = {
     "🖼️ Tamanho na tela": "🖼️ 화면 크기",
     "Tamanho da mídia na tela do público (20% a 100% da altura)": "공개 화면에서의 미디어 크기(높이의 20%~100%)",
     "A mídia toma a tela inteira do público (fundo escurecido)": "미디어가 공개 화면 전체를 차지합니다(배경 어두워짐)",
+    "🙈 não aparece na live": "🙈 방송에는 나오지 않아요",
+    "Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio": "이 종류는 🌟 강조 댓글 → 🎞️ 이미지, GIF, 동영상, 오디오에서 꺼져 있어요",
     "Ampliar a imagem": "이미지 확대",
     "🔑 token guardado — deixe vazio para usar o mesmo (digite para trocar)": "🔑 토큰 저장됨 — 비워 두면 그대로 사용(입력하면 교체)",
     "Dar play / pausar a mídia na tela do público": "공개 화면의 미디어 재생/일시정지",
@@ -4829,6 +4843,8 @@ window.OBS_I18N_DICTS.ko = {
     "Ver na aba Moderação": "채팅 관리 탭에서 보기",
   },
   padroes: [
+    // 📦 v0.198: o arquivo que não chegou
+    [/^o servidor respondeu (\d+)$/, "서버의 응답은 $1였어요"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ 채팅에 표시되지 않는 보상: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 비트"],

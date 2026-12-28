@@ -1499,7 +1499,7 @@ window.OBS_I18N_DICTS.ja = {
     "Alguém mandou um GIF no chat da Twitch. Ele aparece?": "誰かが Twitch のチャットで GIF を送りました。表示されますか？",
     "Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.": "アニメーション付きで表示されます。パネルと固定チャットでは、テキストやエモートと一緒に正しい順序で並び、注目コメントでは画面の中央に出ます。Twitch は GIF（GIPHY）を Tier 2・3 のサブスクライバーに解放しており、OBS Social は Twitch が渡す URL そのまま（https のみ）で GIF を表示します。GIF のキャプションは代替テキストになり、マウスを乗せたときのヒントに出て、🔎 検索でも有効です。サブスクライバーを待たずに見てみたい？💬 テストコメントボタンに GIF のサンプルがあります。",
     "Uma imagem, um vídeo ou um áudio do público aparece na live?": "視聴者が送った画像・動画・音声は配信に表示されますか？",
-    "Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.": "コメントを画面に出すと、中央に表示されます。カードには、送られてきたものの種類が出ます。GIF と動くスタンプは音なしで自動的に再生され、音声と動画は、パネルの「表示中」バーで ▶️ を押すまで待ちます。大きさ・全画面・中央に出すものは、🌟 注目コメント → 🎞️ 画像・GIF・動画・音声 で設定します。",
+    "No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.": "画面の中央に出るのは、コメントを画面に出したときだけです。カードには、送られてきたものの種類が出ます。GIF と動くスタンプは音なしで自動的に再生され、音声と動画は、パネルの「表示中」バーで ▶️ を押すまで待ちます。大きさ・全画面・中央に出すものは、🌟 注目コメント → 🎞️ 画像・GIF・動画・音声 で設定します。ご注意: 💬 ライブチャット では、写真とスタンプは届くとすぐに自動で表示されます。表示したくない場合は、💬 ライブチャット → 👁️ 表示するもの の「視聴者の写真とスタンプを表示」をオフにしてください。",
     "Como mostro na tela um vídeo do YouTube ou do TikTok, uma imagem ou um áudio?": "YouTube や TikTok の動画、画像、音声を画面に出すには？",
     "Pelo botão 🎞️ Mídia direta do painel: cole a URL (YouTube, TikTok, Instagram, Vimeo, clipe da Twitch, post do X, anexo do Discord, arquivo solto…) ou escolha um arquivo do próprio computador — nada é enviado para a biblioteca, a mídia é mostrada de onde está. O 👁️ põe e tira da tela, com tamanho, ⛶ tela cheia, um player completo comandado do painel (play/pause, posição, 🔊 volume, 🚀 velocidade, 🔁 repetir) e um crédito de fonte («Fonte: @perfil · site») que vai junto para a tela. Sites que escondem o arquivo do vídeo (Instagram, TikTok…) aparecem como quadro do site; para tê-los no nosso player, ligue 🧪 Labs → 🎬 Extrator da mídia direta e baixe o extrator (yt-dlp) em 🔌 Conexões — alguns só entregam o vídeo logado, e aí entram os 🍪 cookies do seu navegador. Mostrar conteúdo de terceiros na sua live é responsabilidade de quem transmite.": "パネルの 🎞️ ダイレクトメディアボタンからです。URL を貼り付ける（YouTube、TikTok、Instagram、Vimeo、Twitch のクリップ、X の投稿、Discord の添付、単体ファイル…）か、コンピューターのファイルを選びます — ライブラリには何も送られず、メディアはある場所からそのまま表示されます。👁️ で画面に出し入れでき、サイズ、⛶ 全画面、パネルから操作する完全なプレーヤー（再生/一時停止、位置、🔊 音量、🚀 速度、🔁 リピート）、そして画面に一緒に出る出典クレジット（「出典: @ユーザー名 · サイト」）があります。動画ファイルを隠すサイト（Instagram、TikTok…）はサイトのフレームとして表示されます。これらをこちらのプレーヤーで見るには、🧪 Labs → 🎬 ダイレクトメディア抽出をオンにして、🔌 接続で抽出ツール（yt-dlp）をダウンロードしてください — ログイン中しか動画を渡さないサイトもあり、その場合はブラウザーの 🍪 Cookie が使われます。配信で第三者のコンテンツを見せる責任は配信者にあります。",
     "Dá para apertar os botões da Mesa de trilhas pelo celular?": "サウンドボードのボタンをスマホから押せますか？",
@@ -2008,6 +2008,16 @@ window.OBS_I18N_DICTS.ja = {
     // 🧾 v0.142: o anexo do WhatsApp/Telegram que não chegou
     "O arquivo não chegou:": "ファイルが届きませんでした：",
     "Copiar a ficha técnica deste anexo": "この添付ファイルの技術情報をコピー",
+    "passa do tamanho máximo": "最大サイズを超えています",
+    "não deu para guardar no disco": "ディスクに保存できませんでした",
+    "a mensagem chegou sem o endereço do arquivo": "メッセージにファイルのアドレスがありませんでした",
+    "a mensagem chegou sem a chave para abrir o arquivo": "メッセージにファイルを開くための鍵がありませんでした",
+    "a biblioteca não sabe baixar mídia": "ライブラリがメディアのダウンロードに対応していません",
+    "a biblioteca não devolveu o arquivo": "ライブラリからファイルが返ってきませんでした",
+    "a conexão caiu no meio do download": "ダウンロードの途中で接続が切れました",
+    "veio vazio": "中身が空でした",
+    "o Telegram demorou demais para responder": "Telegram の応答に時間がかかりすぎました",
+    "o WhatsApp (gateway) demorou demais para responder": "WhatsApp（ゲートウェイ）の応答に時間がかかりすぎました",
     // 👥 v0.141: recusar mensagens de grupos, canais e comunidades
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o bot": "グループ・チャンネル・コミュニティからのメッセージを受け取る — オフにすると、ボットとの個別のやり取りだけが届きます",
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o número da live": "グループ・チャンネル・コミュニティからのメッセージを受け取る — オフにすると、配信用の番号との個別のやり取りだけが届きます",
@@ -2767,6 +2777,8 @@ window.OBS_I18N_DICTS.ja = {
     'Mostrar foto do autor': '投稿者の写真を表示',
     'Mostrar ícone da plataforma': 'プラットフォームのアイコンを表示',
     'Mostrar selos (mod, membro...)': 'バッジを表示（モデレーター、メンバーなど）',
+    "Mostrar fotos e figurinhas do público": "視聴者の写真とスタンプを表示",
+    "As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou.": "Telegram、WhatsApp、Super Sticker で送られてきたものです。オフにすると、チャットには送られてきたものの種類だけが出ます。",
     'Sombra no cartão': 'カードに影',
     'Sombra no texto': '文字に影',
     '⏱️ Tempo de tela (em segundos): quanto tempo o comentário fica antes de sair sozinho. 0 = fica até você tirar. Máximo 3600 (1 hora)': '⏱️ 表示時間（秒）：コメントが自動的に消えるまでの時間。0 = 手動で外すまで表示。最大3600（1時間）',
@@ -4331,6 +4343,8 @@ window.OBS_I18N_DICTS.ja = {
     "🖼️ Tamanho na tela": "🖼️ 画面での大きさ",
     "Tamanho da mídia na tela do público (20% a 100% da altura)": "公開画面でのメディアの大きさ(高さの20%〜100%)",
     "A mídia toma a tela inteira do público (fundo escurecido)": "メディアが公開画面全体を占めます(背景は暗く)",
+    "🙈 não aparece na live": "🙈 配信には出ません",
+    "Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio": "この種類は 🌟 注目コメント → 🎞️ 画像・GIF・動画・音声 でオフになっています",
     "Ampliar a imagem": "画像を拡大",
     "🔑 token guardado — deixe vazio para usar o mesmo (digite para trocar)": "🔑 トークン保存済み — 空欄でそのまま使用(入力すると差し替え)",
     "Dar play / pausar a mídia na tela do público": "公開画面のメディアを再生/一時停止",
@@ -4829,6 +4843,8 @@ window.OBS_I18N_DICTS.ja = {
     "Ver na aba Moderação": "モデレーションのタブで見る",
   },
   padroes: [
+    // 📦 v0.198: o arquivo que não chegou
+    [/^o servidor respondeu (\d+)$/, "サーバーの応答は $1 でした"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ チャットに表示されない報酬: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 ビッツ"],

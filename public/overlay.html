@@ -865,6 +865,11 @@
     background: rgba(0,0,0,0.78); justify-content: center; z-index: 224; }
   #midiaDireta.telaCheia img, #midiaDireta.telaCheia video { max-width: 100vw; max-height: 100vh; border-radius: 0; box-shadow: none; }
   #midiaDireta.telaCheia iframe { width: 100vw; height: 100vh; border-radius: 0; box-shadow: none; }
+  /* 🎞️ v0.198: as três dividem o meio da tela. Quando não há espaço para uma ao lado da outra, a que entrou por
+     último fica na frente */
+  #midiaPublico.na-frente, #midiaTrilha.na-frente, #midiaDireta.na-frente { z-index: 64; }
+  #midiaPublico.telaCheia.na-frente, #midiaTrilha.telaCheia.na-frente, #midiaDireta.telaCheia.na-frente { z-index: 226; }
+  #midiaPublico.quebrada { display: none; } /* o arquivo sumiu, ou o link venceu: nada de ícone quebrado na live */
 </style>
 <style id="custom-css"></style>
 </head>
@@ -1512,10 +1517,10 @@ const ajusteDaMidia = () => (settings && settings.midiaTela) || {};
 const tipoNoMeio = (tipo) => !!tipo && ajusteDaMidia().meio?.[tipo] !== false;
 const cartaoDizOTipo = () => ajusteDaMidia().tipoNoCartao !== false;
 const temOQueLer = (runs) => (runs || []).some((r) => r.type === 'emote' || String(r.text || '').trim());
-// O texto do cartão: sem o «[foto]» do programa e sem o GIF que já está no meio da tela
+// O texto do cartão: sem o «[foto]» do programa, sem o GIF que já está no meio da tela e sem figurinha
 function runsDoCartao(message) {
   if (soORotulo(message)) return [];
-  const solta = tipoNoMeio(tipoDaMidia(message)) ? midiaSolta(message) : null;
+  const tipo = tipoDaMidia(message), solta = tipoNoMeio(tipo) || tipo === 'figurinha' ? midiaSolta(message) : null;
   if (!solta) return message.runs || [];
   const i = message.runs.indexOf(solta), resto = message.runs.filter((r) => r !== solta);
   // (sem o GIF, os espaços dos dois lados dele viram um só)
@@ -1547,7 +1552,7 @@ function guardarTranscricao(info) {
 // mídia, ou quando ela não fala nada e a pessoa escreveu — aí nada muda no cartão.
 function caixaDaTranscricao(message, escrito) {
   const tipo = tipoDaMidia(message);
-  const fala = tipo === 'audio' || tipo === 'video';
+  const fala = !!midiaGuardada(message) && (tipo === 'audio' || tipo === 'video');
   if (!tipo || (escrito && !fala)) return null;
   const el = document.createElement('div');
   el.className = 'ov-transcricao';
@@ -2201,6 +2206,7 @@ function aplicarMidiaPlayer() {
   const el = (box && !box.dataset.saindo && (box.querySelector('video:not([data-sozinho])') || box.querySelector('audio')))
     || featuredSlot.querySelector('.audio-player audio');
   if (!el) return;
+  if (PREVIA) el.muted = true; // (v0.198: quem ouve é a live, não o editor)
   const vol = Number(midiaPlayerState.volume);
   el.volume = Math.max(0, Math.min(1, (Number.isFinite(vol) ? vol : 100) / 100));
   // 🚀 v0.87: velocidade e 🎭 distorção de voz vindas do painel — o
@@ -2451,6 +2457,10 @@ function aplicarAjustesMidiaTrilha(box, t) {
   try { vi.playbackRate = Number.isFinite(vel) && vel > 0 ? vel : 1; } catch {}
   try { vi.preservesPitch = t.semDistorcao !== false; } catch {}
 }
+const CAMADAS_DO_MEIO = ['midiaPublico', 'midiaTrilha', 'midiaDireta'];
+function porNaFrente(box) {
+  for (const id of CAMADAS_DO_MEIO) document.getElementById(id).classList.toggle('na-frente', id === box.id);
+}
 function esconderMidiaTrilha(box) {
   delete box.dataset.chave;
   if (!box.classList.contains('on')) { box.classList.remove('telaCheia'); box.innerHTML = ''; return; }
@@ -2474,6 +2484,7 @@ function renderMidiaTrilha() {
   box.classList.toggle('telaCheia', t.modo === 'cheia');
   const chave = t.id + '|' + t.url;
   if (box.dataset.chave !== chave) {
+    porNaFrente(box);
     box.innerHTML = '';
     if (t.tipo === 'video') {
       const vi = document.createElement('video');
@@ -2525,9 +2536,13 @@ function renderMidiaPublico() {
   // Só reconstrói quando a MÍDIA muda — mexer na escala não reinicia o vídeo
   if (midiaPublicoUrl !== m.url) {
     destruirLotties(box); // 🔒 v0.127.1
+    porNaFrente(box);
+    box.classList.remove('quebrada');
     box.innerHTML = '';
+    const quebrou = () => { if (midiaPublicoUrl === m.url) box.classList.add('quebrada'); };
     if (m.tipo === 'imagem') {
       const img = document.createElement('img');
+      img.onerror = quebrou;
       img.src = m.url; img.alt = m.nome || 'imagem';
       // 🎟️ v0.119: figurinha (Super Sticker) ocupa a régua de escala inteira,
       // como a figurinha animada do Telegram — a miniatura do YouTube é
@@ -2541,6 +2556,7 @@ function renderMidiaPublico() {
     } else if (m.tipo === 'video') {
       // 🎛️ sem autoplay: só toca quando o apresentador der play no painel
       const vi = document.createElement('video');
+      vi.onerror = quebrou;
       vi.src = m.url; vi.playsInline = true; vi.preload = 'auto';
       if (sozinho) {
         // 🎞️ v0.198: GIF e figurinha animada não têm som nem começo e fim: tocam sozinhos, sem parar
@@ -2584,8 +2600,23 @@ function renderMidiaPublico() {
   } else acomodarMidia();
 }
 
-// 🎞️ v0.198: a mídia do meio não sai da tela nem cobre o comentário. Se os dois se encostam (o cartão no meio da
-// tela, ou um texto bem comprido), ela vai para o lado do cartão em que fica maior: acima, abaixo ou ao lado
+// 🎞️ v0.198: a mídia do meio não sai da tela nem cobre o comentário (com os enfeites do tema em volta dele), e não
+// fica em cima da Mídia direta nem da imagem da Mesa de Trilhas. Se encosta num deles, vai para o espaço livre em que
+// fica maior e, entre os iguais, para o mais perto do lugar dela
+function ocupadoNaTela() {
+  const ocupado = CAMADAS_DO_MEIO.slice(1).map((id) => document.getElementById(id))
+    .filter((el) => el.classList.contains('on') && !el.classList.contains('telaCheia')).map((el) => el.getBoundingClientRect());
+  const { left, right, top, bottom, height } = featuredSlot.getBoundingClientRect(), vestido = featuredSlot.querySelector('.ov-vestido');
+  let cima = 0, baixo = 0;
+  for (const parte of vestido ? ['::before', '::after'] : []) {
+    const css = getComputedStyle(vestido, parte), zoom = Number(getComputedStyle(vestido).zoom) || 1;
+    if (css.content === 'none') continue;
+    cima = Math.max(cima, -parseFloat(css.top) * zoom || 0);
+    baixo = Math.max(baixo, -parseFloat(css.bottom) * zoom || 0);
+  }
+  if (height) ocupado.push({ left, right, top: top - cima, bottom: bottom + baixo });
+  return ocupado.filter((r) => r.right > r.left && r.bottom > r.top);
+}
 function acomodarMidia() {
   const box = document.getElementById('midiaPublico');
   if (midiaAncoraTimer || !box.classList.contains('on')) return;
@@ -2593,25 +2624,30 @@ function acomodarMidia() {
   box.style.setProperty('--midia-alt', Math.max(20, Math.min(100, Number(ajusteDaMidia().escala) || 45)) + 'vh');
   const W = window.innerWidth, H = window.innerHeight, folga = H * 0.02, L = box.offsetWidth, A = box.offsetHeight;
   if (box.classList.contains('telaCheia') || !currentFeaturedMessage || !A) return;
-  const y = Math.max(A / 2, Math.min(H - A / 2, H * 0.42)), c = featuredSlot.getBoundingClientRect();
-  const encosta = c.height && c.right > (W - L) / 2 - folga && c.left < (W + L) / 2 + folga && c.bottom > y - A / 2 - folga && c.top < y + A / 2 + folga;
-  if (!encosta) { box.style.top = y + 'px'; return; }
-  const altura = (h) => Math.min(1, (h - 2 * folga) / A), largura = (w) => Math.min(altura(H), (w - 2 * folga) / L);
-  const [lado, cabe] = Object.entries({ acima: altura(c.top), abaixo: altura(H - c.bottom), esquerda: largura(c.left), direita: largura(W - c.right) })
-    .reduce((x, z) => (z[1] > x[1] ? z : x));
-  if (A * cabe < H * 0.1 && cabe < 1) { box.style.top = y + 'px'; return; } // o cartão toma a tela toda: não há para onde ir
-  if (cabe < 1) box.style.setProperty('--midia-alt', Math.floor(A * cabe) + 'px');
+  const entre = (v, de, ate) => Math.max(de, Math.min(ate, v)), y = entre(H * 0.42, A / 2, H - A / 2), ocupado = ocupadoNaTela();
+  const vazio = (esq, topo, dir, pe) => ocupado.every((r) => r.right <= esq || r.left >= dir || r.bottom <= topo || r.top >= pe);
+  let lugar = null;
+  if (!vazio((W - L) / 2 - folga, y - A / 2 - folga, (W + L) / 2 + folga, y + A / 2 + folga)) {
+    for (const esq of [0, ...ocupado.map((r) => r.right)]) for (const dir of [W, ...ocupado.map((r) => r.left)]) {
+      for (const topo of [0, ...ocupado.map((r) => r.bottom)]) for (const pe of [H, ...ocupado.map((r) => r.top)]) {
+        const cabe = Math.min(1, (dir - esq - 2 * folga) / L, (pe - topo - 2 * folga) / A);
+        if (cabe <= 0 || !vazio(esq, topo, dir, pe)) continue;
+        const l = (L * cabe) / 2 + folga, a = (A * cabe) / 2 + folga;
+        const longe = Math.abs(entre(W / 2, esq + l, dir - l) - W / 2) + Math.abs(entre(H * 0.42, topo + a, pe - a) - H * 0.42);
+        if (!lugar || cabe > lugar.cabe + 0.001 || (cabe > lugar.cabe - 0.001 && longe < lugar.longe)) lugar = { esq, topo, dir, pe, cabe, longe };
+      }
+    }
+  }
+  if (!lugar || (lugar.cabe < 1 && A * lugar.cabe < H * 0.1)) { box.style.top = y + 'px'; return; } // (cabe onde está, ou não há para onde ir)
+  if (lugar.cabe < 1) box.style.setProperty('--midia-alt', Math.floor(A * lugar.cabe) + 'px');
   const l = box.offsetWidth / 2 + folga, a = box.offsetHeight / 2 + folga;
-  const top = lado === 'acima' ? Math.min(H * 0.42, c.top - a) : lado === 'abaixo' ? Math.max(H * 0.42, c.bottom + a) : Math.max(a, Math.min(H - a, H * 0.42));
-  box.style.top = top + 'px';
-  if (lado === 'esquerda') box.style.left = Math.min(W / 2, c.left - l) + 'px';
-  if (lado === 'direita') box.style.left = Math.max(W / 2, c.right + l) + 'px';
+  box.style.left = entre(W / 2, lugar.esq + l, lugar.dir - l) + 'px';
+  box.style.top = entre(H * 0.42, lugar.topo + a, lugar.pe - a) + 'px';
 }
-// (a foto só tem tamanho depois de carregar, e o cartão cresce quando a transcrição chega)
+// (a foto só tem tamanho depois de carregar, o cartão cresce quando a transcrição chega, e as outras vão e vêm)
 if (typeof ResizeObserver === 'function') {
   const olho = new ResizeObserver(() => acomodarMidia());
-  olho.observe(document.getElementById('midiaPublico'));
-  olho.observe(featuredSlot);
+  for (const el of [featuredSlot, ...CAMADAS_DO_MEIO.map((id) => document.getElementById(id))]) olho.observe(el);
 }
 window.addEventListener('resize', acomodarMidia);
 
@@ -2669,6 +2705,7 @@ function renderMidiaDireta() {
   const chave = item.id + '|' + item.url;
   // Só reconstrói quando a MÍDIA muda — escala/tela cheia/player não recarregam
   if (box.dataset.chave !== chave) {
+    porNaFrente(box);
     box.innerHTML = '';
     midiaDiretaYt.pronto = false; midiaDiretaYt.tempo = null; midiaDiretaYt.assinatura = ''; zerarConviteYt();
     if (item.tipo === 'imagem') {
@@ -4131,6 +4168,15 @@ const hubOv = connectHub((event) => {
       redesDaLive = { ...event.status }; redesDosPersonagens(); // 🎃🎄 v0.193
       for (const [id, st] of Object.entries(redesDaLive)) guardaVigia.status(id, st);
       guardaVigia.obs(event.obs); guardaVigia.destaque(event.featured);
+      // 🖼️🎞️ v0.86: mídia de tecla que já estava na tela entra junto
+      trilhaTelaAtual = event.trilhaTela || null;
+      renderMidiaTrilha();
+      // 🎞️ v0.129: mídia direta que já estava na tela entra junto (servidor
+      // antigo não manda o campo → nada na tela)
+      midiaDiretaState = event.midiaDireta || null;
+      renderMidiaDireta();
+      aplicarMidiaDiretaPlayer();
+      // (o destaque depois delas: sem espaço para as duas, a mídia do comentário é que fica na frente)
       showFeatured(destaqueNoAr);
       showAvatarZoom(event.avatarZoom);
       showAvatarZooms(event.avatarZooms || []);
@@ -4147,14 +4193,6 @@ const hubOv = connectHub((event) => {
       trilhasOv = Array.isArray(event.trilhas) ? event.trilhas : [];
       // Quem abre no meio de uma trilha entra tocando junto (sincronizado)
       if (event.trilhaTocando) tocarTrilhaNaLive(event.trilhaTocando.id, event.trilhaTocando.desde, event.trilhaTocando.agora);
-      // 🖼️🎞️ v0.86: mídia de tecla que já estava na tela entra junto
-      trilhaTelaAtual = event.trilhaTela || null;
-      renderMidiaTrilha();
-      // 🎞️ v0.129: mídia direta que já estava na tela entra junto (servidor
-      // antigo não manda o campo → nada na tela)
-      midiaDiretaState = event.midiaDireta || null;
-      renderMidiaDireta();
-      aplicarMidiaDiretaPlayer();
       break;
     case 'settings':
       settingsBase = event.settings;

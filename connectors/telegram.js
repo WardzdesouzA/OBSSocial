@@ -16,6 +16,7 @@ const http = require('http');
 const { presente, quantia } = require('./moedas');
 const { feito, pessoa } = require('./moderacao');
 const { marca, resposta, selo, seloAdmin, seloDonoDoGrupo, comMarcas, criarAdmins } = require('./marcas');
+const { GRANDE_DEMAIS, NAO_GUARDOU, tipoDoMime, naoVeio, doAnexo, rotuloDoAnexo } = require('./anexo');
 const { novaEspera } = require('./retomada');
 const { medirRelogio } = require('./caminhos');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
@@ -45,7 +46,7 @@ function requisicao(urlTexto, { method = 'GET', body = null, timeoutMs = 35000, 
         total += c.length;
         // 🔒 v0.127.1: passou do teto? Derruba a resposta na hora, em vez de
         // continuar recebendo (e descartando) bytes até o fim
-        if (total > LIMITE_ARQUIVO + 1024) { res.destroy(new Error('resposta maior que o limite')); return; }
+        if (total > LIMITE_ARQUIVO + 1024) { res.destroy(new Error(GRANDE_DEMAIS)); return; }
         partes.push(c);
       });
       res.on('error', reject);
@@ -147,71 +148,60 @@ class TelegramConnector {
     return 'Telegram';
   }
 
-  async baixar(fileId, nomeSugerido) {
-    if (typeof this.handlers.salvarMidia !== 'function') return null;
-    try {
-      const info = await this.api('getFile', { file_id: fileId });
-      if (!info?.file_path || (info.file_size || 0) > LIMITE_ARQUIVO) return null;
-      const r = await requisicao(`${this.apiBase}/file/bot${this.token}/${info.file_path}`, { timeoutMs: 60000 });
-      if (r.status !== 200 || !r.corpo.length || r.corpo.length > LIMITE_ARQUIVO) return null;
-      const ext = (info.file_path.match(/\.([A-Za-z0-9]{1,8})$/) || [])[1]
-        || (nomeSugerido.match(/\.([A-Za-z0-9]{1,8})$/) || [])[1] || 'bin';
-      return this.handlers.salvarMidia(r.corpo, ext.toLowerCase(), nomeSugerido);
-    } catch { return null; }
+  // Guarda o arquivo na quarentena local e devolve o endereço dele aqui; sem dar certo, diz o motivo
+  async trazer(arquivo, nomeSugerido) {
+    if ((arquivo.file_size || 0) > LIMITE_ARQUIVO) throw new Error(GRANDE_DEMAIS);
+    const info = await this.api('getFile', { file_id: arquivo.file_id })
+      .catch((err) => { throw /too big/i.test(err.message) ? new Error(GRANDE_DEMAIS) : err; });
+    if (!info?.file_path) throw new Error('a mensagem chegou sem o endereço do arquivo');
+    if ((info.file_size || 0) > LIMITE_ARQUIVO) throw new Error(GRANDE_DEMAIS);
+    const r = await requisicao(`${this.apiBase}/file/bot${this.token}/${info.file_path}`, { timeoutMs: 60000 });
+    if (r.status !== 200) throw new Error(`o servidor respondeu ${r.status}`);
+    if (!r.corpo.length) throw new Error('veio vazio');
+    if (r.corpo.length > LIMITE_ARQUIVO) throw new Error(GRANDE_DEMAIS);
+    const ext = (info.file_path.match(/\.([A-Za-z0-9]{1,8})$/) || [])[1]
+      || (nomeSugerido.match(/\.([A-Za-z0-9]{1,8})$/) || [])[1] || 'bin';
+    const url = this.handlers.salvarMidia?.(r.corpo, ext.toLowerCase(), nomeSugerido);
+    if (!url) throw new Error(NAO_GUARDOU);
+    return url;
   }
 
-  // A mídia da mensagem, já baixada para a quarentena local
-  async midiaDe(m) {
-    if (Array.isArray(m.photo) && m.photo.length) {
-      const maior = m.photo[m.photo.length - 1];
-      const url = await this.baixar(maior.file_id, 'foto.jpg');
-      return url ? { tipo: 'imagem', url, nome: 'foto' } : null;
-    }
-    if (m.voice) {
-      const url = await this.baixar(m.voice.file_id, 'audio.ogg');
-      return url ? { tipo: 'audio', url, nome: 'mensagem de voz', duracao: m.voice.duration } : null;
-    }
-    if (m.audio) {
-      const url = await this.baixar(m.audio.file_id, m.audio.file_name || 'audio.mp3');
-      return url ? { tipo: 'audio', url, nome: m.audio.title || m.audio.file_name || 'áudio', duracao: m.audio.duration } : null;
-    }
-    if (m.video) {
-      const url = await this.baixar(m.video.file_id, m.video.file_name || 'video.mp4');
-      return url ? { tipo: 'video', url, nome: m.video.file_name || 'vídeo', duracao: m.video.duration } : null;
-    }
-    if (m.video_note) {
-      const url = await this.baixar(m.video_note.file_id, 'video.mp4');
-      return url ? { tipo: 'video', url, nome: 'vídeo curto', duracao: m.video_note.duration } : null;
-    }
+  // (para a foto de perfil e a miniatura, que não fazem falta)
+  async baixar(arquivo, nomeSugerido) {
+    try { return await this.trazer(arquivo, nomeSugerido); } catch { return null; }
+  }
+
+  // O que veio anexado: [o arquivo, o nome para guardar, como as telas o mostram]
+  anexoDe(m) {
+    if (Array.isArray(m.photo) && m.photo.length) return [m.photo[m.photo.length - 1], 'foto.jpg', { tipo: 'imagem', nome: 'foto' }];
+    if (m.voice) return [m.voice, 'audio.ogg', { tipo: 'audio', nome: 'mensagem de voz', duracao: m.voice.duration }];
+    if (m.audio) return [m.audio, m.audio.file_name || 'audio.mp3', { tipo: 'audio', nome: m.audio.title || m.audio.file_name || 'áudio', duracao: m.audio.duration }];
+    if (m.video) return [m.video, m.video.file_name || 'video.mp4', { tipo: 'video', nome: m.video.file_name || 'vídeo', duracao: m.video.duration }];
+    if (m.video_note) return [m.video_note, 'video.mp4', { tipo: 'video', nome: 'vídeo curto', duracao: m.video_note.duration }];
     if (m.animation) { // 🎞️ v0.198: o GIF (quase sempre um mp4 sem som); o `document` vem junto, por compatibilidade
       const imagem = String(m.animation.mime_type || '').startsWith('image/');
-      const url = await this.baixar(m.animation.file_id, m.animation.file_name || (imagem ? 'gif.gif' : 'gif.mp4'));
-      return url ? { tipo: imagem ? 'imagem' : 'video', url, nome: 'GIF', gif: true, duracao: m.animation.duration } : null;
+      return [m.animation, m.animation.file_name || (imagem ? 'gif.gif' : 'gif.mp4'), { tipo: imagem ? 'imagem' : 'video', nome: 'GIF', gif: true, duracao: m.animation.duration }];
     }
-    if (m.document) {
-      const mime = String(m.document.mime_type || '');
-      const url = await this.baixar(m.document.file_id, m.document.file_name || 'arquivo.bin');
-      if (!url) return null;
-      const tipo = mime.startsWith('image/') ? 'imagem' : mime.startsWith('video/') ? 'video'
-        : mime.startsWith('audio/') ? 'audio' : 'arquivo';
-      return { tipo, url, nome: m.document.file_name || 'arquivo' };
-    }
+    if (m.document) return [m.document, m.document.file_name || 'arquivo.bin', { tipo: tipoDoMime(m.document.mime_type), nome: m.document.file_name || 'arquivo' }];
     // 🩹 v0.70: figurinhas — estáticas (.webp) e de vídeo (.webm) entram
     // inteiras. 🌀 v0.74: as ANIMADAS (.tgs, Lottie compactado) agora entram
     // de verdade — as telas reproduzem a animação; a miniatura vira reserva.
-    if (m.sticker) {
-      if (m.sticker.is_animated) {
-        const url = await this.baixar(m.sticker.file_id, 'figurinha.tgs');
-        if (url) return { tipo: 'lottie', url, nome: 'figurinha' };
-        if (!m.sticker.thumbnail) return null;
-        const capa = await this.baixar(m.sticker.thumbnail.file_id, 'figurinha.jpg');
-        return capa ? { tipo: 'imagem', url: capa, nome: 'figurinha' } : null;
-      }
-      const url = await this.baixar(m.sticker.file_id, m.sticker.is_video ? 'figurinha.webm' : 'figurinha.webp');
-      if (!url) return null;
-      return { tipo: m.sticker.is_video ? 'video' : 'imagem', url, nome: 'figurinha' };
-    }
+    if (m.sticker?.is_animated) return [m.sticker, 'figurinha.tgs', { tipo: 'lottie', nome: 'figurinha' }];
+    if (m.sticker) return [m.sticker, m.sticker.is_video ? 'figurinha.webm' : 'figurinha.webp', { tipo: m.sticker.is_video ? 'video' : 'imagem', nome: 'figurinha' }];
     return null;
+  }
+
+  // A mídia da mensagem, já baixada para a quarentena local (ou o motivo de não ter vindo)
+  async midiaDe(m) {
+    const [arquivo, guardarComo, como] = this.anexoDe(m) || [];
+    if (!arquivo) return null;
+    try {
+      return { tipo: como.tipo, url: await this.trazer(arquivo, guardarComo), ...como };
+    } catch (err) {
+      const capa = como.tipo === 'lottie' && arquivo.thumbnail && await this.baixar(arquivo.thumbnail, 'figurinha.jpg');
+      if (capa) return { tipo: 'imagem', url: capa, nome: como.nome };
+      return naoVeio('Telegram', como, err, [como.tipo, arquivo.mime_type || 'sem mimetype', `${arquivo.file_size || 0}B`].join(' · '));
+    }
   }
 
   // 🖼️ v0.72: foto de perfil do autor pela própria Bot API. Quem esconde a
@@ -226,7 +216,7 @@ class TelegramConnector {
       const r = await this.api('getUserProfilePhotos', { user_id: from.id, limit: 1 });
       const tamanhos = (r && Array.isArray(r.photos) && r.photos[0]) || [];
       const foto = tamanhos[tamanhos.length - 1]; // o maior tamanho disponível
-      const url = foto ? await this.baixar(foto.file_id, 'avatar.jpg') : null;
+      const url = foto ? await this.baixar(foto, 'avatar.jpg') : null;
       this.avatares.set(id, url || null);
       if (url) this.handlers.onAvatar?.(from.username ? '@' + from.username : this.autorDe(from), url);
     } catch { this.avatares.set(id, null); } finally { this.avataresPend.delete(id); }
@@ -358,8 +348,8 @@ class TelegramConnector {
     let texto = String(m.text || m.caption || '');
     if (!texto && (m.location || m.venue)) texto = this.textoDeLocal(m); // 📍 v0.70
     if (!texto) texto = this.textoEspecial(m); // 💬 v0.143: enquete, contato...
-    const midia = await this.midiaDe(m);
-    if (!texto && !midia) return; // entradas/saídas de membros, pins etc.
+    const anexo = doAnexo(await this.midiaDe(m)), rotulo = rotuloDoAnexo(anexo);
+    if (!texto && !rotulo) return; // entradas/saídas de membros, pins etc.
     const from = chatQueFala ? { id: chatQueFala.id, first_name: chatQueFala.title, username: chatQueFala.username } : m.from || {};
     this.chatDoAutor.set(String(from.id), { id: m.chat.id, privado: m.chat.type === 'private' });
     // 🖼️ v0.72: foto já conhecida entra junto; desconhecida é buscada em
@@ -390,8 +380,8 @@ class TelegramConnector {
       }),
       // ✍️ v0.145: o que a pessoa escreveu vai com a formatação dela; o
       // rótulo do anexo é texto simples nosso
-      runs: (m.text || m.caption) ? runsDaMensagem(m) : runsDoTexto(texto || (midia ? `[${midia.nome}]` : '')),
-      midia: midia || undefined,
+      runs: (m.text || m.caption) ? runsDaMensagem(m) : texto ? runsDoTexto(texto) : [{ type: 'text', text: rotulo }],
+      ...anexo,
       // para responder e moderar direto do painel
       tgChatId: m.chat.id,
       tgMessageId: m.message_id,

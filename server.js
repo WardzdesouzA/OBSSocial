@@ -283,7 +283,8 @@ const { PixGGConnector, extrairChave: pixggChave } = require('./connectors/pixgg
 const { TelegramConnector } = require('./connectors/telegram');
 const { WhatsAppConnector } = require('./connectors/whatsapp');
 const { WhatsAppLocalConnector } = require('./connectors/whatsapp-local');
-const { seloAdmin, seloDonoDoGrupo } = require('./connectors/marcas'); // 🏷️ v0.198
+const { resposta: novaResposta, textoDosRuns: textoComEmotes, seloAdmin, seloDonoDoGrupo } = require('./connectors/marcas'); // 🏷️ v0.198
+const { rotuloDoAnexo } = require('./connectors/anexo');
 const { configurarVigia, desvioDoRelogio, horaDaRede } = require('./connectors/caminhos');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -977,6 +978,7 @@ const DEFAULT_SETTINGS = {
     avatarShape: 'circle',
     showPlatformIcon: true,
     showBadges: true,
+    showMedia: true,      // 🎞️ v0.198: a foto e a figurinha que a pessoa manda (desligado = só o tipo)
     accentBar: true,
     borderRadius: 10,
     spacing: 6,
@@ -1031,7 +1033,8 @@ const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
 const DECK_TEMAS_IDS = ['padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'claro', 'papel', 'contraste', 'retro8bit', 'aurora', 'estrelas', 'natal', 'bolhas', 'retro', 'festa',
   'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas']; // 🏞️ v0.193
 const DECK_TEMAS_ANTIGOS = { grafite: 'padrao', neon: 'rosa', brasa: 'fogo' };
-const DECK_CENAS_IDS = ['manha', 'boreal', 'mar', 'radar', 'virada', 'folia', 'jardim', 'arraial', 'brinquedos', 'assombracao']; // 🏞️ v0.193
+const DECK_CENAS_IDS = ['manha', 'boreal', 'mar', 'radar', 'virada', 'folia', 'jardim', 'arraial', 'brinquedos', 'assombracao',
+  'gruta', 'farol', 'mata', 'brasas', 'letreiros', 'nuvens', 'mapa', 'fliperama', 'observatorio', 'banho', 'palmeiras', 'pista']; // 🏞️ v0.193 e v0.198
 const DECK_ANIMACOES_IDS = ['tema', 'nenhuma', 'aurora', 'estrelas', 'neve', 'bolhas', 'grade', 'confete', 'fogos', 'bandeirinhas', ...DECK_CENAS_IDS];
 const OVERLAYS_DESENHOS_IDS = ['aurora', 'manha', 'mar', 'radar', 'reveillon', 'carnaval', 'pascoa', 'junino', 'criancas', 'bruxas', 'natal',
   'padrao', 'roxo', 'oceano', 'floresta', 'fogo', 'rosa', 'suave', 'papel', 'contraste', 'retro8bit', 'estrelas', 'bolhas', 'retro', 'festa']; // 🖥️ v0.193 e v0.198 (TEMA_DESENHOS, no render.js)
@@ -3664,7 +3667,8 @@ function loadSettings() {
     // fábrica — antes tudo voltava ao padrão calado e o original sumia na hora.
     // (guardarCopiaIlegivel é içada e só usa o que nasce antes do state.)
     if (!err || err.code !== 'ENOENT') settingsSemCopia = !guardarCopiaIlegivel(SETTINGS_FILE, (err && err.message) || String(err));
-    return mergeSettings(null);
+    // (🎨 v0.198: quem começa agora não teve o visual de antes, e a tela não anuncia que ele mudou)
+    return mergeSettings(err?.code === 'ENOENT' ? { nasceuNaV198: true } : null);
   }
 }
 
@@ -6348,33 +6352,49 @@ function taparMencoesWa(message) {
 }
 // ↩️ v0.198: a quem o comentário responde (connectors/marcas.js). O trecho citado é o texto de outra
 // pessoa e segue as regras do comentário dela: o telefone não sai daqui, e o que a moderação apagou
-// não aparece. No Telegram e no WhatsApp, só se cita o que também passou por aqui
+// não aparece. No Telegram e no WhatsApp, só se cita o que também passou por aqui. No WhatsApp e na
+// Kick, quem diz o que foi citado é o aparelho de quem responde, que poderia pôr ali o que a pessoa
+// nunca escreveu: vale o comentário que está na memória
+const CITA_DO_APARELHO = new Set(['whatsapp', 'kick']);
+function originalDaResposta({ platform, resposta: { id } }) {
+  for (const l of [state.recentByPlatform[platform] || [], feedQueue, feedReleasing]) {
+    const m = l.find((x) => x.platform === platform && String(x.id) === id);
+    if (m) return m;
+  }
+  return null;
+}
 function arrumarResposta(message) {
-  const r = message.resposta, rede = message.platform;
+  const rede = message.platform, original = CITA_DO_APARELHO.has(rede) && !ehMensagemDeTeste(message) && originalDaResposta(message);
+  if (original) {
+    const escrito = textoComEmotes(original.runs);
+    message.resposta = novaResposta({ ...message.resposta, para: original.author, login: original.authorLogin || message.resposta.login, texto: escrito === rotuloDoAnexo(original) ? '' : escrito });
+  }
+  const r = message.resposta;
   if (rede === 'whatsapp') {
     const numero = '+' + semSufixoJid(r.login).replace(/\D/g, '');
     r.para = rotuloWa(r.para) || nomesWaPorNumero.get(numero.slice(1)) || apelidoDeTelefone(pareceTelefoneSrv(r.para) ? r.para : numero);
     r.texto = runsSemMencaoWa([{ type: 'text', text: r.texto }], null)[0].text;
     delete r.login;
   } else r.para = nomeParaFora(r.para, rede);
-  if ((rede === 'telegram' || rede === 'whatsapp') && !seenMessageIds.has(r.id)) esquecerCitacao(message);
-  else if (citaApagado(message)) esquecerCitacao(message);
+  if (original === null || (rede === 'telegram' && !seenMessageIds.has(r.id)) || citaApagado(message)) esquecerCitacao(message);
 }
 function esquecerCitacao(m) {
   const { texto, anexo, ...quem } = m.resposta; // (fica só a quem ele responde)
   m.resposta = { ...quem, texto: '' };
 }
 const temCitacao = (m) => !!(m && m.resposta && (m.resposta.texto || m.resposta.anexo));
-// O citado foi apagado? Sem saber quando ele foi escrito, vale o lugar da resposta: veio antes dela
-function citaApagado(m, registro = tiradas, dia = '') {
+// O citado foi apagado? Sem saber quando ele foi escrito, vale o lugar da resposta: veio antes dela.
+// (`vistos`: os comentários do dia que está sendo lido, para saber de quem é o citado)
+function citaApagado(m, registro = tiradas, dia = '', vistos = seenMessageIds) {
   if (!temCitacao(m)) return false;
-  const { id, login, para } = m.resposta;
-  const citado = { ordem: m.ordem, timestamp: m.timestamp, fromHistory: m.fromHistory, ...seenMessageIds.get(id), platform: m.platform, id, authorLogin: login, author: para };
+  const { id, login, para } = m.resposta, visto = vistos.get(id);
+  const { ordem, timestamp, fromHistory } = visto || m;
+  const citado = { ordem, timestamp, fromHistory, platform: m.platform, id, authorLogin: login, authorId: visto?.authorId, author: para };
   return foiTirada(citado, registro.quemTirou(citado, dia));
 }
 function mensagemComTelefone(m) {
   return !!m && typeof m === 'object' && !Array.isArray(m)
-    && (m.platform === 'whatsapp' || pareceTelefoneSrv(m.author) || pareceTelefoneSrv(semSufixoJid(m.authorLogin)) || pareceTelefoneSrv(semSufixoJid(m.authorId)));
+    && (m.platform === 'whatsapp' || m.platform === 'telegram' || pareceTelefoneSrv(m.author) || pareceTelefoneSrv(semSufixoJid(m.authorLogin)) || pareceTelefoneSrv(semSufixoJid(m.authorId)));
 }
 // 💠 v0.192: o comentário do Pix do banco pela rede. O nº do pagamento
 // (endToEndId: o banco de quem pagou e a hora) não vai para quem só assiste — o
@@ -6454,7 +6474,7 @@ function mensagemParaViewer(original) {
   // a quem só assiste (v0.194: a do Pix leva o nome inteiro, e a do Telegram, o id)
   if (typeof m.chave === 'string' && NOME_PUBLICO.REDES.has(m.platform)) m = { ...m, chave: m.platform + ':oculto' };
   // (o «login» de quem é citado é, no Telegram, o número da conta)
-  if (m.resposta && pareceTelefoneSrv(semSufixoJid(m.resposta.login))) m = { ...m, resposta: { ...m.resposta, login: '' } };
+  if (m.resposta?.login && (m.platform === 'telegram' || pareceTelefoneSrv(semSufixoJid(m.resposta.login)))) m = { ...m, resposta: { ...m.resposta, login: '' } };
   if (!mensagemComTelefone(m)) return m;
   const { authorId, authorLogin, waChatId, ...resto } = m;
   if (pareceTelefoneSrv(resto.author)) resto.author = apelidoDeTelefone(resto.author);
@@ -7474,7 +7494,7 @@ function lerLogDoDia(dia, apagados) {
   let texto = '';
   try { texto = fs.readFileSync(arquivo, 'utf8'); } catch { return null; }
   const linhas = texto.split('\n');
-  const saidas = REGISTRO_MOD.criarTiradas(veioDepois);
+  const saidas = REGISTRO_MOD.criarTiradas(veioDepois), vistos = new Map();
   if (apagados) {
     // (a live que passa da meia-noite: o que foi apagado depois está no registro do dia seguinte)
     const seguinte = listarDiasDeLog().find((d) => d.dia > dia);
@@ -7488,10 +7508,11 @@ function lerLogDoDia(dia, apagados) {
     if (!entry || entry.t !== 'chat' || !entry.m) continue;
     let m = entry.m;
     if (ehMensagemDeTeste(m)) continue;
+    if (apagados) vistos.set(m.id, m);
     const ato = apagados && (saidas.quemTirou(m, dia) || (entry.tirada && { ...entry.tirada, nunca: true }));
     if (ato && apagados === 'marcar') m = comMarca(m, ato);
     else if (ato && foiTirada(m, ato)) continue;
-    if (apagados && citaApagado(m, saidas, dia)) esquecerCitacao(m);
+    if (apagados && citaApagado(m, saidas, dia, vistos)) esquecerCitacao(m);
     total += 1;
     porRede[m.platform] = (porRede[m.platform] || 0) + 1;
     if (m.platform === 'livepix') valores.livepix = Math.round(((valores.livepix || 0) + valorDaMensagem(m)) * 100) / 100;
@@ -8205,7 +8226,7 @@ function restaurarBackup(item, marcaBruta) {
       broadcast({ type: 'raffle', raffle: { ...state.raffle, participants: state.participants.size } });
     } else if (item === 'configuracoes') {
       const bruto = JSON.parse(fs.readFileSync(path.join(origem, path.basename(SETTINGS_FILE)), 'utf8'));
-      state.settings = mergeSettings(bruto);
+      state.settings = mergeSettings({ ...bruto, selosNoDestaqueV198: true }); // (os selos do destaque voltam como estavam no backup)
       saveSettingsAgora();
       broadcastSettings();
       // 🌤️ o Clima segue a lista de cidades restaurada (não a de antes)
@@ -8333,6 +8354,7 @@ async function searchLogs(query, opts = {}) {
     try {
       const entry = JSON.parse(line);
       if (opts.apagados && entry.t === 'apagou') saidas.anotar(entry, marcoDe(entry), atosMod.novo(entry), dayMatches.dia);
+      if (opts.apagados && entry.m?.id) dayMatches.vistos.set(entry.m.id, { ordem: entry.m.ordem, timestamp: entry.m.timestamp, fromHistory: entry.m.fromHistory, authorId: entry.m.authorId });
       // (v0.177: comentários de TESTE não voltam pela busca — o 🧹 os tirou de tudo)
       if (entry.t === 'chat' && entry.m && entry.m.id && !seen.has(entry.m.id)
           && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.papel).includes(q)) {
@@ -8348,6 +8370,7 @@ async function searchLogs(query, opts = {}) {
     if (results.length >= SEARCH_MAX_RESULTS || bytesLeft <= 0) { truncated = true; break; }
     const dayMatches = [];
     dayMatches.dia = file.slice(5, 15);
+    dayMatches.vistos = new Map();
     let fh = null;
     try {
       const filePath = path.join(LOGS_DIR, file);
@@ -8390,7 +8413,7 @@ async function searchLogs(query, opts = {}) {
     for (let i = dayMatches.length - 1; i >= 0; i--) {
       if (results.length >= SEARCH_MAX_RESULTS) { truncated = true; break; }
       const m = dayMatches[i], ato = opts.apagados && saidas.quemTirou(m, dayMatches.dia);
-      if (opts.apagados && citaApagado(m, saidas, dayMatches.dia)) esquecerCitacao(m);
+      if (opts.apagados && citaApagado(m, saidas, dayMatches.dia, dayMatches.vistos)) esquecerCitacao(m);
       if (ato && opts.apagados === 'marcar') results.push(comMarca(m, ato));
       else if (!ato || !foiTirada(m, ato)) results.push(m);
     }
@@ -8840,12 +8863,12 @@ function removerMensagens({ platform, ids, autor, tudo, teste, feito }) {
   if (teste) limpar(apagadasMod, false); // 🔨 v0.197: o 🧹 leva também os de teste já apagados
   for (const m of descontadas.values()) descontarDosTotais(m);
 
-  if (!saíram.length && !tudo && !respostas.size) return;
   const idsFora = [...new Set(saíram)];
-  // O comentário em destaque na tela também sai, se for um deles
+  // O comentário em destaque na tela também sai, se for um deles (mesmo já não estando entre os últimos)
   if (state.featured && (combina(state.featured) || idsFora.includes(String(state.featured.id)))) {
     tirarDestaque(); // ⏱️🎛️ v0.179: cancela o tempo de tela e zera o player junto
   }
+  if (!saíram.length && !tudo && !respostas.size) return;
   persistSaved();
   broadcast({ type: 'saved', saved: state.saved });
   // ☎️ v0.177: no WhatsApp o «autor» é o telefone — as telas removem pelos ids
@@ -8935,10 +8958,11 @@ function depois(a, b) {
 
 // Ids já vistos: evita mensagem duplicada quando o histórico recuperado de um
 // serviço traz algo que também chegou (ou vai chegar) pelo tempo real.
-// (com o lugar de cada um na linha do tempo, para saber se a moderação já o tinha tirado)
+// (com o lugar de cada um na linha do tempo e de quem é, para saber se a moderação já o tinha
+// tirado: no WhatsApp, a resposta não diz quem é o citado, porque isso é o telefone dele)
 const seenMessageIds = new Map();
 function markSeen(id, m = null) {
-  seenMessageIds.set(id, m && { ordem: m.ordem, timestamp: m.timestamp, fromHistory: m.fromHistory });
+  seenMessageIds.set(id, m && { ordem: m.ordem, timestamp: m.timestamp, fromHistory: m.fromHistory, authorId: m.authorId });
   if (seenMessageIds.size > 20000) {
     const iterator = seenMessageIds.keys();
     for (let i = 0; i < 10000; i++) seenMessageIds.delete(iterator.next().value);

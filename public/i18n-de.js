@@ -1499,7 +1499,7 @@ window.OBS_I18N_DICTS.de = {
     "Alguém mandou um GIF no chat da Twitch. Ele aparece?": "Jemand hat im Twitch-Chat ein GIF geschickt. Wird es angezeigt?",
     "Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.": "Ja, animiert. Im Panel und im fixierten Chat steht es bei Text und Emotes, in der richtigen Reihenfolge; beim hervorgehobenen Kommentar kommt es in die Bildschirmmitte. Twitch hat GIFs (GIPHY) für Tier-2- und Tier-3-Abonnenten freigegeben, und OBS Social zeigt das GIF genau von der URL, die Twitch liefert (nur https). Die Beschreibung des GIFs bleibt als Alternativtext: Sie erscheint im Tooltip beim Überfahren mit der Maus und zählt in der 🔎 Suche. Willst du sehen, wie es aussieht, ohne auf einen Abonnenten zu warten? Der 💬-Knopf für Testkommentare hat ein GIF-Beispiel.",
     "Uma imagem, um vídeo ou um áudio do público aparece na live?": "Erscheinen Bilder, Videos oder Audios der Zuschauer im Stream?",
-    "Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.": "Ja, sobald du den Kommentar hervorhebst: in der Bildschirmmitte, und die Karte sagt, was die Person geschickt hat. GIFs und animierte Sticker laufen von selbst, ohne Ton; Audio und Video warten, bis du in der Leiste „Jetzt auf dem Bildschirm“ im Panel auf ▶️ drückst. Größe, Vollbild und was in die Mitte kommt, stellst du unter 🌟 Hervorgehobener Kommentar → 🎞️ Bild, GIF, Video und Audio ein.",
+    "No meio da tela, só quando você destaca o comentário, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio. Atenção: no 💬 Chat ao vivo, as fotos e as figurinhas entram sozinhas, assim que chegam. Para não mostrar, desligue «Mostrar fotos e figurinhas do público» em 💬 Chat ao vivo → 👁️ O que aparece.": "In der Bildschirmmitte nur, wenn du den Kommentar hervorhebst; die Karte sagt dann, was die Person geschickt hat. GIFs und animierte Sticker laufen von selbst, ohne Ton; Audio und Video warten, bis du in der Leiste „Jetzt auf dem Bildschirm“ im Panel auf ▶️ drückst. Größe, Vollbild und was in die Mitte kommt, stellst du unter 🌟 Hervorgehobener Kommentar → 🎞️ Bild, GIF, Video und Audio ein. Achtung: Im 💬 Live-Chat erscheinen Fotos und Sticker von selbst, sobald sie ankommen. Willst du sie nicht zeigen, schalte „Fotos und Sticker des Publikums anzeigen“ unter 💬 Live-Chat → 👁️ Was angezeigt wird aus.",
     "Como mostro na tela um vídeo do YouTube ou do TikTok, uma imagem ou um áudio?": "Wie zeige ich ein YouTube- oder TikTok-Video, ein Bild oder ein Audio auf dem Bildschirm?",
     "Pelo botão 🎞️ Mídia direta do painel: cole a URL (YouTube, TikTok, Instagram, Vimeo, clipe da Twitch, post do X, anexo do Discord, arquivo solto…) ou escolha um arquivo do próprio computador — nada é enviado para a biblioteca, a mídia é mostrada de onde está. O 👁️ põe e tira da tela, com tamanho, ⛶ tela cheia, um player completo comandado do painel (play/pause, posição, 🔊 volume, 🚀 velocidade, 🔁 repetir) e um crédito de fonte («Fonte: @perfil · site») que vai junto para a tela. Sites que escondem o arquivo do vídeo (Instagram, TikTok…) aparecem como quadro do site; para tê-los no nosso player, ligue 🧪 Labs → 🎬 Extrator da mídia direta e baixe o extrator (yt-dlp) em 🔌 Conexões — alguns só entregam o vídeo logado, e aí entram os 🍪 cookies do seu navegador. Mostrar conteúdo de terceiros na sua live é responsabilidade de quem transmite.": "Über den Knopf 🎞️ Direktmedien im Panel: Füge die URL ein (YouTube, TikTok, Instagram, Vimeo, Twitch-Clip, X-Post, Discord-Anhang, einzelne Datei…) oder wähle eine Datei vom eigenen Computer — nichts wird in die Bibliothek hochgeladen, das Medium wird von dort gezeigt, wo es liegt. Das 👁️ blendet es auf dem Bildschirm ein und aus, mit Größe, ⛶ Vollbild, einem kompletten Player, der vom Panel gesteuert wird (Play/Pause, Position, 🔊 Lautstärke, 🚀 Geschwindigkeit, 🔁 Wiederholen), und einem Quellenhinweis («Quelle: @profil · Seite»), der mit auf den Bildschirm geht. Seiten, die die Videodatei verstecken (Instagram, TikTok…), erscheinen als Rahmen der Seite; um sie in unserem Player zu haben, schalte 🧪 Labs → 🎬 Extraktor für Direktmedien ein und lade den Extraktor (yt-dlp) unter 🔌 Verbindungen herunter — manche liefern das Video nur angemeldet, und dann kommen die 🍪 Cookies deines Browsers ins Spiel. Fremde Inhalte im eigenen Stream zu zeigen liegt in der Verantwortung dessen, der streamt.",
     "Dá para apertar os botões da Mesa de trilhas pelo celular?": "Kann ich die Knöpfe des Soundboards vom Handy aus drücken?",
@@ -2008,6 +2008,16 @@ window.OBS_I18N_DICTS.de = {
     // 🧾 v0.142: o anexo do WhatsApp/Telegram que não chegou
     "O arquivo não chegou:": "Die Datei kam nicht an:",
     "Copiar a ficha técnica deste anexo": "Technische Angaben zu diesem Anhang kopieren",
+    "passa do tamanho máximo": "sie überschreitet die maximale Größe",
+    "não deu para guardar no disco": "sie ließ sich nicht auf der Festplatte speichern",
+    "a mensagem chegou sem o endereço do arquivo": "die Nachricht kam ohne die Adresse der Datei an",
+    "a mensagem chegou sem a chave para abrir o arquivo": "die Nachricht kam ohne den Schlüssel zum Öffnen der Datei an",
+    "a biblioteca não sabe baixar mídia": "die Bibliothek kann keine Medien herunterladen",
+    "a biblioteca não devolveu o arquivo": "die Bibliothek hat die Datei nicht geliefert",
+    "a conexão caiu no meio do download": "die Verbindung brach beim Herunterladen ab",
+    "veio vazio": "sie kam leer an",
+    "o Telegram demorou demais para responder": "Telegram hat zu lange für die Antwort gebraucht",
+    "o WhatsApp (gateway) demorou demais para responder": "WhatsApp (Gateway) hat zu lange für die Antwort gebraucht",
     // 👥 v0.141: recusar mensagens de grupos, canais e comunidades
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o bot": "Nachrichten aus Gruppen, Kanälen und Communities annehmen — ausschalten, um nur das direkte Gespräch mit dem Bot zu empfangen",
     "Aceitar mensagens de grupos, canais e comunidades — desligue para receber só a conversa direta com o número da live": "Nachrichten aus Gruppen, Kanälen und Communities annehmen — ausschalten, um nur das direkte Gespräch mit der Nummer des Streams zu empfangen",
@@ -2767,6 +2777,8 @@ window.OBS_I18N_DICTS.de = {
     'Mostrar foto do autor': 'Foto des Autors anzeigen',
     'Mostrar ícone da plataforma': 'Plattform-Icon anzeigen',
     'Mostrar selos (mod, membro...)': 'Badges anzeigen (Mod, Mitglied...)',
+    "Mostrar fotos e figurinhas do público": "Fotos und Sticker des Publikums anzeigen",
+    "As que a pessoa manda pelo Telegram, pelo WhatsApp ou num Super Sticker. Desligado, o chat só diz o que ela mandou.": "Die, die per Telegram, per WhatsApp oder als Super Sticker kommen. Ist es aus, sagt der Chat nur, was die Person geschickt hat.",
     'Sombra no cartão': 'Schatten auf der Karte',
     'Sombra no texto': 'Schatten auf dem Text',
     '⏱️ Tempo de tela (em segundos): quanto tempo o comentário fica antes de sair sozinho. 0 = fica até você tirar. Máximo 3600 (1 hora)': '⏱️ Anzeigedauer (in Sekunden): wie lange der Kommentar bleibt, bevor er von selbst verschwindet. 0 = bleibt, bis du ihn entfernst. Maximal 3600 (1 Stunde)',
@@ -4331,6 +4343,8 @@ window.OBS_I18N_DICTS.de = {
     "🖼️ Tamanho na tela": "🖼️ Größe auf dem Bildschirm",
     "Tamanho da mídia na tela do público (20% a 100% da altura)": "Mediengröße auf dem Publikums-Bildschirm (20 % bis 100 % der Höhe)",
     "A mídia toma a tela inteira do público (fundo escurecido)": "Das Medium füllt den ganzen Publikums-Bildschirm (abgedunkelter Hintergrund)",
+    "🙈 não aparece na live": "🙈 erscheint nicht im Stream",
+    "Este tipo está desligado em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio": "Dieser Typ ist unter 🌟 Hervorgehobener Kommentar → 🎞️ Bild, GIF, Video und Audio ausgeschaltet",
     "Ampliar a imagem": "Bild vergrößern",
     "🔑 token guardado — deixe vazio para usar o mesmo (digite para trocar)": "🔑 Token gespeichert — leer lassen, um ihn zu verwenden (tippen zum Ersetzen)",
     "Dar play / pausar a mídia na tela do público": "Medien auf dem Publikums-Bildschirm abspielen / pausieren",
@@ -4829,6 +4843,8 @@ window.OBS_I18N_DICTS.de = {
     "Ver na aba Moderação": "Im Tab Moderation ansehen",
   },
   padroes: [
+    // 📦 v0.198: o arquivo que não chegou
+    [/^o servidor respondeu (\d+)$/, "der Server hat mit $1 geantwortet"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ Belohnungen, die nicht im Chat erscheinen: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 $2"],

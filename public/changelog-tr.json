@@ -6,10 +6,13 @@
       "✨ Bunlardan birini zaten kullanıyor musunuz? Kendiliğinden hiçbir şey değişmez: 🎨 Temalar’daki bir bildirim yeni görünümü tek tıkla giydirir, beğenmezseniz öncekini geri verir. Yalnızca bu temalardan birini kullanan 📱 Mini Parça Masası doğrudan yeni görünümle açılır.",
       "🏷️ Her platformun etiketleri ve rozetleri öne çıkan yorumda, canlı sohbette ve panelde: kişinin kime yanıt verdiği, ilk yorum, abonelik ayları, duyuru, grup yöneticisi, iletilen mesaj ve daha fazlası. Her platformdan, bildirdiği bilgiler görünür. Hangilerinin gösterileceğini seçmek için: 🏷️ Sohbet rozetleri.",
       "🌟 Öne çıkan yorumun rozetleri artık açık geliyor, programı zaten kullananlar için de; Super Chat’lerde ve ödül kullanımlarında bile görünüyor. Kaldırmak için: 🌟 Öne çıkan yorum → «Rozetleri göster (mod, üye...)». Kaydettiğiniz kalıplar olduğu gibi kalır.",
-      "🎞️ Öne çıkan yorumdaki ses ve GIF’ler de artık görsel ve video gibi ekranın ortasında görünüyor; kart da kişinin ne gönderdiğini söylüyor. 🌟 Öne çıkan yorum → 🎞️ Görsel, GIF, video ve ses bölümünde neyin gösterileceğini, boyutu ve ses ile videonun kendiliğinden başlayıp başlamayacağını seçersiniz (başlangıçta ▶️ düğmesine basmanızı beklerler).",
+      "🎞️ Öne çıkan yorumdaki ses ve GIF’ler de artık görsel ve video gibi ekranın ortasında görünüyor; kart da kişinin ne gönderdiğini söylüyor. 🌟 Öne çıkan yorum → 🎞️ Görsel, GIF, video ve ses bölümünde neyin gösterileceğini, boyutu ve ses ile videonun kendiliğinden başlayıp başlamayacağını seçersiniz (başlangıçta ▶️ düğmesine basmanızı beklerler). Ekranda Doğrudan medya varsa, yorumun medyası boş yere geçiyor.",
+      "🖼️ Yeni seçenek: canlı sohbette izleyicilerin fotoğraf ve çıkartmalarını gösterin ya da gizleyin. 💬 Canlı sohbet → 👁️ Neler görünsün bölümünde yer alıyor ve her zaman olduğu gibi açık geliyor.",
       "📨 Telegram ve WhatsApp’tan gelen GIF’ler artık GIF olarak işleniyor: kendiliğinden, döngü hâlinde ve sessiz oynuyor. Önceden dosya ya da durmuş video olarak geliyordu.",
-      "👀 Tema tasarımlı overlaylerde ad rengi, sayılar ve küçük yazılar, okunabilmeleri için kartın arka planına göre ayarlanıyor.",
+      "📎 Telegram ya da WhatsApp’tan gelen bir fotoğraf, ses veya video indirilemediğinde yorum artık kaybolmuyor: kişinin ne gönderdiğini söyleyerek görünüyor, panelde de dosyanın neden gelmediği yazıyor. WhatsApp’ın yuvarlak videoları da artık ağ geçidi üzerinden geliyor.",
+      "👀 Tema tasarımlı overlaylerde ad rengi, sayılar ve küçük yazılar, okunabilmeleri için kartın arka planına göre ayarlanıyor. Panelde 🙋 İstekler ve 🔨 Moderasyon yazıları artık dekorun içinde kaybolmuyor.",
       "📺 Panelde, «Şu an ekranda» çubuğundaki ses ve video denetimleri artık yorum yapan kişinin adını kapatmıyor.",
+      "🔨 Biri yasaklandığında, o kişinin hâlâ öne çıkan eski yorumu da artık yayından kalkıyor.",
       "🖥️ %125, %150 ve %175 ölçekli ekranlarda bazı temaların süslerinin kenarındaki ince çizgi kayboldu."
     ]
   },

@@ -6,10 +6,13 @@
       "✨ Already using one of them? Nothing changes by itself: in 🎨 Themes, a notice puts the new look on with one click and, if you don’t like it, gives the previous one back. Only the 📱 Mini Soundboard with one of these themes already opens with the new look.",
       "🏷️ Each platform’s tags and badges in the featured comment, in the live chat and on the dashboard: who the person is replying to, first comment, months subscribed, announcement, group admin, forwarded message and more. For each platform, what shows up is what it tells. To choose which ones to show: 🏷️ Chat badges.",
       "🌟 The featured comment’s badges now come switched on, also for those who already used the program, and they show up even on Super Chats and redemptions. To remove them: 🌟 Featured comment → «Show badges (mod, member...)». The templates you saved stay as they were.",
-      "🎞️ Audio and GIFs in the featured comment now also appear in the middle of the screen, like images and videos, and the card says what the person sent. In 🌟 Featured comment → 🎞️ Image, GIF, video and audio you choose what to show, the size, and whether audio and video play by themselves (by default, they wait for your ▶️).",
+      "🎞️ Audio and GIFs in the featured comment now also appear in the middle of the screen, like images and videos, and the card says what the person sent. In 🌟 Featured comment → 🎞️ Image, GIF, video and audio you choose what to show, the size, and whether audio and video play by themselves (by default, they wait for your ▶️). With Direct media on screen, the comment’s media moves to the free space.",
+      "🖼️ New option: show or hide photos and stickers from viewers in the live chat. It’s in 💬 Live chat → 👁️ What shows up and comes switched on, as it has always been.",
       "📨 GIFs from Telegram and WhatsApp are now treated as GIFs: they play by themselves, looping and without sound. Before, they arrived as a file or as a stopped video.",
-      "👀 In overlays with a theme’s design, the name color, the numbers and the small print adjust to the card’s background, so they can be read.",
+      "📎 A photo, audio or video from Telegram or WhatsApp that fails to download no longer makes the comment disappear: it shows up saying what the person sent and, on the dashboard, why the file didn’t arrive. And WhatsApp’s round videos now come through the gateway too.",
+      "👀 In overlays with a theme’s design, the name color, the numbers and the small print adjust to the card’s background, so they can be read. On the dashboard, the text in 🙋 Requests and 🔨 Moderation no longer fades into the scenery.",
       "📺 On the dashboard, the audio and video controls in the «On screen now» bar no longer cover the name of the person who commented.",
+      "🔨 When someone is banned, an old comment of theirs that was still featured now leaves the stream too.",
       "🖥️ On screens at 125%, 150% and 175%, the thin line at the edge of some themes’ decorations is gone."
     ]
   },
