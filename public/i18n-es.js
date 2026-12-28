@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.es = {
     "🔍 Foto ampliada": "🔍 Foto ampliada",
     "🌤️ Clima completo": "🌤️ Clima completo",
     "No meio da tela": "En el medio de la pantalla",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Entra en el medio de la pantalla, delante de todo. Haz clic para ver un ejemplo en el mapa y elegir el lugar y el tamaño",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Entra en el medio de la pantalla, delante de los widgets. Haz clic para ver un ejemplo en el mapa y elegir el lugar y el tamaño",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "Entra en el medio de la pantalla. Haz clic para ver un ejemplo en el mapa y elegir el lugar y el tamaño. Las flechas deciden si pasa por delante de los widgets o por detrás",
+    "Passar na frente dos widgets": "Poner delante de los widgets",
+    "Passar atrás dos widgets": "Poner detrás de los widgets",
     // 🙋 v0.199: painel
     "Na tela": "En pantalla",
     "📚 Montar o catálogo": "📚 Armar el catálogo",

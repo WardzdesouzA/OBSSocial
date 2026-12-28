@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.ko = {
     "🔍 Foto ampliada": "🔍 확대된 사진",
     "🌤️ Clima completo": "🌤️ 전체 날씨",
     "No meio da tela": "화면 가운데",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "화면 가운데, 모든 것 앞에 나와요. 클릭하면 지도에 예시가 나오고 위치와 크기를 정할 수 있어요",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "화면 가운데, 위젯 앞에 나와요. 클릭하면 지도에 예시가 나오고 위치와 크기를 정할 수 있어요",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "화면 가운데에 나와요. 클릭하면 지도에 예시가 나오고 위치와 크기를 정할 수 있어요. 화살표로 위젯 앞에 둘지 뒤에 둘지 정해요",
+    "Passar na frente dos widgets": "위젯 앞에 두기",
+    "Passar atrás dos widgets": "위젯 뒤에 두기",
     // 🙋 v0.199: painel
     "Na tela": "화면에 표시",
     "📚 Montar o catálogo": "📚 카탈로그 만들기",

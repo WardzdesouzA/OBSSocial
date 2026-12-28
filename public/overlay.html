@@ -545,6 +545,9 @@
   /* a faixa: uma linha só, correndo. São duas cópias iguais: quando a primeira acaba de sair, a segunda está no lugar dela */
   .widget[data-widget="pedidos"].pd-faixa { padding: calc(8px * var(--w-pad, 1)) 0; white-space: nowrap; }
   .widget[data-widget="pedidos"].pd-faixa.visible { display: block; }
+  /* (encostada num lado, a folga de 40 px só existe se sobrar tela: a faixa nunca passa da borda) */
+  .pd-faixa.wpos-top-left, .pd-faixa.wpos-middle-left, .pd-faixa.wpos-bottom-left { left: min(40px, var(--pd-sobra, 0px)); }
+  .pd-faixa.wpos-top-right, .pd-faixa.wpos-middle-right, .pd-faixa.wpos-bottom-right { right: min(40px, var(--pd-sobra, 0px)); }
   .widget[data-widget="pedidos"].pd-inteira { border-radius: 0; } /* (de ponta a ponta da tela, sem canto para arredondar) */
   .pd-trilho { display: flex; width: max-content; animation: pdCorre var(--pd-volta, 30s) linear infinite; }
   @keyframes pdCorre { to { transform: translateX(-50%); } }
@@ -829,14 +832,14 @@
   /* 🔍 Avatar em destaque (botão direito num avatar do painel) */
   #avatarZoom {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    z-index: 61; display: none; text-align: center; pointer-events: none; /* (v0.199: na frente dos widgets, como tudo o que entra no meio) */
+    z-index: var(--av-camada, 6); display: none; text-align: center; pointer-events: none; /* (v0.199: atrás dos widgets ou na frente deles, na ficha dela em «Organizar a tela») */
   }
   /* 🎬 v0.81: entrada/saída padrão ÚNICO em todos os overlays — o fade do
      relógio (fadeIn 0.45s na entrada, foFade 0.4s na saída) */
   #avatarZoom.on { display: block; animation: fadeIn 0.45s ease-out; }
   .avatarZoomExtra {
     position: fixed; transform: translate(-50%, -50%);
-    z-index: 61; display: block; text-align: center; pointer-events: none;
+    z-index: var(--av-camada, 6); display: block; text-align: center; pointer-events: none;
     animation: fadeIn 0.45s ease-out;
   }
   #avatarZoom.on.saindo, .avatarZoomExtra.saindo, #midiaPublico.on.saindo,
@@ -1498,6 +1501,7 @@ function applyWidgets() {
   for (const el of document.querySelectorAll('.widget')) {
     const conf = confFor(el);
     if (!conf) continue;
+    const lugar = lugarDoWidget(el.dataset.widget, conf); // 🙋 v0.199 (a faixa dos Pedidos tem o dela)
     for (const pos of WPOS) el.classList.remove('wpos-' + pos);
     if (el.dataset.extra === '1') {
       // Widgets adicionais tem posicao propria (por instancia), aplicada
@@ -1507,7 +1511,7 @@ function applyWidgets() {
       // ancorado na conta velha ate o proximo evento qr/winstreak.
       const m = obsMeiaCaixaCss(el.dataset.widget, settings, false);
       el.style.setProperty('--pos-tf', `translate(calc(${m.x} - 50%), calc(${m.y} - 50%))`);
-    } else if (conf.position === 'custom') {
+    } else if (lugar.position === 'custom') {
       // Posicao livre em % da tela (arrastada no editor): o left fica no
       // CANTO da caixinha (shrink-to-fit usa o left — centrar por left
       // encolheria o widget na metade direita da tela) e o translate leva o
@@ -1515,14 +1519,14 @@ function applyWidgets() {
       // o zoom do proprio widget multiplica o transform (centro final =
       // left + zoom × meiaCaixa), e vw/px vivos acompanham o resize.
       const m = obsMeiaCaixaCss(el.dataset.widget, settings, false);
-      el.style.left = (Number(conf.x) || 0) + '%';
-      el.style.top = (Number(conf.y) || 0) + '%';
+      el.style.left = (Number(lugar.x) || 0) + '%';
+      el.style.top = (Number(lugar.y) || 0) + '%';
       el.style.right = 'auto';
       el.style.bottom = 'auto';
       el.style.transform = '';
       el.style.setProperty('--pos-tf', `translate(calc(${m.x} - 50%), calc(${m.y} - 50%))`);
     } else {
-      el.classList.add('wpos-' + (conf.position || 'top-left'));
+      el.classList.add('wpos-' + (lugar.position || 'top-left'));
       el.style.left = '';
       el.style.top = '';
       el.style.right = '';
@@ -2104,6 +2108,7 @@ function comTela(s) {
     if ('y' in lv.media) out.mediaY = lv.media.y;
   }
   for (const [chave, v] of Object.entries(lv.widgets || {})) {
+    if (chave === 'pedidosFaixa' && v && out.widgets?.pedidos) { out.widgets.pedidos.faixa = { ...out.widgets.pedidos.faixa, ...v }; continue; } // 🙋 v0.199
     if (!out.widgets?.[chave] || !v) continue;
     if (v.position) out.widgets[chave].position = v.position;
     if ('x' in v) out.widgets[chave].x = v.x;
@@ -2262,10 +2267,21 @@ function showAvatarZooms(lista) {
       el.dataset.azid = az.id;
       document.body.appendChild(el);
     }
-    el.style.left = `calc(var(--av-x, 50%) + ${(i + 1) * 8}vmin)`;
-    el.style.top = `calc(var(--av-y, 50%) + ${(i + 1) * 6}vmin)`;
+    el.dataset.vez = i + 1;
     montarAvatarZoomEm(el, az);
   });
+  acomodarExtras();
+}
+// Elas saem em cascata para a direita e para baixo. Com um lugar escolhido (🖱️ v0.199), saem para o lado em que há mais tela, e param na borda
+function acomodarExtras() {
+  const livre = doMeio('meioFoto').position === 'custom', vmin = Math.min(innerWidth, innerHeight) / 100;
+  const [x, y] = ['--av-x', '--av-y'].map((k) => parseFloat(document.body.style.getPropertyValue(k)));
+  for (const el of document.querySelectorAll('.avatarZoomExtra')) {
+    const vez = Number(el.dataset.vez) || 1;
+    if (!livre) { el.style.left = `calc(50% + ${vez * 8}vmin)`; el.style.top = `calc(50% + ${vez * 6}vmin)`; continue; }
+    el.style.left = entreAsBordas(x / 100 * innerWidth + (x > 50 ? -8 : 8) * vez * vmin, el.offsetWidth, innerWidth) + 'px';
+    el.style.top = entreAsBordas(y / 100 * innerHeight + (y > 50 ? -6 : 6) * vez * vmin, el.offsetHeight, innerHeight) + 'px';
+  }
 }
 
 // 🎭 O molde do perfil só devolve o visual de sempre quando o cartão SAIU da
@@ -2558,6 +2574,7 @@ function acomodarDoMeio(k) {
     document.body.style.setProperty('--av-x', x + '%');
     document.body.style.setProperty('--av-y', y + '%');
     document.body.style.setProperty('--av-vezes', String(vezes));
+    document.body.style.setProperty('--av-camada', w.frente === true ? '61' : '6');
   } else if (k === 'meioClima') { // (maior que o normal, ele cresce até onde o cartão inteiro cabe na tela)
     const base = 'clamp(11px, 1.05vw, 22px)', quer = `calc(${base} * ${vezes})`;
     box.style.setProperty('--clc-size', vezes > 1 ? `max(${base}, min(1.7vw, 3.1vh, ${quer}))` : quer);
@@ -2565,14 +2582,16 @@ function acomodarDoMeio(k) {
   else box.style.fontSize = vezes === 1 ? '' : vezes + 'em'; // (a pílula do áudio, o nome e o crédito)
   box.style.width = livre && k !== 'meioClima' ? 'max-content' : '';
   if (!livre) { box.style.left = box.style.top = ''; return false; }
-  const entre = (v, tam, tela) => (tam >= tela ? tela / 2 : Math.max(tam / 2, Math.min(tela - tam / 2, v)));
-  box.style.left = entre(x / 100 * innerWidth, box.offsetWidth, innerWidth) + 'px';
-  box.style.top = entre(y / 100 * innerHeight, box.offsetHeight, innerHeight) + 'px';
+  box.style.left = entreAsBordas(x / 100 * innerWidth, box.offsetWidth, innerWidth) + 'px';
+  box.style.top = entreAsBordas(y / 100 * innerHeight, box.offsetHeight, innerHeight) + 'px';
   return true;
 }
+// o centro mais perto do pedido em que a peça cabe inteira na tela (a que não cabe fica no meio)
+const entreAsBordas = (v, tam, tela) => (tam >= tela ? tela / 2 : Math.max(tam / 2, Math.min(tela - tam / 2, v)));
 function acomodarMeio() {
   if (!settings) return;
   for (const k of Object.keys(PECAS_DO_MEIO)) if (k !== 'meioMidia') acomodarDoMeio(k);
+  acomodarExtras();
   acomodarMidia();
 }
 // No editor, a peça do meio que está escolhida aparece com um exemplo (na live ela só entra quando você manda)
@@ -2753,6 +2772,7 @@ function renderMidiaPublico() {
   // 🧲 v0.73.2: áudio flutuante (moldes/peças) fica colado no cartão
   pararAncoraDoAudio(box);
   if (colado) {
+    box.style.fontSize = box.style.width = ''; // (o tamanho escolhido é o da peça do meio: aqui ele mora no cartão)
     ancorarAudioNoCartao();
     midiaAncoraTimer = setInterval(ancorarAudioNoCartao, 200);
   } else acomodarMidia();
@@ -3882,16 +3902,37 @@ function showPedidos(tela) {
   if (!t) { clearInterval(pedidosGiro.relogio); pedidosGiro.relogio = 0; hideWidgetEl(pedidosEl, 'pedidos'); return; }
   const chegando = !pedidosEl.classList.contains('visible') || !!pedidosEl.dataset.leaving;
   if (chegando) pedidosVistos.agora = pedidosVistos.giro = null; // (quem anima a chegada é o widget)
+  const vistos = { ...pedidosVistos };
   pintarPedidos(t, chegando);
   showWidgetEl(pedidosEl, 'pedidos');
-  ajustarPedidos(t);
+  ajustarPedidos(t, vistos);
 }
 function pdEl(classe, ...filhos) { const d = document.createElement('div'); d.className = classe; d.append(...filhos.filter((x) => x !== null && x !== undefined && x !== '')); return d; }
 function pdSpan(classe, texto, tag) { const s = document.createElement(tag || 'span'); if (classe) s.className = classe; s.textContent = texto; return s; }
 // (decoding sync: a imagem já guardada aparece no mesmo quadro, sem piscar a cada mudança da fila)
-function pdImagem(classe, url) { const i = document.createElement('img'); i.className = classe; i.alt = ''; i.decoding = 'sync'; i.src = url; return i; }
+function pdImagem(classe, url) { const i = document.createElement('img'); i.className = classe; i.alt = ''; i.decoding = 'sync'; i.onerror = () => pdFalhou(url); i.src = url; return i; }
+// a imagem que não abre (o arquivo sumiu, ou os catálogos voltaram de um backup, que não leva as imagens) dá lugar ao nome. Com o widget
+// na tela, ela é procurada de novo de tempos em tempos e volta sozinha quando existir
+const pdFalhas = new Set();
+let pdFalhouAgora = 0;
+const pdAbre = (url) => !!url && !pdFalhas.has(url);
+function pdFalhou(url) {
+  if (pdFalhas.has(url)) return;
+  pdFalhas.add(url);
+  const deNovo = () => setTimeout(() => {
+    if (!pedidosEl.classList.contains('visible')) { pdFalhas.delete(url); return; }
+    const i = new Image();
+    i.onload = () => { pdFalhas.delete(url); showPedidos(null); };
+    i.onerror = deNovo;
+    i.src = url;
+  }, 30000);
+  deNovo();
+  clearTimeout(pdFalhouAgora);
+  pdFalhouAgora = setTimeout(() => showPedidos(null), 30); // (falham várias juntas: uma pintura só)
+}
 const pdNomeDoPedido = (p) => (p.personagem && p.personagem.nome) || tPd(`Pedido nº ${p.n}`);
-const pdDeQuem = (p) => (p.anonimo ? tPd('Anônimo') : p.quem || '');
+// (só o que é do programa se traduz: o «Anônimo», o Pix sem nome e o apelido de quem chegou com o número no lugar do nome. Nome de gente, nunca)
+const pdDeQuem = (p) => { const q = p.anonimo ? 'Anônimo' : p.quem || ''; return /^(?:Anônimo|Apoiador Pix|📱 Convidado [0-9A-Z]{1,7})$/u.test(q) ? tPd(q) : q; };
 // a mesma peça serve aos quatro modos; quem muda a forma dela é o desenho (CSS)
 function pecasDosPedidos(t, limite) {
   const w = ajustesDosPedidos(), solto = widgetEmPecas('pedidos', settings), ve = (k) => solto || w[k] !== false; // (soltas, quem esconde é o 👁 de cada peça)
@@ -3901,7 +3942,7 @@ function pecasDosPedidos(t, limite) {
   if (a) {
     const troca = pedidosVistos.agora !== null && pedidosVistos.agora !== a.n, novas = [];
     const personagem = a.personagem || null;
-    if (ve('pdRetrato') && personagem && personagem.imagem) novas.push(pdEl('pd-retrato', pdImagem('', personagem.imagem)));
+    if (ve('pdRetrato') && personagem && pdAbre(personagem.imagem)) novas.push(pdEl('pd-retrato', pdImagem('', personagem.imagem)));
     if (ve('pdPersonagem')) novas.push(pdEl('pd-personagem', pdSpan('pd-rotulo', tPd('Agora')), pdSpan('pd-nome', pdNomeDoPedido(a))));
     const quem = pdDeQuem(a), valor = a.valor && a.valor.texto ? (a.valor.aproximado ? '≈ ' : '') + a.valor.texto : '';
     if (ve('pdQuem') && (quem || valor)) novas.push(pdEl('pd-quem', quem ? tPd('pedido de') + ' ' : '', quem ? pdSpan('', quem, 'b') : '', quem && valor ? ' · ' : '', valor));
@@ -3929,16 +3970,16 @@ function pecasDosPedidos(t, limite) {
 function pdGrupo(nome, itens, como) {
   const caixa = pdEl('pd-itens' + (como === 'imagem' ? ' pd-so-imagem' : como === 'nome' ? ' pd-so-nome' : ''));
   for (const i of itens) {
-    const item = pdEl('pd-item');
-    if (como !== 'nome' && i.imagem) { const im = pdImagem('pd-ico', i.imagem); if (i.raridade) im.dataset.raridade = i.raridade; item.append(im); }
-    if (como !== 'imagem' || !i.imagem) item.append(pdSpan('pd-nome', i.nome || '')); // (item sem imagem mostra o nome sempre)
+    const item = pdEl('pd-item'), abre = pdAbre(i.imagem);
+    if (como !== 'nome' && abre) { const im = pdImagem('pd-ico', i.imagem); if (i.raridade) im.dataset.raridade = i.raridade; item.append(im); }
+    if (como !== 'imagem' || !abre) item.append(pdSpan('pd-nome', i.nome || '')); // (item sem imagem mostra o nome sempre)
     caixa.append(item);
   }
   return pdEl('pd-grupo', pdSpan('pd-rotulo', nome), caixa);
 }
 function pdLinha(p, posicao) {
   const w = ajustesDosPedidos(), quem = w.pdQuemProximos !== false ? pdDeQuem(p) : '';
-  return pdEl('pd-linha', posicao ? pdSpan('pd-num', String(posicao)) : '', w.pdRetratoProximos !== false && p.personagem && p.personagem.imagem ? pdImagem('pd-mini', p.personagem.imagem) : '', pdSpan('pd-nome', pdNomeDoPedido(p)), quem ? pdSpan('pd-de', quem) : '');
+  return pdEl('pd-linha', posicao ? pdSpan('pd-num', String(posicao)) : '', w.pdRetratoProximos !== false && p.personagem && pdAbre(p.personagem.imagem) ? pdImagem('pd-mini', p.personagem.imagem) : '', pdSpan('pd-nome', pdNomeDoPedido(p)), quem ? pdSpan('pd-de', quem) : '');
 }
 function pdProximos(t, limite) {
   const lista = t.proximos || [], modo = ajustesDosPedidos().pdModo;
@@ -3964,6 +4005,7 @@ function pdComoPedir(t) {
 function pintarPedidos(t, chegando, limite = Infinity) {
   const w = ajustesDosPedidos(), faixa = w.pdModo === 'faixa', esc = (Number(w.scale) || 100) / 100, st = pedidosEl.style, media = pedidosEl.querySelector('.w-media');
   st.setProperty('--pd-larg', faixa ? (Number(w.pdFaixa) || 100) / esc + 'vw' : (Number(w.pdLargura) || 400) + 'px');
+  st.setProperty('--pd-sobra', (100 - (Number(w.pdFaixa) || 100)) / esc + 'vw');
   st.setProperty('--pd-size', (Number(w.fontSize) || 18) + 'px'); st.setProperty('--pd-img', String((Number(w.pdImagem) || 100) / 100));
   st.setProperty('--pd-font', w.fontFamily ? `'${String(w.fontFamily).replace(/['"\\]/g, '')}', 'Segoe UI', sans-serif` : 'inherit');
   const pecas = pecasDosPedidos(t, limite);
@@ -3995,7 +4037,7 @@ function correrPedidos(pecas, media, chegando) {
   pedidosCorrida = { x: antes, em: performance.now(), passo, larg: 1, trilho, copia };
 }
 // com o widget já na tela: a faixa ganha a velocidade certa, e a lista mostra só os próximos que cabem (o resto vira «+N na fila»)
-function ajustarPedidos(t) {
+function ajustarPedidos(t, vistos) {
   const c = pedidosCorrida;
   if (c) {
     const larg = c.copia.offsetWidth; if (!larg) return;
@@ -4008,6 +4050,7 @@ function ajustarPedidos(t) {
   for (let vez = 0; vez < 4 && cabem > 0; vez++) {
     const passa = pedidosQueSobram(w), linha = pedidosEl.querySelector('.pd-linha'); if (passa <= 1 || !linha) return; // (1 px: as medidas vêm arredondadas)
     cabem = Math.max(0, cabem - Math.max(1, Math.ceil(passa / (linha.offsetHeight || 1))));
+    Object.assign(pedidosVistos, vistos); // (é a mesma pintura, mais curta: o que chegou agora continua entrando devagar)
     pintarPedidos(t, false, cabem);
   }
 }
@@ -4021,7 +4064,7 @@ function pedidosQueSobram(w) {
   }
   const alt = pedidosEl.offsetHeight;
   if (w.position !== 'custom') return alt - (H - 80 / esc); // (os cantos prontos têm 40 px de folga em cima e embaixo)
-  const meio = (Number(w.y) || 0) / 100 * H + pedidosCaixa(w).alt / 2; // o lugar escolhido é o MEIO: cresce igual para cima e para baixo
+  const meio = Math.max(0, Math.min(H, (Number(w.y) || 0) / 100 * H + pedidosCaixa(w).alt / 2)); // o lugar escolhido é o MEIO: cresce igual para cima e para baixo
   return alt - 2 * Math.min(meio, H - meio);
 }
 window.addEventListener('resize', () => { if (pedidosEl.classList.contains('visible') && !pedidosEl.dataset.leaving) showPedidos(null); });

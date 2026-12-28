@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.ru = {
     "🔍 Foto ampliada": "🔍 Увеличенное фото",
     "🌤️ Clima completo": "🌤️ Полная погода",
     "No meio da tela": "В центре экрана",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Появляется в центре экрана, поверх всего. Нажмите, чтобы увидеть пример на карте и выбрать место и размер",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Появляется в центре экрана, поверх виджетов. Нажмите, чтобы увидеть пример на карте и выбрать место и размер",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "Появляется в центре экрана. Нажмите, чтобы увидеть пример на карте и выбрать место и размер. Стрелки решают, будет ли оно поверх виджетов или за ними",
+    "Passar na frente dos widgets": "Поставить поверх виджетов",
+    "Passar atrás dos widgets": "Поставить за виджетами",
     // 🙋 v0.199: painel
     "Na tela": "На экране",
     "📚 Montar o catálogo": "📚 Собрать каталог",

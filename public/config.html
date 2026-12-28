@@ -904,6 +904,7 @@
     font-size: 8px; border-radius: 3px; cursor: pointer; line-height: 1;
   }
   .camada-setas span:hover { background: rgba(255,255,255,0.3); }
+  .camada-setas span.off { opacity: 0.35; cursor: default; }
   .layout-peca--travada { pointer-events: none; opacity: 0.55; border-style: dotted; }
   @media (max-width: 900px) { .layout-flex { flex-direction: column; } #painelPx { width: 100%; } }
   /* A prévia é o /overlay DE VERDADE, no tamanho real da tela, encolhido para
@@ -13342,6 +13343,7 @@ function fillWidgetForm() {
     if (prop === 'checked') { el.checked = conf[key] !== false; continue; }
     el.value = PERCENT_IDS.has('w-' + key) ? Math.round((Number(conf[key]) || 0) * 100) : conf[key];
   }
+  document.getElementById('w-position').value = lugarDoWidget(kind, conf).position; // 🙋 v0.199 (a faixa dos Pedidos tem o dela)
   const kindForWraps = selectedWidget().kind;
   for (const [id, quais] of Object.entries(SO_DO_WIDGET)) document.getElementById(id).style.display = quais.includes(kindForWraps) ? '' : 'none';
   { // 👁️ v0.188: o botão desta ferramenta na barra do painel (o Sorteio tem o seu no cartão 🎁; relógio e clima nos deles)
@@ -13400,18 +13402,9 @@ function pintarCamposDosPedidos() {
   }
   if (aqui) document.getElementById('w-pecas-wrap').style.display = modo === 'faixa' ? 'none' : '';
 }
-// A faixa é uma linha de ponta a ponta: ela vai para a base da tela (ou para o alto, se era lá que o cartão estava). Saindo dela, o
-// cartão volta para onde estava. É um ajuste só: o ◀ desfaz os dois
-let pdAntesDaFaixa = null;
+// A faixa tem o lugar dela, e o do cartão fica guardado: trocar o modo troca também o que «Posição na tela» mostra
 document.getElementById('w-pdModo').addEventListener('input', (e) => {
-  const lugar = document.getElementById('w-position'), w = settings?.widgets?.pedidos || {};
-  if (e.target.value === 'faixa' && !pdAntesDaFaixa) {
-    pdAntesDaFaixa = lugar.value;
-    lugar.value = /^top-/.test(lugar.value) || (lugar.value === 'custom' && Number(w.y) < 35) ? 'top-center' : 'bottom-center';
-  } else if (e.target.value !== 'faixa') {
-    if (/^(top|bottom)-center$/.test(lugar.value) && (pdAntesDaFaixa || w.pdModo === 'faixa')) lugar.value = pdAntesDaFaixa || defaultSettings?.widgets?.pedidos?.position || 'middle-right';
-    pdAntesDaFaixa = null;
-  }
+  document.getElementById('w-position').value = lugarDoWidget('pedidos', { ...settings?.widgets?.pedidos, pdModo: e.target.value }).position;
   pintarCamposDosPedidos();
 });
 document.getElementById('w-pecasLivre').addEventListener('input', pintarCamposDosPedidos);
@@ -13544,6 +13537,7 @@ function pushWidgetSettings() {
       // 📢 v0.128: o aviso adicional também tem estilo próprio (avisoStyle)
       hub.send({ type: EXTRA_STYLE_OP[kind] || 'winstreakStyle', id: instanceId, style: conf });
     } else {
+      if (chaveDoLugar(kind, conf) !== kind) { conf.faixa = { ...settings.widgets[kind].faixa, position: conf.position }; delete conf.position; } // 🙋 v0.199
       hub.send({ type: 'settings', settings: { widgets: { [kind]: conf } } });
     }
     setTimeout(() => { applyingSettings = false; }, 300);
@@ -13631,7 +13625,7 @@ function historyOf(key) {
 // a arte do cartão e o perfil vertical — um desfazer/refazer geral.
 const TELA_CHAVES = ['position', 'posX', 'posY', 'scale', 'mediaX', 'mediaY', 'mediaScale',
   'destaqueLivre', 'cardAlturaEm', 'mediaCardAjuste', 'cartaoSoArte'];
-const TELA_WIDGET_CHAVES = ['position', 'x', 'y', 'scale', 'pecasLivre', 'pecasLargura', 'pecasAltura', 'pecas'];
+const TELA_WIDGET_CHAVES = ['position', 'x', 'y', 'scale', 'pecasLivre', 'pecasLargura', 'pecasAltura', 'pecas', 'faixa', 'frente'];
 
 // 👁️ v0.188.1: o seletor «Mostrar … no painel» que mora no cartão 🎁 Sorteio ou no
 // 🧩 (por widget) é uma configuração do painel (panel.ocultos), mas o ◀ ▶ ↺ DAQUELE
@@ -13684,7 +13678,7 @@ function snapshotFromBase(source, key) {
     for (const [k, w] of Object.entries(source.widgets || {})) {
       const parte = {};
       for (const field of TELA_WIDGET_CHAVES) {
-        if (field in w) parte[field] = field === 'pecas' ? JSON.parse(JSON.stringify(w[field])) : w[field];
+        if (field in w) parte[field] = JSON.parse(JSON.stringify(w[field] ?? null));
       }
       out.widgets[k] = parte;
     }
@@ -13726,7 +13720,13 @@ function sendSnapshot(key, snap) {
     }
     else if (key === 'temaOverlays') hub.send({ type: 'settings', settings: { temaOverlays: { ...snap } } }); // 🖥️ v0.193
     else if (key === 'personagens') hub.send({ type: 'settings', settings: { personagens: JSON.parse(JSON.stringify(snap)) } }); // 🎃🎄 v0.193
-    else if (key === 'tela') hub.send({ type: 'settings', settings: JSON.parse(JSON.stringify(snap)) });
+    else if (key === 'tela') {
+      // 📱 v0.199: o que na foto ainda não tinha lugar próprio na tela em pé volta a acompanhar a deitada (null = sem lugar próprio)
+      const agora = settings?.layoutV || {}, foto = JSON.parse(JSON.stringify(snap)), v = foto.layoutV || (foto.layoutV = {});
+      for (const k of ['featured', 'media']) if (agora[k] && !v[k]) v[k] = null;
+      v.widgets = { ...Object.fromEntries(Object.keys(agora.widgets || {}).map((k) => [k, null])), ...v.widgets };
+      hub.send({ type: 'settings', settings: foto });
+    }
     else if (key.startsWith('widget:')) hub.send({ type: 'settings', settings: { widgets: { [key.slice(7)]: snap } } });
   } finally { telaAplicandoHist = false; }
 }
@@ -14507,7 +14507,7 @@ function overrideV(item) {
   if (item.key === 'featured') return lv.featured || null;
   if (item.key === 'media') return lv.media || null;
   if (item.extra) return null; // extras guardam vx/vy na própria instância
-  return lv.widgets?.[item.key] || null;
+  return lv.widgets?.[chaveDoLugar(item.key, settings.widgets?.[item.key])] || null;
 }
 
 const LAYOUT_ITEMS = [
@@ -14623,11 +14623,12 @@ function layoutPosOf(item) {
     const y = vertical && inst?.vy != null ? inst.vy : inst?.y;
     return { x: x ?? extraDefaultPos(item.idx).x, y: y ?? extraDefaultPos(item.idx).y };
   }
-  const conf = { ...(settings.widgets?.[item.key] || {}), ...(ov || {}) };
+  const conf = lugarDoWidget(item.key, settings.widgets?.[item.key], telaAtiva() === 'v' ? settings.layoutV?.widgets : null);
   if (conf.position === 'custom') return { x: Number(conf.x) || 0, y: Number(conf.y) || 0 };
   if (PECAS_DO_MEIO[item.key]) { const t = tamanhoEfetivo(item); return { x: 50 - t.w / 2, y: PECAS_DO_MEIO[item.key].y - t.h / 2 }; } // 🖱️ v0.199
-  if (conf.position === 'center') return presetToXY('middle-center', item.w, item.h);
-  return presetToXY(conf.position, item.w, item.h);
+  const p = presetToXY(conf.position === 'center' ? 'middle-center' : conf.position, item.w, item.h);
+  if (chaveDoLugar(item.key, settings.widgets?.[item.key]) !== item.key) p.x = Math.max(0, Math.min(100 - item.w, p.x)); // 🙋 v0.199 (a faixa não passa da borda)
+  return p;
 }
 
 // Tamanho (%) de cada item, ajustado pela regua do editor
@@ -14776,12 +14777,15 @@ function renderCamadas() {
   // dos outros overlays somem da barra, mas ainda dá para clicar num deles para
   // trocar o foco (esconder tudo deixaria a barra sem saída).
   const focado = itemEmFoco();
-  // 🖱️ v0.199: o que entra no MEIO da tela fica sempre na frente. A ficha escolhida põe um exemplo no mapa; clicar nela de novo tira
+  // 🖱️ v0.199: o que entra no MEIO da tela fica na frente dos widgets (a foto ampliada, só se a pessoa quiser). A ficha escolhida põe um
+  // exemplo no mapa; clicar nela de novo tira
   for (const item of LAYOUT_ITEMS.filter((i) => meioNaLista(i.key))) {
     const linha = document.createElement('div');
     linha.className = 'camada camada--meio' + (layoutSelected === item.key ? ' selecionada' : '');
     linha.dataset.camada = item.key;
-    linha.title = 'Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho';
+    const foto = item.key === 'meioFoto';
+    linha.title = foto ? 'Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles'
+      : 'Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho';
     const nome = document.createElement('span');
     nome.className = 'camada-nome';
     nome.textContent = item.label;
@@ -14794,8 +14798,29 @@ function renderCamadas() {
     centro.title = 'Centralizar na tela (leva este overlay para o meio do canvas)';
     centro.onclick = (e) => { e.stopPropagation(); centrarItemNaTela(item); };
     linha.append(nome, num, centro);
+    if (foto) {
+      const setas = document.createElement('span'), naFrente = settings.widgets?.meioFoto?.frente === true;
+      setas.className = 'camada-setas';
+      for (const [sinal, frente, titulo] of [['▲', true, 'Passar na frente dos widgets'], ['▼', false, 'Passar atrás dos widgets']]) {
+        const seta = document.createElement('span');
+        seta.textContent = sinal;
+        seta.title = titulo;
+        seta.classList.toggle('off', naFrente === frente);
+        seta.onclick = (e) => {
+          e.stopPropagation();
+          if (naFrente === frente) return;
+          settings.widgets.meioFoto.frente = frente;
+          applyingSettings = true;
+          hub.send({ type: 'settings', settings: { widgets: { meioFoto: { frente } } } });
+          setTimeout(() => { applyingSettings = false; }, 300);
+          renderCamadas();
+        };
+        setas.append(seta);
+      }
+      num.after(setas);
+    }
     linha.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || e.target.closest('.camada-setas')) return;
       sairModoMedida();
       layoutSelected = layoutSelected === item.key ? null : item.key;
       pecaAlvo = pecaSelecionada = null;
@@ -16901,8 +16926,7 @@ function temPosicaoLivre(item) {
   if (item.key === 'media') return true;
   if (item.key === 'chat') return Number.isFinite(Number(settings.chat?.x)) && settings.chat.x !== null;
   if (item.extra) return true;
-  const conf = { ...(settings.widgets?.[item.key] || {}), ...(overrideV(item) || {}) };
-  return conf.position === 'custom';
+  return lugarDoWidget(item.key, settings.widgets?.[item.key], telaAtiva() === 'v' ? settings.layoutV?.widgets : null).position === 'custom';
 }
 
 function anexarAlcasItem(el, item) {
@@ -17436,8 +17460,8 @@ layoutResetItem.onclick = () => {
     if (item.key === 'featured') hub.send({ type: 'settings', settings: { layoutV: { featured: { position: defaults.position || 'bottom-center', posX: defaults.posX ?? 4, posY: defaults.posY ?? 78 } } } });
     else if (item.key === 'media') hub.send({ type: 'settings', settings: { layoutV: { media: { x: 0, y: 0 } } } });
     else {
-      const d = (defaults.widgets || {})[item.key] || {};
-      hub.send({ type: 'settings', settings: { layoutV: { widgets: { [item.key]: { position: d.position || 'top-left', x: d.x ?? 4, y: d.y ?? 8 } } } } });
+      const chave = chaveDoLugar(item.key, settings.widgets?.[item.key]), w = (defaults.widgets || {})[item.key] || {}, d = chave === item.key ? w : w.faixa || {};
+      hub.send({ type: 'settings', settings: { layoutV: { widgets: { [chave]: { position: d.position || 'top-left', x: d.x ?? 4, y: d.y ?? 8 } } } } });
     }
     setTimeout(() => { applyingSettings = false; }, 300);
     return;
@@ -17451,9 +17475,10 @@ layoutResetItem.onclick = () => {
   } else if (item.key === 'media') {
     hub.send({ type: 'settings', settings: { mediaX: 0, mediaY: 0, mediaScale: 100 } });
   } else {
-    const d = (defaults.widgets || {})[item.key] || {};
+    const d = (defaults.widgets || {})[item.key] || {}, emFaixa = chaveDoLugar(item.key, settings.widgets?.[item.key]) !== item.key;
     hub.send({ type: 'settings', settings: { widgets: { [item.key]: {
-      position: d.position || 'top-left', x: d.x ?? 4, y: d.y ?? 8, scale: d.scale || 100,
+      ...(emFaixa ? { faixa: d.faixa } : { position: d.position || 'top-left', x: d.x ?? 4, y: d.y ?? 8 }), scale: d.scale || 100,
+      ...('frente' in d ? { frente: d.frente } : {}),
     } } } });
   }
   setTimeout(() => { applyingSettings = false; }, 300);
@@ -17505,10 +17530,10 @@ function saveLayoutPos(item, x, y) {
     // o chat fixo vale para as duas telas (é uma página própria no OBS)
     if (settings.chat) { settings.chat.x = x; settings.chat.y = y; }
     hub.send({ type: 'settings', settings: { chat: { x, y } } });
-  } else if (vertical) {
-    hub.send({ type: 'settings', settings: { layoutV: { widgets: { [item.key]: { position: 'custom', x, y } } } } });
   } else {
-    hub.send({ type: 'settings', settings: { widgets: { [item.key]: { position: 'custom', x, y } } } });
+    const chave = chaveDoLugar(item.key, settings.widgets?.[item.key]), lugar = { position: 'custom', x, y }; // 🙋 v0.199: a faixa dos Pedidos grava o lugar dela
+    if (vertical) hub.send({ type: 'settings', settings: { layoutV: { widgets: { [chave]: lugar } } } });
+    else hub.send({ type: 'settings', settings: { widgets: { [item.key]: chave === item.key ? lugar : { faixa: lugar } } } });
   }
 }
 

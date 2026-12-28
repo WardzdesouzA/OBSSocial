@@ -1437,13 +1437,18 @@ function widgetEmPecas(kind, s) {
   const w = ((s && s.widgets) || {})[kind] || {};
   return w.pecasLivre === true && !(kind === 'pedidos' && w.pdModo === 'faixa');
 }
-// 🙋 v0.199: a caixinha dos Pedidos na escala 100. A largura é a escolhida (na faixa, em % da tela, com qualquer escala) e a altura é a do
-// widget CHEIO, estimada pela letra e por quantos próximos cabem nele: mudar o modo, a letra ou a quantidade muda a caixinha junto
+// 🙋 v0.199: a caixinha dos Pedidos na escala 100. A largura é a escolhida (na faixa, em % da tela, com qualquer escala); a altura é
+// sempre a mesma, para o MEIO do widget não sair do lugar quando a letra, o modo ou a quantidade de próximos mudam
 function pedidosCaixa(w) {
-  const letra = Number(w.fontSize) || 18;
-  if (w.pdModo === 'faixa') return { vw: Number(w.pdFaixa) || 100, alt: letra * 2.7 + 28 };
-  const n = w.pdModo === 'atual' ? 0 : w.pdModo === 'rodizio' ? 1 : w.pdQuantos === 'todos' ? 12 : Math.min(12, Number(w.pdQuantos) || 0);
-  return { larg: Number(w.pdLargura) || 400, alt: letra * (22 + (n ? 2.4 + 1.95 * n : 0)) + 28 };
+  return w.pdModo === 'faixa' ? { vw: Number(w.pdFaixa) || 100, alt: 76 } : { larg: Number(w.pdLargura) || 400, alt: 720 };
+}
+// 🙋 v0.199: onde o widget fica. A faixa dos Pedidos tem o lugar DELA (o do cartão fica guardado para quando ela sair) e nunca passa da
+// borda. `emPe` são os lugares próprios da tela em pé (settings.layoutV.widgets)
+const chaveDoLugar = (kind, w) => (kind === 'pedidos' && w && w.pdModo === 'faixa' ? 'pedidosFaixa' : kind);
+function lugarDoWidget(kind, w, emPe) {
+  const chave = chaveDoLugar(kind, w), lugar = { ...(chave === kind ? w : (w.faixa || { position: 'bottom-center' })), ...((emPe || {})[chave] || {}) };
+  if (chave !== kind) lugar.x = Math.max(0, Math.min(100 - pedidosCaixa(w).vw, Number(lugar.x) || 0));
+  return lugar;
 }
 
 // ===========================================================================

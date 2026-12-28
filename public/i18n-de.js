@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.de = {
     "🔍 Foto ampliada": "🔍 Vergrößertes Foto",
     "🌤️ Clima completo": "🌤️ Wetter-Vollkarte",
     "No meio da tela": "In der Bildschirmmitte",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Erscheint in der Bildschirmmitte, vor allem anderen. Klicke, um ein Beispiel auf der Karte zu sehen und Platz und Größe zu wählen",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Erscheint in der Bildschirmmitte, vor den Widgets. Klicke, um ein Beispiel auf der Karte zu sehen und Platz und Größe zu wählen",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "Erscheint in der Bildschirmmitte. Klicke, um ein Beispiel auf der Karte zu sehen und Platz und Größe zu wählen. Die Pfeile legen fest, ob es vor oder hinter den Widgets liegt",
+    "Passar na frente dos widgets": "Vor die Widgets legen",
+    "Passar atrás dos widgets": "Hinter die Widgets legen",
     // 🙋 v0.199: painel
     "Na tela": "Auf dem Bildschirm",
     "📚 Montar o catálogo": "📚 Katalog anlegen",

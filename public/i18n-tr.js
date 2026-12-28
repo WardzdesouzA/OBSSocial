@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.tr = {
     "🔍 Foto ampliada": "🔍 Büyütülmüş fotoğraf",
     "🌤️ Clima completo": "🌤️ Tam hava durumu",
     "No meio da tela": "Ekranın ortasında",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Ekranın ortasında, her şeyin önünde görünür. Haritada bir örnek görmek, yerini ve boyutunu seçmek için tıklayın",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Ekranın ortasında, widget’ların önünde görünür. Haritada bir örnek görmek, yerini ve boyutunu seçmek için tıklayın",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "Ekranın ortasında görünür. Haritada bir örnek görmek, yerini ve boyutunu seçmek için tıklayın. Oklar, widget’ların önünde mi yoksa arkasında mı duracağını belirler",
+    "Passar na frente dos widgets": "Widget’ların önüne al",
+    "Passar atrás dos widgets": "Widget’ların arkasına al",
     // 🙋 v0.199: painel
     "Na tela": "Ekranda",
     "📚 Montar o catálogo": "📚 Kataloğu oluştur",

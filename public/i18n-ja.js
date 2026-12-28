@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.ja = {
     "🔍 Foto ampliada": "🔍 拡大写真",
     "🌤️ Clima completo": "🌤️ 天気のフルカード",
     "No meio da tela": "画面の中央",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "画面の中央、すべての手前に出ます。クリックするとマップに見本が出て、場所とサイズを選べます",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "画面の中央、ウィジェットの手前に出ます。クリックするとマップに見本が出て、場所とサイズを選べます",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "画面の中央に出ます。クリックするとマップに見本が出て、場所とサイズを選べます。矢印で、ウィジェットの手前に出すか後ろに出すかを決められます",
+    "Passar na frente dos widgets": "ウィジェットの手前に出す",
+    "Passar atrás dos widgets": "ウィジェットの後ろに出す",
     // 🙋 v0.199: painel
     "Na tela": "画面に表示",
     "📚 Montar o catálogo": "📚 カタログを作る",

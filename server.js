@@ -967,6 +967,7 @@ const DEFAULT_SETTINGS = {
       x: 4, y: 8, animation: 'fade', animationOut: 'fade', animationSeconds: 0, animationOutSeconds: 0,
       loopAnimation: 'none', loopSeconds: 3, loopDurationSeconds: 0, screenSeconds: 0, mediaUrl: '', customCSS: '',
       fontFamily: '', fontSize: 18, bold: true,
+      faixa: { position: 'bottom-center', x: 0, y: 89 }, // a faixa tem o lugar dela: o do cartão fica guardado para quando ela sair (ver lugarDoWidget)
       pdModo: 'lista',          // lista (o da vez e os próximos) | atual (só o da vez) | rodizio (os próximos um por vez) | faixa (uma linha correndo)
       pdQuantos: '5',           // quantos próximos: de '0' a 'todos' (a lista mostra os que couberem na tela e diz quantos faltam)
       pdSegundos: 6,            // rodízio: a cada quantos segundos troca
@@ -984,7 +985,7 @@ const DEFAULT_SETTINGS = {
     meioMidia: { position: 'auto', x: null, y: null, scale: 100 },  // a imagem, o vídeo ou o áudio do comentário em destaque
     meioDireta: { position: 'auto', x: null, y: null, scale: 100 }, // 🎞️ Mídia direta
     meioTrilha: { position: 'auto', x: null, y: null, scale: 100 }, // a imagem de uma tecla da Mesa de Trilhas
-    meioFoto: { position: 'auto', x: null, y: null, scale: 100 },   // 🔍 a foto de perfil ampliada
+    meioFoto: { position: 'auto', x: null, y: null, scale: 100, frente: false },   // 🔍 a foto de perfil ampliada
     meioClima: { position: 'auto', x: null, y: null, scale: 100 },  // 🌤️ o cartão completo do Clima
   },
   // Chat ao vivo fixo (/chat)
@@ -1061,6 +1062,7 @@ const AUDIO_OV_MOMENTOS = ['entrada', 'saida', 'tempo', 'fim'];
 // 🙋 v0.199: idem (arrumarWidgetPedidos roda dentro de mergeSettings)
 const PEDIDOS_TELA_MODOS = ['lista', 'atual', 'rodizio', 'faixa'];
 const PEDIDOS_TELA_ITENS = ['ambos', 'imagem', 'nome'];
+const PEDIDOS_TELA_LUGARES = ['custom', 'top-left', 'top-center', 'top-right', 'middle-left', 'center', 'middle-right', 'bottom-left', 'bottom-center', 'bottom-right'];
 const PEDIDOS_TELA_TODOS = 300; // «Todos»: a lista mostra os que couberem na tela e diz quantos faltam
 
 // 📱 v0.163: o bloco do mini Mesa só aceita o que conhece — nomes de tema e
@@ -1755,7 +1757,7 @@ function urlLocalDeArquivo(valor, pastas) {
 // o sanitizeStyle usa a de mídia já na criação dele; veja o comentário lá.)
 
 function numeroEntre(valor, min, max, padrao) {
-  const n = Number(valor);
+  const n = valor && typeof valor === 'object' ? NaN : Number(valor); // (um objeto num arquivo mexido à mão pode até lançar erro na conta)
   return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : padrao;
 }
 
@@ -2323,18 +2325,20 @@ function broadcastPedidos(motivos) {
 let pedidosTelaEnviada = ''; // o último quadro que saiu
 // 🖱️ v0.199: as peças do meio da tela (só lugar e tamanho; o resto é de cada função)
 function arrumarPecasDoMeio(widgets) {
+  const naFrente = (widgets.meioFoto || {}).frente === true; // (de fábrica a foto ampliada fica atrás dos widgets, como sempre ficou)
   for (const k of ['meioMidia', 'meioDireta', 'meioTrilha', 'meioFoto', 'meioClima']) {
     const w = widgets[k] || {}, lugar = (v) => (v === null || v === undefined || v === '' ? null : numeroEntre(v, -500, 500, null));
     const x = lugar(w.x), y = lugar(w.y);
     widgets[k] = { position: w.position === 'custom' && x !== null && y !== null ? 'custom' : 'auto', x, y, scale: numeroEntre(w.scale, 10, 1000, 100) };
   }
+  widgets.meioFoto.frente = naFrente;
 }
 // os ajustes próprios do widget sempre no formato certo (vêm da página, do backup ou de um arquivo mexido à mão)
 function arrumarWidgetPedidos(w) {
   const de = DEFAULT_SETTINGS.widgets.pedidos;
   if (!PEDIDOS_TELA_MODOS.includes(w.pdModo)) w.pdModo = de.pdModo;
   if (!PEDIDOS_TELA_ITENS.includes(w.pdItens)) w.pdItens = de.pdItens;
-  const n = String(w.pdQuantos ?? '').trim();
+  const n = ['string', 'number'].includes(typeof w.pdQuantos) ? String(w.pdQuantos).trim() : '';
   w.pdQuantos = n === 'todos' ? 'todos' : /^\d{1,3}$/.test(n) ? String(Math.min(PEDIDOS_TELA_TODOS, Number(n))) : de.pdQuantos;
   w.pdSegundos = Math.round(numeroEntre(w.pdSegundos, 2, 120, de.pdSegundos));
   w.pdVelocidade = Math.round(numeroEntre(w.pdVelocidade, 10, 600, de.pdVelocidade));
@@ -2342,6 +2346,8 @@ function arrumarWidgetPedidos(w) {
   w.pdFaixa = Math.round(numeroEntre(w.pdFaixa, 10, 100, de.pdFaixa));
   w.pdImagem = Math.round(numeroEntre(w.pdImagem, 40, 400, de.pdImagem));
   for (const k of ['pdTituloTexto', 'pdRodapeTexto']) w[k] = typeof w[k] === 'string' ? w[k].slice(0, 300) : '';
+  const f = w.faixa || {};
+  w.faixa = { position: PEDIDOS_TELA_LUGARES.includes(f.position) ? f.position : de.faixa.position, x: numeroEntre(f.x, -500, 500, de.faixa.x), y: numeroEntre(f.y, -500, 500, de.faixa.y) };
 }
 function pedidosTelaOpcoes() {
   const w = state.settings.widgets.pedidos;
@@ -2377,10 +2383,11 @@ function pedidosTelaToggle(ws, msg) {
   const op = 'pedidosTelaToggle';
   if (!pedidosLigado()) return avisoPedidos(ws, { ok: false, op, erro: 'desligado', texto: PEDIDOS_DESLIGADO });
   if (!pedidosProntos()) return avisoPedidos(ws, { ok: false, op, erro: 'indisponivel', texto: PEDIDOS_SEM_NUCLEO });
-  const antes = state.pedidosTela.visible;
+  let antes = state.pedidosTela.visible;
   const visible = typeof msg.visible === 'boolean' ? msg.visible : !antes;
-  // com o exemplo do 🧪 na live, a escolha de agora vale mais do que voltar ao que estava antes dele
-  if (exemploAntes && exemploAntes.alvo === 'pedidos') { exemploAntes = null; avisarExemplo(); }
+  // com o exemplo do 🧪 na live, a escolha de agora vale mais do que voltar ao que estava antes dele. E, para o tempo na tela, o que
+  // conta é o que estava no ar antes dele: posto agora, o widget começa a contar agora
+  if (exemploAntes && exemploAntes.alvo === 'pedidos') { antes = exemploAntes.dados.visible === true; exemploAntes = null; avisarExemplo(); }
   mostrarPedidosNaTela(visible);
   if (visible && !antes) scheduleWidgetHide('pedidos', '', () => mostrarPedidosNaTela(false));
   avisoPedidos(ws, { ok: true, op, visible });
@@ -3671,7 +3678,12 @@ function scheduleWidgetHide(kind, instanceId, hideFn) {
   clearTimeout(hideTimers.get(key));
   hideTimers.delete(key);
   if (!secs) return;
-  const timer = setTimeout(() => { hideTimers.delete(key); hideFn(); }, secs * 1000);
+  const comQual = exemploAntes; // (🧪 o exemplo posto DEPOIS de o tempo começar a contar não é o que tem de sair)
+  const timer = setTimeout(() => {
+    hideTimers.delete(key);
+    if (exemploAntes !== comQual && venceuSobOExemplo(kind, instanceId)) return;
+    hideFn();
+  }, secs * 1000);
   if (timer.unref) timer.unref();
   hideTimers.set(key, timer);
 }
@@ -10038,6 +10050,18 @@ function setLikemeter(enabled) {
 const EXEMPLO_ALVOS = new Set(['relogio', 'aviso', 'qr', 'likemeter', 'raffle', 'winstreak', 'audience', 'pedidos']);
 let exemploAntes = null; // { alvo, dados }
 
+// ⏱️ v0.199: acabou o tempo na tela do que estava no ar ANTES do exemplo: o exemplo fica até ser tirado, e o que já devia ter saído
+// não volta depois dele
+function venceuSobOExemplo(alvo, id) {
+  if (!exemploAntes || exemploAntes.alvo !== alvo) return false;
+  const d = exemploAntes.dados;
+  if (d.id && id && d.id !== id) return false; // (é um dos adicionais: o exemplo está no principal)
+  if (d.likemeter) d.likemeter.enabled = false;
+  else if (d.raffle) d.raffle.visible = false;
+  else d.visible = false;
+  return true;
+}
+
 function exemploGanhador(nome, plataforma) {
   return { author: nome, platform: plataforma, avatar: null, weight: 1 };
 }
@@ -10056,7 +10080,7 @@ function exemploOverlayNoAr(alvo) {
     broadcast({ type: 'relogio', relogio: relogioPublico() });
   } else if (alvo === 'aviso') {
     const inst = findAviso(null); // o exemplo mexe no aviso principal
-    guardar({ visible: inst.visible, texto: inst.texto });
+    guardar({ id: inst.id, visible: inst.visible, texto: inst.texto });
     inst.texto = 'Exemplo de aviso na tela 📢 — ajuste a posição e o tamanho por aqui';
     inst.visible = true;
     broadcastAvisos();
@@ -15235,7 +15259,7 @@ function tratarMensagem(ws, raw) {
           widgets: {
             ...((state.settings.layoutV || {}).widgets || {}),
             ...Object.fromEntries(Object.entries(incoming.layoutV?.widgets || {}).map(
-              ([k, v]) => [k, { ...((state.settings.layoutV || {}).widgets || {})[k], ...v }]
+              ([k, v]) => [k, v === null ? null : { ...((state.settings.layoutV || {}).widgets || {})[k], ...v }] // (null = volta a acompanhar a tela deitada)
             )),
           },
         },
@@ -15614,7 +15638,7 @@ function tratarMensagem(ws, raw) {
           t.densidade = num(t.densidade, 80, 130, 100);
         }
         const POS_RE = /^[a-z-]{2,20}$/;
-        const limparPos = (o, xk, yk, livre) => { // (livre: a peça do meio guarda o canto de uma caixa que pode passar da borda)
+        const limparPos = (o, xk, yk, livre) => { // (livre: o widget guarda o canto de uma caixa estimada, que pode passar da borda sem que ele passe)
           const out = {};
           if (typeof o.position === 'string' && POS_RE.test(o.position)) out.position = o.position;
           for (const k of [xk, yk]) {
@@ -15627,9 +15651,9 @@ function tratarMensagem(ws, raw) {
         const limpo = { widgets: {} };
         if (lv.featured && typeof lv.featured === 'object') limpo.featured = limparPos(lv.featured, 'posX', 'posY');
         if (lv.media && typeof lv.media === 'object') limpo.media = limparPos(lv.media, 'x', 'y');
-        for (const k of Object.keys(DEFAULT_SETTINGS.widgets)) {
+        for (const k of [...Object.keys(DEFAULT_SETTINGS.widgets), 'pedidosFaixa']) {
           const v = (lv.widgets || {})[k];
-          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y', k.startsWith('meio'));
+          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y', true);
         }
         s2.layoutV = limpo;
       }

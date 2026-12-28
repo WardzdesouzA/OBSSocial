@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.en = {
     "🔍 Foto ampliada": "🔍 Enlarged photo",
     "🌤️ Clima completo": "🌤️ Full weather",
     "No meio da tela": "In the middle of the screen",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Shows up in the middle of the screen, in front of everything. Click to see an example on the map and choose its place and size",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "Shows up in the middle of the screen, in front of the widgets. Click to see an example on the map and choose its place and size",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "Shows up in the middle of the screen. Click to see an example on the map and choose its place and size. The arrows set whether it goes in front of the widgets or behind them",
+    "Passar na frente dos widgets": "Put in front of the widgets",
+    "Passar atrás dos widgets": "Put behind the widgets",
     // 🙋 v0.199: painel
     "Na tela": "On screen",
     "📚 Montar o catálogo": "📚 Build the catalog",

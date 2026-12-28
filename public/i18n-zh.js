@@ -1155,7 +1155,10 @@ window.OBS_I18N_DICTS.zh = {
     "🔍 Foto ampliada": "🔍 放大的照片",
     "🌤️ Clima completo": "🌤️ 完整天气",
     "No meio da tela": "屏幕中央",
-    "Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "显示在屏幕中央，位于所有内容之前。点击可在地图上看到示例，并选择位置和大小",
+    "Entra no meio da tela, na frente dos widgets. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho": "显示在屏幕中央，位于小部件之前。点击可在地图上看到示例，并选择位置和大小",
+    "Entra no meio da tela. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho. As setas dizem se ela passa na frente dos widgets ou atrás deles": "显示在屏幕中央。点击可在地图上看到示例，并选择位置和大小。箭头决定它在小部件前面还是后面",
+    "Passar na frente dos widgets": "放到小部件前面",
+    "Passar atrás dos widgets": "放到小部件后面",
     // 🙋 v0.199: painel
     "Na tela": "显示在屏幕",
     "📚 Montar o catálogo": "📚 建立目录",
