@@ -980,6 +980,12 @@ const DEFAULT_SETTINGS = {
       pdTituloTexto: '', pdRodapeTexto: '', // vazios = os de fábrica, no idioma da tela
       pdSumirVazio: false,      // sem pedido nenhum, o widget sai da tela sozinho
     },
+    // 🖱️ v0.199: o que entra no MEIO da tela também tem lugar e tamanho em «Organizar a tela». 'auto' = onde sempre ficou
+    meioMidia: { position: 'auto', x: null, y: null, scale: 100 },  // a imagem, o vídeo ou o áudio do comentário em destaque
+    meioDireta: { position: 'auto', x: null, y: null, scale: 100 }, // 🎞️ Mídia direta
+    meioTrilha: { position: 'auto', x: null, y: null, scale: 100 }, // a imagem de uma tecla da Mesa de Trilhas
+    meioFoto: { position: 'auto', x: null, y: null, scale: 100 },   // 🔍 a foto de perfil ampliada
+    meioClima: { position: 'auto', x: null, y: null, scale: 100 },  // 🌤️ o cartão completo do Clima
   },
   // Chat ao vivo fixo (/chat)
   chat: {
@@ -1201,6 +1207,7 @@ function mergeSettings(base) {
     widgets[key] = { ...DEFAULT_SETTINGS.widgets[key], ...((src.widgets || {})[key] || {}) };
   }
   arrumarWidgetPedidos(widgets.pedidos);
+  arrumarPecasDoMeio(widgets);
   // Migracao: o antigo mediaUrl+mediaMode vira um dos dois "encaixes" novos
   if (src.mediaUrl && src.mediaCard === undefined && src.mediaFullscreen === undefined) {
     if ((src.mediaMode || 'card') === 'fullscreen') src.mediaFullscreen = src.mediaUrl;
@@ -2314,6 +2321,14 @@ function broadcastPedidos(motivos) {
 // tela vai só isso (nada da fila), e cada quadro só sai quando mudou de verdade: a fila
 // muda muito numa live, o que está na tela nem sempre.
 let pedidosTelaEnviada = ''; // o último quadro que saiu
+// 🖱️ v0.199: as peças do meio da tela (só lugar e tamanho; o resto é de cada função)
+function arrumarPecasDoMeio(widgets) {
+  for (const k of ['meioMidia', 'meioDireta', 'meioTrilha', 'meioFoto', 'meioClima']) {
+    const w = widgets[k] || {}, lugar = (v) => (v === null || v === undefined || v === '' ? null : numeroEntre(v, -500, 500, null));
+    const x = lugar(w.x), y = lugar(w.y);
+    widgets[k] = { position: w.position === 'custom' && x !== null && y !== null ? 'custom' : 'auto', x, y, scale: numeroEntre(w.scale, 10, 1000, 100) };
+  }
+}
 // os ajustes próprios do widget sempre no formato certo (vêm da página, do backup ou de um arquivo mexido à mão)
 function arrumarWidgetPedidos(w) {
   const de = DEFAULT_SETTINGS.widgets.pedidos;
@@ -15267,6 +15282,7 @@ function tratarMensagem(ws, raw) {
         }
         state.settings.pecas = pecas;
         // 🧩 As peças dos widgets seguem a mesma régua, widget por widget
+        arrumarPecasDoMeio(state.settings.widgets); // 🖱️ v0.199
         for (const [kind, wdef] of Object.entries(DEFAULT_SETTINGS.widgets)) {
           if (!wdef.pecas) {
             // Widget sem peças: nada disso pode ficar guardado nele
@@ -15596,12 +15612,12 @@ function tratarMensagem(ws, raw) {
           t.densidade = num(t.densidade, 80, 130, 100);
         }
         const POS_RE = /^[a-z-]{2,20}$/;
-        const limparPos = (o, xk, yk) => {
+        const limparPos = (o, xk, yk, livre) => { // (livre: a peça do meio guarda o canto de uma caixa que pode passar da borda)
           const out = {};
           if (typeof o.position === 'string' && POS_RE.test(o.position)) out.position = o.position;
           for (const k of [xk, yk]) {
             const v = Number(o[k]);
-            if (Number.isFinite(v)) out[k] = Math.max(0, Math.min(100, Math.round(v * 10) / 10));
+            if (Number.isFinite(v)) out[k] = Math.max(livre ? -500 : 0, Math.min(livre ? 500 : 100, Math.round(v * 10) / 10));
           }
           return out;
         };
@@ -15611,7 +15627,7 @@ function tratarMensagem(ws, raw) {
         if (lv.media && typeof lv.media === 'object') limpo.media = limparPos(lv.media, 'x', 'y');
         for (const k of Object.keys(DEFAULT_SETTINGS.widgets)) {
           const v = (lv.widgets || {})[k];
-          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y');
+          if (v && typeof v === 'object') limpo.widgets[k] = limparPos(v, 'x', 'y', k.startsWith('meio'));
         }
         s2.layoutV = limpo;
       }

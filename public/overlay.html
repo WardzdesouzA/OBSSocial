@@ -829,14 +829,14 @@
   /* 🔍 Avatar em destaque (botão direito num avatar do painel) */
   #avatarZoom {
     position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    z-index: 6; display: none; text-align: center; pointer-events: none;
+    z-index: 61; display: none; text-align: center; pointer-events: none; /* (v0.199: na frente dos widgets, como tudo o que entra no meio) */
   }
   /* 🎬 v0.81: entrada/saída padrão ÚNICO em todos os overlays — o fade do
      relógio (fadeIn 0.45s na entrada, foFade 0.4s na saída) */
   #avatarZoom.on { display: block; animation: fadeIn 0.45s ease-out; }
   .avatarZoomExtra {
     position: fixed; transform: translate(-50%, -50%);
-    z-index: 6; display: block; text-align: center; pointer-events: none;
+    z-index: 61; display: block; text-align: center; pointer-events: none;
     animation: fadeIn 0.45s ease-out;
   }
   #avatarZoom.on.saindo, .avatarZoomExtra.saindo, #midiaPublico.on.saindo,
@@ -1128,6 +1128,7 @@ function applySettings(next) {
   customStyle.textContent = String(settings.customCSS || '') + '\n' + widgetCSS;
 
   renderMidiaPublico(); // 📎 escala/tela cheia da mídia acompanham na hora
+  acomodarMeio(); // 🖱️ v0.199
 
   // Redesenha o destaque que ja esta na tela para refletir a mudanca na hora
   if (currentFeaturedId && currentFeaturedMessage) {
@@ -2174,7 +2175,7 @@ function montarAvatarZoomEm(box, az) {
   // ☎️ v0.64: o nome ampliado também respeita a máscara de telefone
   if (pareceTelefone(az.author)) az = { ...az, author: nomeParaTela(az.author) };
   box.innerHTML = '';
-  box.style.setProperty('--avsize', `${Math.max(10, Math.min(70, Number(az.size) || 30))}vmin`);
+  box.style.setProperty('--avsize', `min(80vmin, calc(${Math.max(10, Math.min(70, Number(az.size) || 30))}vmin * var(--av-vezes, 1)))`); // (🖱️ v0.199: vezes o tamanho de «Organizar a tela»)
   // 🔍 v0.146: https OU foto local (Telegram/WhatsApp e amostras) — antes só
   // o https passava e a foto baixada pelo programa virava inicial colorida
   if (avatarUrlOk(az.url)) {
@@ -2231,9 +2232,11 @@ function sumirComFade(el, aoFim) {
 
 function showAvatarZoom(az) {
   const box = document.getElementById('avatarZoom');
+  if (exemploDoMeio('meioFoto')) return;
   if (!az || !az.visible) { sumirComFade(box, () => { box.innerHTML = ''; }); return; }
   cancelarFade(box);
   montarAvatarZoomEm(box, az);
+  acomodarDoMeio('meioFoto');
   // Reinicia a animação de entrada
   box.classList.remove('on');
   void box.offsetWidth;
@@ -2259,8 +2262,8 @@ function showAvatarZooms(lista) {
       el.dataset.azid = az.id;
       document.body.appendChild(el);
     }
-    el.style.left = `calc(50% + ${(i + 1) * 8}vmin)`;
-    el.style.top = `calc(50% + ${(i + 1) * 6}vmin)`;
+    el.style.left = `calc(var(--av-x, 50%) + ${(i + 1) * 8}vmin)`;
+    el.style.top = `calc(var(--av-y, 50%) + ${(i + 1) * 6}vmin)`;
     montarAvatarZoomEm(el, az);
   });
 }
@@ -2542,6 +2545,75 @@ function aplicarAjustesMidiaTrilha(box, t) {
   try { vi.preservesPitch = t.semDistorcao !== false; } catch {}
 }
 const CAMADAS_DO_MEIO = ['midiaPublico', 'midiaTrilha', 'midiaDireta'];
+// 🖱️ v0.199: o que entra no meio da tela também tem lugar e tamanho escolhidos em «Organizar a tela». O centro fica onde a pessoa deixou e a
+// peça nunca passa da borda; sem escolha ('auto'), tudo fica onde sempre ficou. Em tela cheia não há lugar para escolher
+const doMeio = (k) => ((settings && settings.widgets) || {})[k] || {};
+const vezesDoMeio = (k) => (Number(doMeio(k).scale) || 100) / 100;
+const alturaDoMeio = (k, escala) => Math.min(100, Math.max(20, Math.min(100, Number(escala) || 45)) * vezesDoMeio(k)) + 'vh';
+function acomodarDoMeio(k) {
+  const box = document.getElementById(PECAS_DO_MEIO[k].id), w = doMeio(k), t = obsTamanhoItemPct(k, settings, innerWidth, innerHeight), vezes = vezesDoMeio(k);
+  const livre = w.position === 'custom' && !box.classList.contains('telaCheia');
+  const x = livre ? (Number(w.x) || 0) + t.w / 2 : 50, y = livre ? (Number(w.y) || 0) + t.h / 2 : PECAS_DO_MEIO[k].y;
+  if (k === 'meioFoto') { // (as outras fotos abertas ao mesmo tempo partem do lugar da primeira)
+    document.body.style.setProperty('--av-x', x + '%');
+    document.body.style.setProperty('--av-y', y + '%');
+    document.body.style.setProperty('--av-vezes', String(vezes));
+  } else if (k === 'meioClima') { // (maior que o normal, ele cresce até onde o cartão inteiro cabe na tela)
+    const base = 'clamp(11px, 1.05vw, 22px)', quer = `calc(${base} * ${vezes})`;
+    box.style.setProperty('--clc-size', vezes > 1 ? `max(${base}, min(1.7vw, 3.1vh, ${quer}))` : quer);
+  }
+  else box.style.fontSize = vezes === 1 ? '' : vezes + 'em'; // (a pílula do áudio, o nome e o crédito)
+  box.style.width = livre && k !== 'meioClima' ? 'max-content' : '';
+  if (!livre) { box.style.left = box.style.top = ''; return false; }
+  const entre = (v, tam, tela) => (tam >= tela ? tela / 2 : Math.max(tam / 2, Math.min(tela - tam / 2, v)));
+  box.style.left = entre(x / 100 * innerWidth, box.offsetWidth, innerWidth) + 'px';
+  box.style.top = entre(y / 100 * innerHeight, box.offsetHeight, innerHeight) + 'px';
+  return true;
+}
+function acomodarMeio() {
+  if (!settings) return;
+  for (const k of Object.keys(PECAS_DO_MEIO)) if (k !== 'meioMidia') acomodarDoMeio(k);
+  acomodarMidia();
+}
+// No editor, a peça do meio que está escolhida aparece com um exemplo (na live ela só entra quando você manda)
+const FOTO_DE_EXEMPLO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 16 9"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#7c3aed"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs><path fill="url(#g)" d="M0 0h16v9H0z"/><circle cx="12.4" cy="2.4" r="1.1" fill="#fff" opacity=".85"/><path fill="#fff" opacity=".85" d="M0 9l5-5 3.2 3.2L11 4.6 16 9z"/></svg>');
+let meioNoEditor = null;
+function exemploDoMeio(k) { // true = a peça está com o exemplo, e o estado da live não mexe nela
+  if (meioNoEditor !== k) return false;
+  const box = document.getElementById(PECAS_DO_MEIO[k].id);
+  cancelarFade(box);
+  box.classList.remove('telaCheia', 'quebrada');
+  if (k === 'meioFoto') montarAvatarZoomEm(box, { author: 'Ana', size: 30 });
+  else {
+    if (!box.querySelector('.exemplo-do-meio')) {
+      const img = document.createElement('img');
+      img.className = 'exemplo-do-meio';
+      img.alt = '';
+      img.src = FOTO_DE_EXEMPLO;
+      box.replaceChildren(img);
+    }
+    const [nome, escala] = { meioMidia: ['--midia-alt', (settings?.midiaTela || {}).escala], meioDireta: ['--md-alt', midiaDiretaState && midiaDiretaState.escala], meioTrilha: ['--mtr-alt', 45] }[k];
+    box.style.setProperty(nome, alturaDoMeio(k, escala));
+  }
+  box.classList.add('on');
+  acomodarDoMeio(k);
+  return true;
+}
+window.previaMeio = (k) => {
+  if (!PREVIA || !settings || (k || null) === meioNoEditor) return;
+  const antes = meioNoEditor;
+  meioNoEditor = k || null;
+  if (antes && antes !== 'meioClima') { // sai o exemplo; volta o que houver de verdade
+    const box = document.getElementById(PECAS_DO_MEIO[antes].id);
+    box.classList.remove('on');
+    box.replaceChildren();
+    delete box.dataset.chave;
+    if (antes === 'meioMidia') { midiaPublicoUrl = null; renderMidiaPublico(); }
+    if (antes === 'meioTrilha') renderMidiaTrilha();
+  }
+  if (k && k !== 'meioClima') exemploDoMeio(k);
+  if (k === 'meioClima' || antes === 'meioClima') showClimaCompleto();
+};
 function porNaFrente(box) {
   for (const id of CAMADAS_DO_MEIO) document.getElementById(id).classList.toggle('na-frente', id === box.id);
 }
@@ -2561,10 +2633,11 @@ function esconderMidiaTrilha(box) {
 function renderMidiaTrilha() {
   const box = document.getElementById('midiaTrilha');
   if (!box) return;
+  if (exemploDoMeio('meioTrilha')) return;
   const t = trilhaTelaAtual;
   if (!t || !t.url || settings?.labs?.trilhas !== true) { esconderMidiaTrilha(box); return; }
   cancelarFade(box);
-  box.style.setProperty('--mtr-alt', Math.max(20, Math.min(100, Number(t.escala) || 45)) + 'vh');
+  box.style.setProperty('--mtr-alt', alturaDoMeio('meioTrilha', t.escala));
   box.classList.toggle('telaCheia', t.modo === 'cheia');
   const chave = t.id + '|' + t.url;
   if (box.dataset.chave !== chave) {
@@ -2591,6 +2664,7 @@ function renderMidiaTrilha() {
   }
   aplicarAjustesMidiaTrilha(box, t); // 🚀 v0.87
   box.classList.add('on');
+  acomodarDoMeio('meioTrilha');
 }
 
 function proporcaoDe(el) {
@@ -2601,6 +2675,7 @@ function proporcaoDe(el) {
 function renderMidiaPublico() {
   const box = document.getElementById('midiaPublico');
   if (!box) return;
+  if (exemploDoMeio('meioMidia')) return;
   // 🎞️ v0.198: vale também para o GIF que veio no texto, e cada tipo se liga e desliga. Desligado, o áudio fica
   // dentro do cartão (um motor de som só, o de lá) ou colado nele, nas peças soltas; o resto só tem o nome no cartão
   const m = currentFeaturedMessage && midiaDoMeio(currentFeaturedMessage);
@@ -2614,8 +2689,7 @@ function renderMidiaPublico() {
   const sozinho = tipo === 'gif' || tipo === 'figurinha';
   cancelarFade(box);
   const conf = (settings && settings.midiaTela) || {};
-  const escala = Math.max(20, Math.min(100, Number(conf.escala) || 45));
-  box.style.setProperty('--midia-alt', escala + 'vh');
+  box.style.setProperty('--midia-alt', alturaDoMeio('meioMidia', conf.escala));
   box.classList.toggle('telaCheia', conf.telaCheia === true);
   // Só reconstrói quando a MÍDIA muda — mexer na escala não reinicia o vídeo
   if (midiaPublicoUrl !== m.url) {
@@ -2705,7 +2779,8 @@ function acomodarMidia() {
   const box = document.getElementById('midiaPublico');
   if (midiaAncoraTimer || !box.classList.contains('on')) return;
   box.style.left = box.style.top = '';
-  box.style.setProperty('--midia-alt', Math.max(20, Math.min(100, Number(ajusteDaMidia().escala) || 45)) + 'vh');
+  box.style.setProperty('--midia-alt', alturaDoMeio('meioMidia', ajusteDaMidia().escala));
+  if (acomodarDoMeio('meioMidia')) return; // 🖱️ v0.199: com lugar escolhido, ela fica lá (não desvia do cartão)
   const W = window.innerWidth, H = window.innerHeight, folga = H * 0.02, L = box.offsetWidth, A = box.offsetHeight;
   if (box.classList.contains('telaCheia') || !currentFeaturedMessage || !A) return;
   const entre = (v, de, ate) => Math.max(de, Math.min(ate, v)), y = entre(H * 0.42, A / 2, H - A / 2), ocupado = ocupadoNaTela();
@@ -2730,10 +2805,10 @@ function acomodarMidia() {
 }
 // (a foto só tem tamanho depois de carregar, o cartão cresce quando a transcrição chega, e as outras vão e vêm)
 if (typeof ResizeObserver === 'function') {
-  const olho = new ResizeObserver(() => acomodarMidia());
-  for (const el of [featuredSlot, ...CAMADAS_DO_MEIO.map((id) => document.getElementById(id))]) olho.observe(el);
+  const olho = new ResizeObserver(() => acomodarMeio());
+  for (const el of [featuredSlot, ...Object.values(PECAS_DO_MEIO).map((p) => document.getElementById(p.id))]) olho.observe(el);
 }
-window.addEventListener('resize', acomodarMidia);
+window.addEventListener('resize', acomodarMeio);
 
 // 🎞️ v0.129: «Mídia direta» — o apresentador mostra ao público uma imagem,
 // um vídeo, um áudio ou um embed (YouTube, TikTok, Instagram…) direto de um
@@ -2773,6 +2848,7 @@ function esconderMidiaDireta(box) {
 function renderMidiaDireta() {
   const box = document.getElementById('midiaDireta');
   if (!box) return;
+  if (exemploDoMeio('meioDireta')) return;
   const st = midiaDiretaState;
   const item = st && st.item;
   // 📺 Na prévia do editor esta camada fica de fora (não suja o mapa)
@@ -2781,7 +2857,7 @@ function renderMidiaDireta() {
   // o público não vê nada, e o painel explica o que houve para quem transmite.
   if (PREVIA || !item || !item.url || st.visible !== true || (item.tipo === 'embed' && item.semQuadro)) { esconderMidiaDireta(box); return; }
   cancelarFade(box);
-  box.style.setProperty('--md-alt', Math.max(20, Math.min(100, Number(st.escala) || 45)) + 'vh');
+  box.style.setProperty('--md-alt', alturaDoMeio('meioDireta', st.escala));
   // 📐 v0.132: a proporção que o site pede (retrato no Instagram e no TikTok)
   const prop = Number(item.embed && item.embed.proporcao);
   box.style.setProperty('--md-prop', String(Number.isFinite(prop) && prop > 0.2 && prop < 4 ? prop : 16 / 9));
@@ -3700,9 +3776,16 @@ setInterval(() => {
 // lugares); o cartão pequeno não é afetado. Na prévia do editor não aparece.
 const climaCompletoEl = document.getElementById('climaCompleto');
 let climaCompletoMostrado = false;
+const CLIMA_DE_EXEMPLO = { // 🖱️ v0.199: só no editor
+  visible: true, cidade: EXEMPLO_PREVIA.clima.cidades[0], previsao: {
+    horas: Array.from({ length: 8 }, (_, i) => ({ hora: `2026-01-10T${String(9 + i * 2).padStart(2, '0')}:00`, condicao: ['sol', 'parcial', 'nublado', 'chuva'][i % 4], temp: 22 + (i % 4), chuvaPct: i * 10 })),
+    dias: Array.from({ length: 7 }, (_, i) => ({ data: `2026-01-${10 + i}`, condicao: ['sol', 'parcial', 'nublado', 'chuva'][i % 4], tmax: 29 - (i % 3), tmin: 18 + (i % 2), chuvaPct: 10 + i * 10 })),
+  },
+};
 function showClimaCompleto() {
-  const comp = climaAtual && climaAtual.completo;
-  const visivel = !!(comp && comp.visible && comp.cidade) && !PREVIA;
+  const noEditor = meioNoEditor === 'meioClima'; // 🖱️ v0.199: escolhido no editor, ele aparece lá com um exemplo
+  const comp = noEditor ? CLIMA_DE_EXEMPLO : climaAtual && climaAtual.completo;
+  const visivel = noEditor || (!!(comp && comp.visible && comp.cidade) && !PREVIA);
   if (!visivel) {
     if (!climaCompletoMostrado) return;
     climaCompletoMostrado = false;
@@ -3712,7 +3795,7 @@ function showClimaCompleto() {
     return;
   }
   const conf = settings?.widgets?.clima || {};
-  climaPintarCompleto(climaCompletoEl, comp, climaRetratoDe(climaAtual, comp.cidade), settings?.clima || {}, { fontes: climaAtual.fontes });
+  climaPintarCompleto(climaCompletoEl, comp, climaRetratoDe(climaAtual, comp.cidade), settings?.clima || {}, { fontes: (climaAtual || {}).fontes });
   // as cores e a letra do widget 🌤️ Clima (as mesmas do cartão pequeno)
   climaCompletoEl.style.setProperty('--clc-bg', hexToRgba(conf.bgColor || '#0b1a2e', conf.bgOpacity === undefined ? 0.9 : conf.bgOpacity));
   climaCompletoEl.style.setProperty('--clc-fg', conf.textColor || '#ffffff');
@@ -3725,6 +3808,7 @@ function showClimaCompleto() {
     climaCompletoEl.classList.remove('clc-sai');
     climaCompletoEl.classList.add('clc-entra');
   }
+  acomodarDoMeio('meioClima');
 }
 
 // ---------- 🎅 v0.193.2: «Onde está o Papai Noel» para o público ----------

@@ -1424,6 +1424,13 @@ const OBS_TAMANHOS_ITEM = {
   clima: { w: 19, h: 11 }, // 🌤️ v0.167
   viagem: { w: 29.2, h: 53 }, // 🎅 v0.193.2
   pedidos: { w: 23, h: 44 }, // 🙋 v0.199 (a conta de verdade é a de pedidosCaixa, logo abaixo)
+  // 🖱️ v0.199: as peças do meio da tela (o tamanho de verdade é o do que entrar nelas)
+  meioMidia: { w: 45, h: 45 }, meioDireta: { w: 45, h: 45 }, meioTrilha: { w: 45, h: 45 }, meioFoto: { w: 17, h: 35 }, meioClima: { w: 48, h: 56 },
+};
+// 🖱️ v0.199: o que entra no meio da tela da live: o elemento de cada peça no /overlay e a altura (em %) em que ela fica sem lugar escolhido
+const PECAS_DO_MEIO = {
+  meioMidia: { id: 'midiaPublico', y: 42 }, meioDireta: { id: 'midiaDireta', y: 42 }, meioTrilha: { id: 'midiaTrilha', y: 42 },
+  meioFoto: { id: 'avatarZoom', y: 50 }, meioClima: { id: 'climaCompleto', y: 50 },
 };
 // 🧩 v0.199: este widget está desmontado em peças soltas? (a faixa dos 🙋 Pedidos é uma linha só, correndo: nela não há peça para arrastar)
 function widgetEmPecas(kind, s) {

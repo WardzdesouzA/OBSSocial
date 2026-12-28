@@ -14504,6 +14504,12 @@ const LAYOUT_ITEMS = [
   { key: 'clima', label: '🌤️ Clima', w: 19, h: 11, color: '#ef6c00' }, // 🌤️ v0.167
   { key: 'viagem', label: '🎅 Onde está o Papai Noel', w: 29.2, h: 53, color: '#b3202a' }, // 🎅 v0.193.2
   { key: 'pedidos', label: '🙋 Pedidos', w: 23, h: 44, color: '#b45309' }, // 🙋 v0.199 (o tamanho muda com o modo: ver currentLayoutItems)
+  // 🖱️ v0.199: o que entra no MEIO da tela. A caixinha só vai para o mapa com a ficha dela escolhida (e com um exemplo na prévia)
+  { key: 'meioMidia', label: '🖼️ Mídia do comentário', ...OBS_TAMANHOS_ITEM.meioMidia, color: '#ad1457' },
+  { key: 'meioDireta', label: '🎞️ Mídia direta', ...OBS_TAMANHOS_ITEM.meioDireta, color: '#6a1b9a' },
+  { key: 'meioTrilha', label: '🎛️ Imagem da Mesa de Trilhas', ...OBS_TAMANHOS_ITEM.meioTrilha, color: '#00695c' },
+  { key: 'meioFoto', label: '🔍 Foto ampliada', ...OBS_TAMANHOS_ITEM.meioFoto, color: '#1565c0' },
+  { key: 'meioClima', label: '🌤️ Clima completo', ...OBS_TAMANHOS_ITEM.meioClima, color: '#ef6c00' },
   // 📺 O chat fixo é a página /chat (outra fonte no OBS), mas a posição e o
   // tamanho da coluna são nossos — então ele entra no mapa como os demais
   { key: 'chat', label: '📺 Chat fixo', w: 20, h: 96, color: '#3949ab' },
@@ -14525,7 +14531,9 @@ function viagemNoEditor() { // mudou o tema ou o widget escolhido: o mapa acompa
   if (mudou) renderLayout();
 }
 // 🧩 v0.199: o que não tem o que ajustar agora fica fora do mapa e das fichas (os Pedidos seguem o seletor deles no 🧪 Labs)
-const foraDoEditor = (kind) => (kind === 'viagem' && semViagem()) || (kind === 'pedidos' && !pedLigado());
+const meioNaLista = (kind) => !!PECAS_DO_MEIO[kind] && (kind !== 'meioTrilha' || settings?.labs?.trilhas === true); // 🖱️ v0.199
+const foraDoEditor = (kind) => (kind === 'viagem' && semViagem()) || (kind === 'pedidos' && !pedLigado())
+  || (!!PECAS_DO_MEIO[kind] && (layoutSelected !== kind || !meioNaLista(kind)));
 const MEDIA_ITEM = { key: 'media', label: '🖼️ Moldura de tela inteira', w: 100, h: 100, color: '#607d8b' };
 let layoutDragging = false;
 let layoutSelected = null;
@@ -14599,6 +14607,7 @@ function layoutPosOf(item) {
   }
   const conf = { ...(settings.widgets?.[item.key] || {}), ...(ov || {}) };
   if (conf.position === 'custom') return { x: Number(conf.x) || 0, y: Number(conf.y) || 0 };
+  if (PECAS_DO_MEIO[item.key]) { const t = tamanhoEfetivo(item); return { x: 50 - t.w / 2, y: PECAS_DO_MEIO[item.key].y - t.h / 2 }; } // 🖱️ v0.199
   if (conf.position === 'center') return presetToXY('middle-center', item.w, item.h);
   return presetToXY(conf.position, item.w, item.h);
 }
@@ -14617,7 +14626,7 @@ function layoutScaleOf(item) {
 // 📏 v0.94: o TAMANHO de cada overlay também estava com teto baixo (250%,
 // 200% na moldura). Nenhum overlay fica mais preso: todos vão a 1000%.
 function sizeRangeFor(item) {
-  if (item.key === 'media') return { min: 10, max: 1000 };
+  if (item.key === 'media' || PECAS_DO_MEIO[item.key]) return { min: 10, max: 1000 };
   if (item.key === 'featured') return { min: 25, max: 1000 };
   return { min: 50, max: 1000 };
 }
@@ -14749,6 +14758,35 @@ function renderCamadas() {
   // dos outros overlays somem da barra, mas ainda dá para clicar num deles para
   // trocar o foco (esconder tudo deixaria a barra sem saída).
   const focado = itemEmFoco();
+  // 🖱️ v0.199: o que entra no MEIO da tela fica sempre na frente. A ficha escolhida põe um exemplo no mapa; clicar nela de novo tira
+  for (const item of LAYOUT_ITEMS.filter((i) => meioNaLista(i.key))) {
+    const linha = document.createElement('div');
+    linha.className = 'camada camada--meio' + (layoutSelected === item.key ? ' selecionada' : '');
+    linha.dataset.camada = item.key;
+    linha.title = 'Entra no meio da tela, na frente de tudo. Clique para ver um exemplo no mapa e escolher o lugar e o tamanho';
+    const nome = document.createElement('span');
+    nome.className = 'camada-nome';
+    nome.textContent = item.label;
+    const num = document.createElement('span');
+    num.className = 'camada-num';
+    num.textContent = 'No meio da tela';
+    const centro = document.createElement('button');
+    centro.className = 'camada-centro';
+    centro.textContent = '⌖';
+    centro.title = 'Centralizar na tela (leva este overlay para o meio do canvas)';
+    centro.onclick = (e) => { e.stopPropagation(); centrarItemNaTela(item); };
+    linha.append(nome, num, centro);
+    linha.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      sairModoMedida();
+      layoutSelected = layoutSelected === item.key ? null : item.key;
+      pecaAlvo = pecaSelecionada = null;
+      renderLayout();
+      updateLayoutToolbar();
+      pintarPecaTools();
+    });
+    camadasLista.appendChild(linha);
+  }
   // Da esquerda para a direita = de cima para baixo na pilha da live
   for (const camada of [...ordem].reverse()) {
     const linha = document.createElement('div');
@@ -15106,6 +15144,7 @@ const SELETOR_NA_PREVIA = {
   featured: '#stage, .featured',
   media: '#fullscreenMedia',
   chat: '#chatFixo, .chat-fixo',
+  ...Object.fromEntries(Object.entries(PECAS_DO_MEIO).map(([k, p]) => [k, '#' + p.id])), // 🖱️ v0.199
 };
 const seletorDaPrevia = (item) => SELETOR_NA_PREVIA[item]
   || `.widget[data-widget="${String(item).replace(/[^a-z]/gi, '')}"]`;
@@ -15118,6 +15157,8 @@ function focarPrevia(quadro) {
     if (!doc || !doc.head) return;
     const daViagem = quadro.contentWindow.previaViagem;
     if (daViagem) daViagem(!semViagem()); // 🎅 v0.193.2
+    const doMeio = quadro.contentWindow.previaMeio;
+    if (doMeio) doMeio(meioNaLista(layoutSelected) ? layoutSelected : null); // 🖱️ v0.199
     const regras = [];
     // 🧩 O widget com peças soltas aparece AQUI mesmo sem ter dado nenhum,
     // para dar onde arrastar as peças dele. Isso é só do editor: na live ele
@@ -15133,7 +15174,7 @@ function focarPrevia(quadro) {
     const foco = itemEmFoco();
     if (foco) {
       const fora = ['featured', 'media', 'chat', ...Object.keys(PECAS_WIDGETS_NOMES),
-        'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio']
+        'qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'aviso', 'relogio', ...Object.keys(PECAS_DO_MEIO)]
         .filter((k, i, a) => a.indexOf(k) === i && k !== foco)
         .map(seletorDaPrevia);
       regras.push(`${fora.join(', ')} { visibility: hidden !important; }`);
@@ -17229,6 +17270,7 @@ function renderLayout() {
   // fora do ar) vale a estimativa; no meio de uma animação vale a última
   // medida boa, e o mapa se remede logo depois.
   const itensTodos = currentLayoutItems();
+  if (layoutSelected && !itensTodos.some((i) => i.key === layoutSelected)) layoutSelected = null; // (o escolhido saiu: desligado no 🧪 Labs, apagado…)
   for (const item of itensTodos) {
     const m = medirItemNaPrevia(item);
     if (m === 'animando') { if (!ultimaMedidaItem[item.key]) agendarRemedida(); else agendarRemedida(); }
@@ -17925,6 +17967,7 @@ let ultimaMedidaItem = {}; // key → { x, y, w, h, esc } em % da tela
 function seletorDoItemNaPrevia(item) {
   if (item.key === 'featured') return '.featured';
   if (item.key === 'media' || item.key === 'chat') return null; // a moldura e o chat não se medem aqui
+  if (PECAS_DO_MEIO[item.key]) return '#' + PECAS_DO_MEIO[item.key].id; // 🖱️ v0.199
   if (item.extra) return `.widget[data-widget="${item.extra}"][data-instance="${item.id}"]`;
   return `.widget[data-widget="${item.key}"]:not([data-extra])`;
 }
@@ -17970,7 +18013,7 @@ function medirItemNaPrevia(item) {
     let ref = null;
     if (item.key === 'featured') { ref = refDoDestaqueNaPrevia(doc); el = ref && ref.el; }
     if (!el || el.dataset.leaving) return null;
-    if (item.key !== 'featured' && !el.classList.contains('visible')) return null;
+    if (item.key !== 'featured' && !PECAS_DO_MEIO[item.key] && !el.classList.contains('visible')) return null; // (a do meio só tem tamanho quando aparece)
     const anima = (n) => typeof n.getAnimations === 'function' && n.getAnimations().some((a) => a.playState === 'running');
     if (anima(el) || (ref && anima(ref.card))) return 'animando';
     const r = el.getBoundingClientRect();
