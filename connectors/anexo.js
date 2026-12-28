@@ -3,7 +3,8 @@
 // as telas dizem o que a pessoa mandou, e o painel, por que o arquivo não veio.
 const GRANDE_DEMAIS = 'passa do tamanho máximo';
 const NAO_GUARDOU = 'não deu para guardar no disco';
-const CAIU = 'a conexão caiu no meio do download'; // (o nome que o sistema dá à queda fica só no terminal)
+const CAIU = 'a conexão caiu no meio do download';
+const QUEDA = /^(ECONN|ENOTFOUND|EAI_|ETIMEDOUT|EPIPE|EHOST|ENET|ERR_NETWORK|ERR_STREAM_PREMATURE_CLOSE|UND_ERR_)/; // (como o sistema a chama)
 
 // Nem o painel nem o terminal mostram o endereço do arquivo, que pode levar a chave da conexão
 const semEndereco = (err) => String(err && err.message ? err.message : err)
@@ -12,9 +13,16 @@ const semEndereco = (err) => String(err && err.message ? err.message : err)
 
 const tipoDoMime = (mime) => ({ image: 'imagem', video: 'video', audio: 'audio' }[String(mime || '').split('/')[0]] || 'arquivo');
 
+// O que o painel mostra. (a biblioteca do WhatsApp diz do jeito dela o que o servidor respondeu)
+function motivoDe(err, detalhe) {
+  const respondeu = err?.response?.status || (/^Failed to fetch/.test(err?.message) && err.output?.statusCode);
+  if (respondeu) return `o servidor respondeu ${respondeu}`;
+  return QUEDA.test(err?.code || err?.cause?.code) ? CAIU : detalhe;
+}
+
 // `como`: { tipo, nome, gif } do anexo; `ficha`: o retrato técnico dele, sem nada da pessoa
 function naoVeio(rede, como, err, ficha) {
-  const detalhe = semEndereco(err), motivo = err?.code ? CAIU : detalhe, tipo = como.gif ? 'gif' : como.nome === 'figurinha' ? 'figurinha' : como.tipo || 'arquivo';
+  const detalhe = semEndereco(err), motivo = motivoDe(err, detalhe), tipo = como.gif ? 'gif' : como.nome === 'figurinha' ? 'figurinha' : como.tipo || 'arquivo';
   console.error(`  ⚠️ ${rede}: não consegui baixar «${como.nome}» de uma mensagem — ${detalhe}. [${ficha}]`);
   return { tipo, nome: como.nome, falhou: motivo, ficha };
 }

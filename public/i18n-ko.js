@@ -4843,8 +4843,6 @@ window.OBS_I18N_DICTS.ko = {
     "Ver na aba Moderação": "채팅 관리 탭에서 보기",
   },
   padroes: [
-    // 📦 v0.198: o arquivo que não chegou
-    [/^o servidor respondeu (\d+)$/, "서버의 응답은 $1였어요"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ 채팅에 표시되지 않는 보상: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 비트"],

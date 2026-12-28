@@ -4843,8 +4843,6 @@ window.OBS_I18N_DICTS.zh = {
     "Ver na aba Moderação": "在「聊天管理」标签页查看",
   },
   padroes: [
-    // 📦 v0.198: o arquivo que não chegou
-    [/^o servidor respondeu (\d+)$/, "服务器返回了 $1"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ 不会出现在聊天中的奖励：$1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 $2"],

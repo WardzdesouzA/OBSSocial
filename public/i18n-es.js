@@ -4843,8 +4843,6 @@ window.OBS_I18N_DICTS.es = {
     "Ver na aba Moderação": "Ver en la pestaña Moderación",
   },
   padroes: [
-    // 📦 v0.198: o arquivo que não chegou
-    [/^o servidor respondeu (\d+)$/, "el servidor respondió $1"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ Recompensas que no aparecen en el chat: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 $2"],

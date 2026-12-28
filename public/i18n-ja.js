@@ -4843,8 +4843,6 @@ window.OBS_I18N_DICTS.ja = {
     "Ver na aba Moderação": "モデレーションのタブで見る",
   },
   padroes: [
-    // 📦 v0.198: o arquivo que não chegou
-    [/^o servidor respondeu (\d+)$/, "サーバーの応答は $1 でした"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ チャットに表示されない報酬: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 ビッツ"],

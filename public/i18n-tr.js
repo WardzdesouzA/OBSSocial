@@ -4843,8 +4843,6 @@ window.OBS_I18N_DICTS.tr = {
     "Ver na aba Moderação": "Moderasyon sekmesinde gör",
   },
   padroes: [
-    // 📦 v0.198: o arquivo que não chegou
-    [/^o servidor respondeu (\d+)$/, "sunucu $1 yanıtını verdi"],
     // 🪙 v0.195: moedas no chat e o porquê das conexões
     [/^⚠️ Recompensas que não aparecem no chat: (\d+)$/, "⚠️ Sohbette görünmeyen ödüller: $1"],
     [/^([\d.,\s]+) (Bits?)$/, "$1 Bit"],
