@@ -2080,7 +2080,7 @@
     <div class="card" id="cardWidgets" data-pagina="personalizar">
       <h3>🧩 Personalizar widgets da tela <span class="hist-btns" data-section="widget"><button data-act="undo" title="Voltar (desfazer o último ajuste)">◀</button><button data-act="redo" title="Avançar (refazer)">▶</button><button data-act="reset" title="Voltar ao padrão original">↺</button></span></h3>
       <div class="hint aviso-festa" data-festa-em="widgets" hidden>📅 Os overlays estão com o tema da festa. As cores, os cantos e a fonte que você mudar aqui só aparecem quando ela acabar, ou se você a pausar em 🎨 Temas → 📅 Temas por temporada.</div>
-      <div class="hint">Cada widget (QR, sorteio, likômetro, winstreak, audiência, avisos, relógio, clima e a viagem do Papai Noel) pode ser personalizado por completo: posição, tamanho, cores, animações de entrada e de saída, ⏱️ tempo de tela, mídia própria de fundo e CSS. Escolha o widget na lista e mexa à vontade — tudo salva sozinho e muda na tela na hora.</div>
+      <div class="hint">Cada widget (QR, sorteio, likômetro, winstreak, audiência, avisos, relógio, clima, pedidos e a viagem do Papai Noel) pode ser personalizado por completo: posição, tamanho, cores, animações de entrada e de saída, ⏱️ tempo de tela, mídia própria de fundo e CSS. Escolha o widget na lista e mexa à vontade — tudo salva sozinho e muda na tela na hora.</div>
       <div class="field">
         <label>Qual widget personalizar</label>
         <select id="w-select">
@@ -2212,6 +2212,67 @@
           <select id="w-vnPais"><option value="auto">O país do fuso horário</option><option value="">Nenhum país</option></select>
           <label style="margin-top:10px">Quantas cidades dele: <b id="w-vnCidades-val">4</b></label>
           <input type="range" id="w-vnCidades" min="0" max="11" step="1">
+        </div>
+            <div id="w-pedidosFmt-wrap" style="align-self:start">
+          <label style="margin-top:18px" for="w-pdModo">Como os pedidos aparecem</label>
+          <select id="w-pdModo">
+            <option value="lista">📋 Lista: o da vez e os próximos</option>
+            <option value="atual">🎯 Só o da vez</option>
+            <option value="rodizio">🔄 Rodízio: o da vez e os próximos, um de cada vez</option>
+            <option value="faixa">📰 Faixa: uma linha correndo pela tela</option>
+          </select>
+          <div data-pd="lista rodizio faixa">
+          <label style="margin-top:10px" for="w-pdQuantos">Quantos próximos</label>
+          <select id="w-pdQuantos"><option value="0">Nenhum</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="10">10</option><option value="12">12</option><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="50">50</option><option value="todos">Todos</option></select>
+          </div>
+          <div class="hint" data-pd="lista" style="margin:4px 0 0">Aparecem os que couberem na tela, e o widget diz quantos faltam.</div>
+          <div data-pd="rodizio">
+          <label style="margin-top:10px">Troca de próximo a cada: <b id="w-pdSegundos-val">6</b> s</label>
+          <input type="range" id="w-pdSegundos" min="2" max="120" step="1">
+          </div>
+          <div data-pd="faixa">
+          <label style="margin-top:10px">Velocidade da faixa: <b id="w-pdVelocidade-val">80</b> px por segundo</label>
+          <input type="range" id="w-pdVelocidade" min="10" max="600" step="1">
+          <label style="margin-top:10px">Largura da faixa: <b id="w-pdFaixa-val">100</b>% da tela</label>
+          <input type="range" id="w-pdFaixa" min="10" max="100" step="1">
+          </div>
+          <div data-pd="lista atual rodizio" data-pd-solto="nao">
+          <label style="margin-top:10px">Largura do cartão: <b id="w-pdLargura-val">400</b> px</label>
+          <input type="range" id="w-pdLargura" min="160" max="1900" step="1">
+          </div>
+          <div data-pd="lista atual rodizio faixa" data-pd-solto="nao">
+          <label style="margin-top:10px">O que aparece no widget</label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdTitulo" class="sw"> <span>Título</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdEstado" class="sw"> <span>Se os pedidos estão abertos</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdRetrato" class="sw"> <span>Retrato do personagem</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdPersonagem" class="sw"> <span>Nome do personagem</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdQuem" class="sw"> <span>Quem pediu</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdPartidas" class="sw"> <span>Quantas partidas faltam</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdBuild" class="sw"> <span>Build</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdAddons" class="sw"> <span>Add-ons</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdOutros" class="sw"> <span>Outros itens (oferenda, mapa…)</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdRodape" class="sw"> <span>Como pedir</span></label>
+          </div>
+          <div class="hint" data-pd="lista atual rodizio" data-pd-solto="sim" style="margin:10px 0 0">🧩 Com as peças soltas, cada parte se esconde no 👁 dela, em 🖱️ Organizar a tela.</div>
+          <div data-pd="lista rodizio faixa">
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdRetratoProximos" class="sw"> <span>Retrato, nos próximos</span></label>
+          <label class="check lab-toggle"><input type="checkbox" id="w-pdQuemProximos" class="sw"> <span>Quem pediu, nos próximos</span></label>
+          </div>
+          <label style="margin-top:10px" for="w-pdItens">Perks, add-ons e outros itens</label>
+          <select id="w-pdItens">
+            <option value="ambos">Imagem e nome</option>
+            <option value="imagem">Só a imagem</option>
+            <option value="nome">Só o nome</option>
+          </select>
+          <label style="margin-top:10px">Tamanho das imagens: <b id="w-pdImagem-val">100</b>%</label>
+          <input type="range" id="w-pdImagem" min="40" max="400" step="1">
+          <label style="margin-top:10px" for="w-pdTituloTexto">Texto do título (vazio = «🙋 Pedidos»)</label>
+          <input type="text" id="w-pdTituloTexto" maxlength="300" autocomplete="off">
+          <label style="margin-top:10px" for="w-pdRodapeTexto">Texto de como pedir (vazio = automático, pelo que estiver aberto)</label>
+          <input type="text" id="w-pdRodapeTexto" maxlength="300" autocomplete="off">
+          <label class="check lab-toggle" style="margin-top:10px"><input type="checkbox" id="w-pdSumirVazio" class="sw"> <span>Sair da tela enquanto não houver pedido</span></label>
+          <div class="hint" style="margin:8px 0 0">O nome de quem pediu, o valor, as imagens, o idioma dos nomes e o aviso de direitos se escolhem na página dos Pedidos.</div>
+          <a class="btn-link" href="#sec-pedidos/pedNomesCard" style="align-self:flex-start">🙋 Ir para os Pedidos</a>
         </div>
             <div id="w-painelBtn-wrap" style="display:none">
           <label class="check lab-toggle" style="margin-top:18px"><input type="checkbox" id="w-painelBtn" class="sw" data-painel-mostrar=""> <span>🧰 Mostrar o botão desta ferramenta na barra do painel</span></label>
@@ -2587,6 +2648,7 @@
         <option value="raffle">🎁 Sorteio</option>
         <option value="winstreak">🏆 Winstreak</option>
         <option value="audience">👥 Audiência</option>
+        <option value="pedidos">🙋 Pedidos</option>
       </select>
       <button id="exemploBtn" class="icon-btn" style="width:auto;min-width:122px;padding:0 10px;font-size:13px">🧪 Exemplo</button>
       <label id="exemploTamWrap" style="visibility:hidden" title="Tamanho do comentário de exemplo, em letras — para testar se um comentário comprido cabe no seu overlay (muda no ar na hora)">✍️ letras
@@ -2773,6 +2835,7 @@
           <option value="relogio">🕐 Relógio / cronômetro / timer</option>
           <option value="clima">🌤️ Clima</option>
           <option value="viagem">🎅 Onde está o Papai Noel</option>
+          <option value="pedidos">🙋 Pedidos</option>
         </select>
       </div>
       <div id="aov-linhas"></div>
@@ -3515,6 +3578,18 @@
         <div class="ped-alerta" id="pedAlerta" style="display:none"></div>
       </div>
     </div>
+    <div class="card" id="pedTelaCard" data-pagina="pedidos">
+      <h3>📺 Na tela da live</h3>
+      <div class="hint">Um widget com o pedido da vez, os próximos e como pedir. Ele só entra na live quando você mandar: por aqui, pelo 🙋 do painel ou por uma tecla do Stream Deck.</div>
+      <div class="ped-linha">
+        <button type="button" id="pedTelaBtn" aria-pressed="false">📺 Mostrar na tela</button>
+        <span class="ped-status" id="pedTelaStatus" role="status" style="margin:0"></span>
+      </div>
+      <div class="ped-linha" style="margin-top:6px">
+        <a class="btn-link" href="#sec-personalizar/cardWidgets/pedidos">🧩 Personalizar o widget</a>
+        <a class="btn-link" href="#sec-widgets">🖱️ Organizar a tela</a>
+      </div>
+    </div>
     <div class="card" id="pedJogoCard" data-pagina="pedidos">
       <h3>🎮 Jogo</h3>
       <div class="hint">Cada jogo tem o seu catálogo: os personagens, os itens e o que mais a pessoa pode pedir, com os nomes nos idiomas que você quiser e os apelidos. É por ele que o OBS Social entende cada pedido.</div>
@@ -3707,7 +3782,6 @@
       </div>
       <label class="check"><input type="checkbox" class="sw" id="ped-nomeNaTela"> <span>📺 Mostrar o nome de quem pediu na tela</span></label>
       <label class="check"><input type="checkbox" class="sw" id="ped-valorNaTela"> <span>📺 Mostrar o valor do pedido pago na tela</span></label>
-      <div class="hint">📺 O widget dos Pedidos na tela chega numa próxima versão: estas duas escolhas já ficam guardadas para ele.</div>
       <label class="check"><input type="checkbox" class="sw" id="ped-viewerVeValores"> <span>👀 Quem só assiste pela rede vê os valores e a lista «a devolver»</span></label>
       <label class="check" style="margin-bottom:0"><input type="checkbox" class="sw" id="ped-fullVeValores"> <span>🔑 Quem entra com a senha (ou com a liberdade total) vê os valores</span></label>
     </div>
@@ -3717,7 +3791,7 @@
       <div class="field">
         <label>Onde mostrar</label>
         <label class="check"><input type="checkbox" class="sw" id="ped-imagens-painel"> <span>🖥️ No painel</span></label>
-        <label class="check"><input type="checkbox" class="sw" id="ped-imagens-tela"> <span>📺 Na tela (no widget, que chega numa próxima versão)</span></label>
+        <label class="check"><input type="checkbox" class="sw" id="ped-imagens-tela"> <span>📺 Na tela da live</span></label>
         <label class="check"><input type="checkbox" class="sw" id="ped-imagens-pagos"> <span>💰 Nos pedidos pagos</span></label>
         <div class="ped-linha" style="margin:4px 0 0"><span class="ped-jogo-info">Tudo de uma vez:</span> <button class="ped-mini" id="ped-imagensNenhuma">🙈 Esconder todas</button> <button class="ped-mini" id="ped-imagensTodas">🖼️ Mostrar todas</button></div>
       </div>
@@ -4686,6 +4760,7 @@ const hub = connectHub((event) => {
       // 🌤️ v0.167: o Clima (retrato) e as fontes (só «tem chave»)
       climaEstadoCfg = event.clima || null;
       viagemNaTela = !!(event.viagem && event.viagem.visible); // 🎅 v0.193.2
+      pedPintarTela(event.pedidosTela); // 🙋 v0.199
       cfgClimaChaves = event.climaChaves || null;
       fillClimaConf();
       // Memória das conexões: preenche os campos com o que foi usado da última vez
@@ -4893,6 +4968,9 @@ const hub = connectHub((event) => {
     case 'viagem': // 🎅 v0.193.2
       viagemNaTela = !!(event.viagem && event.viagem.visible);
       renderLayout();
+      break;
+    case 'pedidosTela': // 🙋 v0.199
+      pedPintarTela(event.tela);
       break;
     // 🌤️ v0.167: Clima
     case 'clima':
@@ -5793,7 +5871,7 @@ function audioUsage(url) {
   const usos = [];
   if ((cfgTrilhas || []).some((t) => norm(t.url) === alvo)) usos.push('🎵 Mesa de trilhas');
   // 🔊 v0.155: os sons dos overlays (todos os momentos) moram em audiosOverlay
-  const nomes = { featured: '💬 destaque', midia: '📎 mídia do inscrito', qr: '📱 QR Code', raffle: '🎁 sorteio', likemeter: '📊 likômetro', audience: '👥 audiência', winstreak: '🏆 winstreak', aviso: '📢 avisos', relogio: '🕐 relógio/timer', clima: '🌤️ clima', viagem: '🎅 Onde está o Papai Noel' };
+  const nomes = { featured: '💬 destaque', midia: '📎 mídia do inscrito', qr: '📱 QR Code', raffle: '🎁 sorteio', likemeter: '📊 likômetro', audience: '👥 audiência', winstreak: '🏆 winstreak', aviso: '📢 avisos', relogio: '🕐 relógio/timer', clima: '🌤️ clima', viagem: '🎅 Onde está o Papai Noel', pedidos: '🙋 Pedidos' };
   for (const [chave, conf] of Object.entries(settings?.audiosOverlay || {})) {
     for (const [momento, s] of Object.entries(conf || {})) {
       if (s && norm(s.url) === alvo) usos.push(`🔊 ${nomes[chave] || chave} (${momento})`);
@@ -9731,6 +9809,16 @@ function pedReceberInit(event) {
   pedPintarDbd();
   if (pedDbd && !pedDbd.rodando && pedDbd.fim && pedDbd.fim.jogo === pedSel.jogo) pedMostrarDbdFim(pedDbd.fim);
 }
+// 🙋 v0.199: o widget na live, com o mesmo botão que mostra e esconde
+let pedNaTela = false;
+function pedPintarTela(tela) {
+  pedNaTela = !!(tela && tela.visible);
+  const b = document.getElementById('pedTelaBtn');
+  b.textContent = pedNaTela ? '🙈 Tirar da tela' : '📺 Mostrar na tela';
+  b.setAttribute('aria-pressed', pedNaTela);
+  pedStatus('pedTelaStatus', pedNaTela ? '🔴 Está na live agora.' : '');
+}
+document.getElementById('pedTelaBtn').addEventListener('click', () => pedOp({ type: 'pedidosTelaToggle', visible: !pedNaTela }, 'pedTelaStatus'));
 // A fila: aqui só importam o arquivo travado e o jogo em uso
 function pedRenderEstado() {
   const box = document.getElementById('pedAlerta');
@@ -9810,6 +9898,12 @@ function pedRenderJogos() {
     v.className = 'hint';
     v.style.margin = '0';
     v.textContent = '⚠️ Os pedidos estão num jogo sem catálogo: clique em ✔ Usar nos pedidos num dos seus jogos.';
+    box.appendChild(v);
+  } else if (pedCatalogoDe(emUso).itens === 0) { // 🙋 v0.199: é por isso que «nenhum item» é reconhecido
+    const v = document.createElement('div');
+    v.className = 'hint';
+    v.style.margin = '0';
+    v.textContent = '⚠️ O catálogo do jogo em uso está vazio, e sem ele nenhum pedido é reconhecido. Baixe do site oficial (Dead by Daylight), importe uma planilha ou adicione os itens em 📚 Catálogo.';
     box.appendChild(v);
   }
   for (const c of pedCatalogos) {
@@ -10709,7 +10803,7 @@ const PED_STATUS_DA_OP = new Map([
   ['pedidosCatalogoLer', 'pedCatStatus'], ['pedidosCatalogoItem', 'pedCatStatus'], ['pedidosCatalogoItemApagar', 'pedCatStatus'],
   ['pedidosCatalogoTipo', 'pedCatStatus'], ['pedidosCatalogoTipoApagar', 'pedCatStatus'], ['pedidosCatalogoImagem', 'pedCatStatus'],
   ['pedidosCatalogoImagens', 'pedCatStatus'], ['pedidosDbdAtualizar', 'pedDbdResultado'], ['pedidosDbdCancelar', 'pedDbdResultado'],
-  ['pedidosRecomecar', ''],
+  ['pedidosRecomecar', ''], ['pedidosTelaToggle', 'pedTelaStatus'], // 🙋 v0.199
 ]);
 const PED_OK = new Map([
   ['pedidosCatalogoCriar', 'Jogo criado: monte o catálogo abaixo.'], ['pedidosCatalogoRenomear', 'Nome do jogo trocado.'],
@@ -13097,6 +13191,11 @@ const WIDGET_FIELDS = {
   // 🎅 v0.193.2
   vnTitulo: 'checked', vnMapa: 'checked', vnUltima: 'checked', vnProxima: 'checked', vnDepois: 'checked', vnPresentes: 'checked', vnFim: 'checked', vnRodape: 'checked',
   vnPais: 'value', vnCidades: 'valueAsNumber',
+  // 🙋 v0.199
+  pdModo: 'value', pdQuantos: 'value', pdSegundos: 'valueAsNumber', pdVelocidade: 'valueAsNumber', pdLargura: 'valueAsNumber', pdFaixa: 'valueAsNumber',
+  pdTitulo: 'checked', pdEstado: 'checked', pdRetrato: 'checked', pdPersonagem: 'checked', pdQuem: 'checked', pdPartidas: 'checked', pdBuild: 'checked',
+  pdAddons: 'checked', pdOutros: 'checked', pdRodape: 'checked', pdRetratoProximos: 'checked', pdQuemProximos: 'checked', pdSumirVazio: 'checked',
+  pdItens: 'value', pdImagem: 'valueAsNumber', pdTituloTexto: 'value', pdRodapeTexto: 'value',
 };
 const wSelect = document.getElementById('w-select');
 let fillingWidget = false;
@@ -13141,12 +13240,16 @@ const WIDGET_BASE_OPTIONS = [
   ['relogio', '🕐 Relógio / cronômetro / timer'],
   ['clima', '🌤️ Clima'], // 🌤️ v0.167
   ['viagem', '🎅 Onde está o Papai Noel'], // 🎅 v0.193.2
+  ['pedidos', '🙋 Pedidos'], // 🙋 v0.199 (só com a função ligada no 🧪 Labs)
 ];
+const widgetNaLista = (kind) => kind !== 'pedidos' || pedLigado();
+let widgetPendente = null; // o atalho pediu um widget que só o 🧪 Labs diz se existe, antes de as settings chegarem
 
 function rebuildWidgetSelect() {
   const current = wSelect.value;
   wSelect.innerHTML = '';
   for (const [value, label] of WIDGET_BASE_OPTIONS) {
+    if (!widgetNaLista(value)) continue;
     const option = document.createElement('option');
     option.value = value;
     option.textContent = label;
@@ -13174,7 +13277,9 @@ function rebuildWidgetSelect() {
     option.textContent = `📢 Aviso ${i + 1} (adicional${rotuloDoAviso(a, i)})`;
     wSelect.appendChild(option);
   });
-  if ([...wSelect.options].some((o) => o.value === current)) wSelect.value = current;
+  const quer = settings && widgetPendente || current;
+  if (settings) widgetPendente = null;
+  if ([...wSelect.options].some((o) => o.value === quer)) wSelect.value = quer;
   fillWidgetForm();
 }
 
@@ -13191,10 +13296,10 @@ function rotuloDoAviso(a, i) {
 const SO_DO_WIDGET = {
   'w-qr-wrap': ['qr'], 'w-layout-wrap': ['raffle'], 'w-viewersColor-wrap': ['likemeter'], 'w-likesColor-wrap': ['likemeter'],
   'w-mode-wrap': ['audience'], 'w-showIcon-wrap': ['audience'], 'w-numbersSide-wrap': ['audience'],
-  // o relógio e a viagem também usam a fonte, o tamanho da letra e o negrito do aviso; o resto da formatação é só do aviso
-  'w-avisoFmt-wrap': ['aviso', 'relogio', 'viagem'], 'w-relogioFmt-wrap': ['relogio'], 'w-viagemFmt-wrap': ['viagem'],
+  // o relógio, a viagem e os pedidos também usam a fonte, o tamanho da letra e o negrito do aviso; o resto da formatação é só do aviso
+  'w-avisoFmt-wrap': ['aviso', 'relogio', 'viagem', 'pedidos'], 'w-relogioFmt-wrap': ['relogio'], 'w-viagemFmt-wrap': ['viagem'], 'w-pedidosFmt-wrap': ['pedidos'],
   'w-painelBtn-wrap': ['qr', 'likemeter', 'audience', 'winstreak', 'aviso'],
-  'w-pecas-wrap': ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima', 'viagem'],
+  'w-pecas-wrap': ['qr', 'raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'clima', 'viagem', 'pedidos'],
 };
 function fillWidgetForm() {
   if (!settings || !settings.widgets) return;
@@ -13208,6 +13313,10 @@ function fillWidgetForm() {
   // Posicao dos adicionais e so por arrasto no 🖱️
   const positionField = document.getElementById('w-position').closest('div');
   if (positionField) positionField.style.display = inst ? 'none' : '';
+  if (kind === 'pedidos') { // (uma quantidade fora da lista também aparece)
+    const sel = document.getElementById('w-pdQuantos'), quer = String(conf.pdQuantos ?? '');
+    if (quer && ![...sel.options].some((o) => o.value === quer)) sel.append(new Option(quer, quer));
+  }
   for (const [key, prop] of Object.entries(WIDGET_FIELDS)) {
     const el = document.getElementById('w-' + key);
     if (!el) continue;
@@ -13229,13 +13338,14 @@ function fillWidgetForm() {
     OBS_SANFONA.arrumar('bloco:cardWidgets');
   }
   if (kindForWraps === 'viagem') preencherPaises();
-  const soFonte = kindForWraps === 'relogio' || kindForWraps === 'viagem';
+  pintarCamposDosPedidos();
+  const soFonte = ['relogio', 'viagem', 'pedidos'].includes(kindForWraps);
   for (const id of ['w-maxWidth', 'w-lineHeight', 'w-align', 'w-italic', 'w-underline', 'w-uppercase', 'w-textShadow']) {
     const el = document.getElementById(id), campo = el.closest('.range-wrap') || el; // (a barra mora com a caixinha do valor exato)
     for (const x of [el, campo, el.closest('label') || campo.previousElementSibling]) x.style.display = soFonte ? 'none' : '';
   }
   for (const key of ['scale', 'borderRadius', 'bgOpacity', 'fontSize', 'maxWidth', 'lineHeight', 'pecasLargura', 'pecasAltura', 'vnCidades',
-    'qrFundoOpacidade', 'qrMargem', 'qrRespiro']) {
+    'pdSegundos', 'pdVelocidade', 'pdLargura', 'pdFaixa', 'pdImagem', 'qrFundoOpacidade', 'qrMargem', 'qrRespiro']) {
     const label = document.getElementById(`w-${key}-val`);
     const el = document.getElementById('w-' + key);
     if (label && el) label.textContent = el.value;
@@ -13261,6 +13371,32 @@ function preencherPaises() {
   });
 }
 OBS_I18N.aoMudar(() => { if (document.getElementById('w-vnPais').dataset.lingua) preencherPaises(); });
+
+// 🙋 v0.199: só fica à vista o que vale no modo escolhido (o da vez não tem próximos, a faixa não tem peças para soltar)
+function pintarCamposDosPedidos() {
+  const w = settings?.widgets?.pedidos || {}, aqui = wSelect.value === 'pedidos';
+  const modo = aqui ? document.getElementById('w-pdModo').value : w.pdModo || 'lista';
+  const solto = modo !== 'faixa' && (aqui ? document.getElementById('w-pecasLivre').checked : w.pecasLivre === true);
+  for (const el of document.querySelectorAll('#w-pedidosFmt-wrap [data-pd]')) {
+    el.style.display = el.dataset.pd.split(' ').includes(modo) && el.dataset.pdSolto !== (solto ? 'nao' : 'sim') ? '' : 'none';
+  }
+  if (aqui) document.getElementById('w-pecas-wrap').style.display = modo === 'faixa' ? 'none' : '';
+}
+// A faixa é uma linha de ponta a ponta: ela vai para a base da tela (ou para o alto, se era lá que o cartão estava). Saindo dela, o
+// cartão volta para onde estava. É um ajuste só: o ◀ desfaz os dois
+let pdAntesDaFaixa = null;
+document.getElementById('w-pdModo').addEventListener('input', (e) => {
+  const lugar = document.getElementById('w-position'), w = settings?.widgets?.pedidos || {};
+  if (e.target.value === 'faixa' && !pdAntesDaFaixa) {
+    pdAntesDaFaixa = lugar.value;
+    lugar.value = /^top-/.test(lugar.value) || (lugar.value === 'custom' && Number(w.y) < 35) ? 'top-center' : 'bottom-center';
+  } else if (e.target.value !== 'faixa') {
+    if (/^(top|bottom)-center$/.test(lugar.value) && (pdAntesDaFaixa || w.pdModo === 'faixa')) lugar.value = pdAntesDaFaixa || defaultSettings?.widgets?.pedidos?.position || 'middle-right';
+    pdAntesDaFaixa = null;
+  }
+  pintarCamposDosPedidos();
+});
+document.getElementById('w-pecasLivre').addEventListener('input', pintarCamposDosPedidos);
 
 function rebuildWidgetMediaOptions() {
   const select = document.getElementById('w-mediaUrl');
@@ -13363,7 +13499,8 @@ for (const botao of document.querySelectorAll('.qr-preset')) {
 let widgetTimer = null;
 function pushWidgetSettings() {
   if (fillingWidget) return;
-  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'qrFundoOpacidade', 'qrMargem', 'qrRespiro', 'vnCidades']) {
+  for (const key of ['scale', 'borderRadius', 'bgOpacity', 'qrFundoOpacidade', 'qrMargem', 'qrRespiro', 'vnCidades',
+    'pdSegundos', 'pdVelocidade', 'pdLargura', 'pdFaixa', 'pdImagem']) {
     const label = document.getElementById(`w-${key}-val`);
     const el = document.getElementById('w-' + key);
     if (label && el) label.textContent = el.value;
@@ -13376,7 +13513,7 @@ function pushWidgetSettings() {
     const conf = {};
     for (const [key, prop] of Object.entries(WIDGET_FIELDS)) {
       const el = document.getElementById('w-' + key);
-      if (!el) continue;
+      if (!el || (key.startsWith('pd') && kind !== 'pedidos')) continue; // (o que é só dos Pedidos não entra nos outros widgets)
       if (prop === 'checked') { conf[key] = el.checked; continue; }
       const value = prop === 'valueAsNumber' ? el.valueAsNumber : el.value;
       if (prop === 'valueAsNumber' && !Number.isFinite(value)) continue;
@@ -14366,6 +14503,7 @@ const LAYOUT_ITEMS = [
   { key: 'relogio', label: '🕐 Relógio', w: 14, h: 9, color: '#00838f' },
   { key: 'clima', label: '🌤️ Clima', w: 19, h: 11, color: '#ef6c00' }, // 🌤️ v0.167
   { key: 'viagem', label: '🎅 Onde está o Papai Noel', w: 29.2, h: 53, color: '#b3202a' }, // 🎅 v0.193.2
+  { key: 'pedidos', label: '🙋 Pedidos', w: 23, h: 44, color: '#b45309' }, // 🙋 v0.199 (o tamanho muda com o modo: ver currentLayoutItems)
   // 📺 O chat fixo é a página /chat (outra fonte no OBS), mas a posição e o
   // tamanho da coluna são nossos — então ele entra no mapa como os demais
   { key: 'chat', label: '📺 Chat fixo', w: 20, h: 96, color: '#3949ab' },
@@ -14386,6 +14524,8 @@ function viagemNoEditor() { // mudou o tema ou o widget escolhido: o mapa acompa
   viagemNoMapa = ve;
   if (mudou) renderLayout();
 }
+// 🧩 v0.199: o que não tem o que ajustar agora fica fora do mapa e das fichas (os Pedidos seguem o seletor deles no 🧪 Labs)
+const foraDoEditor = (kind) => (kind === 'viagem' && semViagem()) || (kind === 'pedidos' && !pedLigado());
 const MEDIA_ITEM = { key: 'media', label: '🖼️ Moldura de tela inteira', w: 100, h: 100, color: '#607d8b' };
 let layoutDragging = false;
 let layoutSelected = null;
@@ -14486,7 +14626,11 @@ function currentLayoutItems() {
   const items = [];
   // A moldura só existe no mapa com a arte própria ligada no 🧪 Labs
   if (settings?.mediaFullscreen) items.push(MEDIA_ITEM);
-  const all = items.concat(LAYOUT_ITEMS.filter((i) => i.key !== 'viagem' || !semViagem()));
+  const all = items.concat(LAYOUT_ITEMS.filter((i) => !foraDoEditor(i.key)).map((i) => {
+    if (i.key !== 'pedidos') return i;
+    const tela = telaPxAtual(); // (na escala 100, como os outros: quem multiplica é o tamanhoEfetivo)
+    return { ...i, ...obsTamanhoItemPct('pedidos', { widgets: { pedidos: { ...settings?.widgets?.pedidos, pecasLivre: false } } }, tela.w, tela.h, 100) };
+  }));
   // Widgets adicionais (QR/Winstreak extras) tambem sao arrastaveis
   qrsState.forEach((q, i) => {
     if (i > 0) all.push({ key: 'qrx:' + q.id, label: `📱 QR ${i + 1}`, w: 11, h: 22, color: '#455a64', extra: 'qr', id: q.id, idx: i });
@@ -14560,6 +14704,7 @@ const CAMADAS_NOMES = {
   raffle: '🎁 Sorteio', likemeter: '📊 Likômetro', winstreak: '🏆 Winstreak',
   audience: '👥 Audiência', aviso: '📢 Aviso', relogio: '🕐 Relógio', clima: '🌤️ Clima',
   viagem: '🎅 Onde está o Papai Noel', // 🎅 v0.193.2
+  pedidos: '🙋 Pedidos', // 🙋 v0.199
 };
 const CAMADAS_TODAS = Object.keys(CAMADAS_NOMES);
 function ordemCamadas() {
@@ -14597,7 +14742,7 @@ function gravarOrdemCamadas(ordem) {
   renderLayout();
 }
 function renderCamadas() {
-  const ordem = ordemCamadas().filter((c) => c !== 'viagem' || !semViagem()); // (escondida do editor, ela não conta nem no número nem nas setas)
+  const ordem = ordemCamadas().filter((c) => !foraDoEditor(c)); // (escondida do editor, ela não conta nem no número nem nas setas)
   camadasLista.innerHTML = '';
   // 🎯 v0.97: o foco também vale AQUI. Só o overlay em foco abre as fichas das
   // peças dele; os outros ficam como uma ficha só, apagada — assim os elementos
@@ -14979,7 +15124,7 @@ function focarPrevia(quadro) {
     // continua entrando pela regra de sempre (ver v0.96 no overlay.html).
     for (const kind of Object.keys(PECAS_WIDGETS_NOMES)) {
       const c = (settings && settings.widgets && settings.widgets[kind]) || {};
-      if (c.pecasLivre !== true || (kind === 'viagem' && semViagem())) continue;
+      if (!widgetEmPecas(kind, settings) || foraDoEditor(kind)) continue;
       regras.push(`.widget[data-widget="${kind}"] { display: block !important;`
         + ` box-sizing: border-box; width: ${Number(c.pecasLargura) || 300}px;`
         + ` height: ${Number(c.pecasAltura) || 200}px; }`);
@@ -15080,6 +15225,7 @@ const exemploAlvoSel = document.getElementById('exemploAlvo');
 var EXEMPLO_NOMES = {
   featured: '💬 Destaque', relogio: '🕐 Relógio', aviso: '📢 Aviso', qr: '🔲 QR Code',
   likemeter: '👍 Likômetro', raffle: '🎁 Sorteio', winstreak: '🏆 Winstreak', audience: '👥 Audiência',
+  pedidos: '🙋 Pedidos', // 🙋 v0.199
 };
 // `var` de propósito: a barra do editor (updateLayoutToolbar, mais acima no
 // arquivo) repinta o botão e pode rodar antes desta linha — com let/const isso
@@ -15961,6 +16107,9 @@ const PECAS_WIDGETS_NOMES = {
   raffle: { titulo: '✍️ Título', podio: '🏅 Pódio' },
   clima: { icone: '🌤️ Ícone', temp: '🌡️ Temperatura', cidade: '📍 Cidade', detalhes: '📋 Detalhes' }, // 🌤️ v0.167
   viagem: { titulo: '✍️ Título', mapa: '🗺️ Mapa', dados: '📋 Detalhes' }, // 🎅 v0.193.2
+  // 🙋 v0.199
+  pedidos: { titulo: '✍️ Título', estado: '🚦 Abertos ou fechados', retrato: '🖼️ Retrato', personagem: '🎭 Personagem', quem: '👤 Quem pediu', partidas: '🔢 Partidas',
+    build: '🎴 Build', addons: '🧩 Add-ons', outros: '🎒 Outros itens', proximos: '📋 Próximos', rodape: '💬 Como pedir' },
 };
 let pecaAlvo = null;        // 'featured' ou o tipo do widget
 let pecaSelecionada = null; // a chave da peça dentro do alvo
@@ -16006,7 +16155,7 @@ function infoPecasDe(item) {
   if (item.key === 'media') return null;
   const kind = item.extra || item.key;
   const nomes = PECAS_WIDGETS_NOMES[kind];
-  if (!nomes || settings.widgets?.[kind]?.pecasLivre !== true) return null;
+  if (!nomes || !widgetEmPecas(kind, settings)) return null;
   return {
     alvo: kind, nomes,
     conf: (c) => ((settings.widgets[kind] || {}).pecas || {})[c] || {},
@@ -16133,7 +16282,7 @@ function pintarLinhaTexto(nomeComTexto, nomeSemTexto) {
 }
 
 // ✍️ v0.109: quais peças têm texto para formatar (as outras são imagem/caixa)
-const PECAS_SEM_TEXTO ={ featured: ['arte', 'avatar', 'icone', 'selos'], qr: ['codigo'], likemeter: ['barra'], winstreak: ['icone'], viagem: ['mapa'] };
+const PECAS_SEM_TEXTO ={ featured: ['arte', 'avatar', 'icone', 'selos'], qr: ['codigo'], likemeter: ['barra'], winstreak: ['icone'], viagem: ['mapa'], pedidos: ['retrato'] };
 function pecaTemTexto(alvo, chave) {
   return !((PECAS_SEM_TEXTO[alvo] || []).includes(chave));
 }
@@ -16281,6 +16430,8 @@ const PECAS_SEL_PREVIA = {
   raffle: { titulo: '.raffle-title', podio: '.podium, .raffle-spinner' },
   clima: { icone: '.cl-icone', temp: '.cl-temp, .cl-descricao', cidade: '.cl-cidade', detalhes: '.cl-detalhes, .cl-fonte' }, // 🌤️ v0.167
   viagem: { titulo: '.vn-titulo', mapa: '.vn-mapa', dados: '.vn-dados' }, // 🎅 v0.193.2
+  pedidos: { titulo: '.pd-titulo', estado: '.pd-estado', retrato: '.pd-retrato', personagem: '.pd-personagem', quem: '.pd-quem', partidas: '.pd-partidas',
+    build: '.pd-build', addons: '.pd-addons', outros: '.pd-outros', proximos: '.pd-proximos', rodape: '.pd-rodape' }, // 🙋 v0.199
 };
 function medidaDaPecaNaPrevia(alvo, chave) {
   try {
@@ -16563,7 +16714,7 @@ function tamanhoEfetivo(item) {
   }
   const kind = item.extra || item.key;
   if (item.key !== 'featured' && item.key !== 'media'
-      && PECAS_WIDGETS_NOMES[kind] && settings.widgets?.[kind]?.pecasLivre === true) {
+      && PECAS_WIDGETS_NOMES[kind] && widgetEmPecas(kind, settings)) {
     const esc = layoutScaleOf(item) / 100;
     const wc = settings.widgets[kind];
     return {
@@ -16706,7 +16857,7 @@ function anexarAlcasItem(el, item) {
   const kind = item.extra || item.key;
   const livreDestaque = item.key === 'featured' && destaqueEmPecas(settings);
   const livreWidget = item.key !== 'featured' && item.key !== 'media' && item.key !== 'chat' && !item.extra
-    && PECAS_WIDGETS_NOMES[kind] && settings.widgets?.[kind]?.pecasLivre === true;
+    && PECAS_WIDGETS_NOMES[kind] && widgetEmPecas(kind, settings);
   const ehChat = item.key === 'chat';
   const dimensiona = livreDestaque || livreWidget || ehChat;
 
@@ -17909,6 +18060,13 @@ function atualizarPaginasLabs() {
   document.getElementById('navTrilhas').style.display = trOn ? '' : 'none';
   document.getElementById('navControle').style.display = ctOn ? '' : 'none';
   document.getElementById('navPedidos').style.display = peOn ? '' : 'none';
+  // 🙋 v0.199: o widget deles entra e sai das listas junto (a escolha de quem estava neles volta para a primeira)
+  if (settings?.widgets && peOn !== [...wSelect.options].some((o) => o.value === 'pedidos')) rebuildWidgetSelect();
+  for (const id of ['exemploAlvo', 'aov-widget']) {
+    const sel = document.getElementById(id), op = sel.querySelector('[value="pedidos"]');
+    op.hidden = op.disabled = !peOn;
+    if (!peOn && sel.value === 'pedidos') { sel.selectedIndex = 0; sel.dispatchEvent(new Event('change')); }
+  }
   arrumarMenu(); // 🗂️ v0.196: sem nenhuma ligada, o grupo 🧰 some do menu
   // quem entrou direto pelo endereço da página antes de as settings
   // chegarem estava no fallback: com o seletor ligado, entra agora
@@ -18183,14 +18341,16 @@ function cfgRolarPendente() { if (cfgCartaoPendente) cfgRolarAte(cfgCartaoPenden
 // 🎅 v0.193.2: «#sec-personalizar/cardWidgets/viagem» abre o cartão dos widgets já com aquele escolhido
 function irPeloHash() {
   const [pagina, lugar, widget] = location.hash.replace('#sec-', '').split('/');
-  const comWidget = WIDGET_BASE_OPTIONS.some(([v]) => v === widget);
-  if (comWidget) { rebuildWidgetSelect(); wSelect.value = widget; fillWidgetForm(); }
+  widgetPendente = !settings && WIDGET_BASE_OPTIONS.some(([v]) => v === widget) && !widgetNaLista(widget) ? widget : null;
+  const comWidget = !!widgetPendente || WIDGET_BASE_OPTIONS.some(([v]) => v === widget && widgetNaLista(v));
+  if (comWidget && !widgetPendente) { rebuildWidgetSelect(); wSelect.value = widget; fillWidgetForm(); }
   cfgCartaoPendente = null; // foi para outro lugar: o atalho de antes não vale mais
   showCfgPage(pagina);
   if (lugar) {
     cfgRolarAte(lugar);
-    // o F5 volta à página como a pessoa a deixou, no widget que o atalho escolheu
-    if (!cfgCartaoPendente) { try { history.replaceState(null, '', '#sec-' + cfgPaginaAtual + (comWidget ? '/' + lugar + '/' + widget : '')); } catch {} }
+    // o F5 volta à página como a pessoa a deixou, no widget que o atalho escolheu (mas a página de uma função do 🧪 Labs só abre quando as
+    // settings chegam: até lá, o endereço pedido continua valendo)
+    if (!cfgCartaoPendente && (settings || cfgPaginaAtual === (PAGINAS_ANTIGAS[pagina] || pagina))) { try { history.replaceState(null, '', '#sec-' + cfgPaginaAtual + (comWidget ? '/' + lugar + '/' + widget : '')); } catch {} }
   }
 }
 window.addEventListener('hashchange', irPeloHash);
@@ -18233,7 +18393,8 @@ function indiceDaBusca() {
         let some = false;
         for (let x = el; x && x !== card; x = x.parentElement) if (x.style.display === 'none' || x.hidden) { some = true; break; }
         const widget = some ? widgetDoCampo(el) : null;
-        if (some && !widget) continue;
+        if (some && !(widget && widgetNaLista(widget))) continue;
+        if (el.closest('[data-pd]')?.style.display === 'none') continue; // (não vale no modo escolhido para os 🙋 Pedidos)
         const bloco = el.closest('.bloco'), botao = bloco && bloco.querySelector('.bloco-botao');
         const caminho = [naTela, cards.length > 1 && el !== h3 ? titulo : '', widget ? nomeDoWidget(widget) : botao && botao !== el ? nomeNaTela(botao) : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' › ');
         const chave = caminho + '|' + nome;

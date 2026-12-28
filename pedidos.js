@@ -1004,6 +1004,9 @@ function criarPedidos(opcoes) {
     return m;
   }
   const papelDoTipo = (cat, tipo) => papeis(cat).get(tipo) || null;
+  // 📚 v0.199: o jogo da vez sem catálogo, ou com ele vazio (criado e ainda sem itens): o
+  // leitor não reconhece nada, e o motivo é este, não a frase de quem pediu
+  const semItensNoCatalogo = () => { const cat = catalogoDe(E.jogo); return !cat || !Array.isArray(cat.itens) || !cat.itens.length; };
   const temPapelPersonagem = (cat) => [...papeis(cat).values()].includes('personagem');
 
   // ── 📥 lerEntrada: a mensagem do servidor → um objeto NOVO, sem telefone ──
@@ -1245,7 +1248,28 @@ function criarPedidos(opcoes) {
         opcoes: (Array.isArray(d.opcoes) ? d.opcoes : []).slice(0, TETOS.opcoes).map((x) => ({ id: x.id, tipo: x.tipo, nome: limparLinha(x.nome, 120) || x.id, certeza: num(x.certeza, 0.5) })),
       });
     }
+    donoDoPoder(itens, duvidas);
     return { itens, duvidas: duvidas.slice(0, TETOS.duvidas) };
+  }
+  // ⚡ v0.199: quem pede só pelo poder («quero a armadilha com…») pede quem tem o poder. Sem personagem na frase, nem em
+  // dúvida, e com um dono só entre os poderes reconhecidos, ele entra no pedido
+  function donoDoPoder(itens, duvidas) {
+    const cat = catalogoDe(E.jogo);
+    if (!cat || itens.length >= TETOS.itens) return;
+    const papel = (x) => papelDoTipo(cat, x.tipo);
+    const personagem = (x) => papel(x) === 'personagem';
+    if (itens.some(personagem) || duvidas.some((d) => d.opcoes.some(personagem))) return;
+    const donos = new Map();
+    for (const it of itens) {
+      if (it.certeza !== 'alta' || papel(it) !== 'poder') continue;
+      const doCatalogo = acharItem(E.jogo, it.id);
+      const dono = doCatalogo && doCatalogo.dono ? acharItem(E.jogo, doCatalogo.dono) : null;
+      if (dono && personagem(dono)) donos.set(dono.id, { dono, trecho: it.trecho });
+    }
+    if (donos.size !== 1) return;
+    const { dono, trecho } = [...donos.values()][0];
+    const nomes = nomesGuardados(dono.nomes);
+    itens.unshift({ id: dono.id, tipo: dono.tipo, nome: limparLinha(nomeParaMostrar(dono, 'en'), 120) || dono.id, trecho, certeza: 'alta', como: 'poder', ...(dono.naoTenho ? { naoTenho: true } : {}), ...(nomes ? { nomes } : {}) });
   }
   // grátis «em dúvida»: nenhum personagem com certeza alta
   function temPersonagemCerto(itens) {
@@ -1270,10 +1294,10 @@ function criarPedidos(opcoes) {
     const q = contarPartidas(e, conf, leitura);
     const marcas = [];
     if (!leitura.citaCatalogo && !forcado) {
-      // o jogo da vez sem catálogo (não criado ainda, apagado, que não abre): o
-      // leitor não reconhece nada, e com os pagos abertos o pagamento com texto
-      // vai para ⚠ Revisar — nunca some como apoio sem ninguém ver
-      if (e.texto && aberto && !catalogoDe(E.jogo)) marcas.push('semCatalogo');
+      // o jogo da vez sem catálogo (não criado ainda, apagado, que não abre) ou com
+      // ele vazio: o leitor não reconhece nada, e com os pagos abertos o pagamento com
+      // texto vai para ⚠ Revisar — nunca some como apoio sem ninguém ver
+      if (e.texto && aberto && semItensNoCatalogo()) marcas.push('semCatalogo');
       else if (e.texto) return nao('apoio'); // apoio comum: não vira pedido
       // sem mensagem: só com os pagos abertos e alcançando uma partida
       else if (!aberto || q.semCotacao || q.pagas < 1) return nao('apoio');
@@ -1325,7 +1349,7 @@ function criarPedidos(opcoes) {
     if (!leitura.citaCatalogo) {
       // resgate de uma recompensa dos pedidos sem item reconhecido: o streamer decide
       if (!forcado && !(e.fonte === 'resgate' && g.recompensas.length)) return nao('naoCita');
-      if (!forcado || e.texto) marcas.push('semItem');
+      if (!forcado || e.texto) marcas.push(semItensNoCatalogo() ? 'semCatalogo' : 'semItem');
     } else if (!forcado && e.fonte !== 'resgate' && !parecePedido(leitura, e.privado)) return nao('naoPedido');
     if (!forcado) {
       if (g.porPessoa === 'live' && E.gratisNaLive.has(e.quem.chave)) return nao('umPorPessoa');
@@ -1336,7 +1360,8 @@ function criarPedidos(opcoes) {
     if (leitura.citaCatalogo && !temPersonagemCerto(itens)) marcas.push('gratisEmDuvida');
     if (duvidas.length && conf.itemEmDuvida === 'revisar') marcas.push('itemEmDuvida');
     if (e.sinalizada) marcas.push('sinalizada');
-    const vaiRevisar = !forcado && revisarPor(marcas, conf);
+    // (no grátis, a falta do catálogo segue a escolha do «sem certeza», como o item não reconhecido)
+    const vaiRevisar = !forcado && revisarPor(marcas.map((m) => (m === 'semCatalogo' ? 'semItem' : m)), conf);
     const partidas = Math.max(1, Math.min(leitura.partidasPedidas || 1, g.quantidade));
     return { virou: true, estado: vaiRevisar ? 'revisar' : 'fila', partidas, pagas: partidas, sobra: 0, creditoUsado: 0, novoCredito: null, itens, duvidas, marcas };
   }
@@ -2069,7 +2094,7 @@ function criarPedidos(opcoes) {
   const projetarLocal = (p) => projetar(p, contexto('local', null, cfg().imagens.painel));
   function jogoVisto(jogo) {
     const cat = catalogoDe(jogo);
-    if (cat) return { id: jogo, nome: cat.jogo.nome, modelo: cat.jogo.modelo };
+    if (cat) return { id: jogo, nome: cat.jogo.nome, modelo: cat.jogo.modelo, ...(Array.isArray(cat.itens) && cat.itens.length ? {} : { vazio: true }) };
     return jogo ? { id: jogo, nome: jogo, modelo: null, indisponivel: true } : null;
   }
   function precoVisto(conf) { return { centavos: conf.precoCentavos, texto: formatarCentavos(conf.precoCentavos, 'BRL') }; }
@@ -2117,7 +2142,13 @@ function criarPedidos(opcoes) {
     const out = { n: p.seq, quem: nome.quem, anonimo: nome.anonimo, personagem: personagemDe(p, ctx, comImagem) };
     if (!completo) return out;
     // só o confirmado (as dúvidas ficam no painel); nada de texto cru, contato, chave
-    out.itens = p.itens.map((it) => itemVisto(it, p.jogo, ctx, comImagem, false));
+    out.itens = p.itens.map((it) => {
+      const v = itemVisto(it, p.jogo, ctx, comImagem, false);
+      const c = acharItem(p.jogo, it.id);
+      if (c && c.raridade) v.raridade = c.raridade; // (a cor atrás do ícone)
+      return v;
+    });
+    out.tipos = tiposNaTela(p.jogo, out.itens, ctx);
     out.partidas = { faltam: p.partidas.faltam, total: p.partidas.total };
     out.pago = p.pago;
     out.teste = p.teste;
@@ -2127,20 +2158,92 @@ function criarPedidos(opcoes) {
     }
     return out;
   }
+  // 📺 v0.199: os tipos dos itens que vão à tela, na ordem do catálogo, com o papel e o
+  // nome de cada um (a tela junta os itens por tipo e põe o nome na frente do grupo)
+  function tiposNaTela(jogo, itens, ctx) {
+    const cat = catalogoDe(jogo);
+    const usados = new Set(itens.map((it) => it.tipo));
+    return (cat && Array.isArray(cat.tipos) ? cat.tipos : [])
+      .filter((t) => ehObjeto(t) && usados.has(t.id))
+      .map((t) => ({ id: t.id, papel: t.papel || 'outro', nome: nomeParaMostrar(t, ctx.idioma || 'pt') }));
+  }
+  // por onde o pedido grátis chega (a frase do rodapé): no chat, pelos pontos do canal ou os dois
+  const gratisPor = (conf) => {
+    const c = conf.gratis.caminhos;
+    return { chat: !!(c.chat || c.telegram || c.whatsapp), resgate: !!c.resgate };
+  };
+  // `proximos` = quantos da fila vão (5 sem dizer nada); `fila` = quantos esperam ao todo
   function paraTela(opcoes) {
     const ctx = contexto('tela', opcoes, cfg().imagens.tela);
+    const quantos = inteiro(proprio(opcoes, 'proximos'), 0, TETOS.ativos, 5);
     const conf = ctx.conf;
     const A = E.abertos;
     const jogo = jogoVisto(E.jogo);
     const out = {
       jogo: jogo ? { id: jogo.id, nome: jogo.nome } : null,
       abertos: { pagos: A.pagos, gratis: A.gratis, fechados: !A.pagos && !A.gratis, preco: A.pagos ? formatarCentavos(conf.precoCentavos, 'BRL') : null },
-      agora: null, proximos: [], avisoBehaviour: false,
+      agora: null, proximos: [], fila: 0, avisoBehaviour: false,
     };
+    if (A.gratis) out.gratisPor = gratisPor(conf);
     if (travado) return out;
     const a = pedidoAgora();
     out.agora = a ? naTela(a, ctx, true) : null;
-    out.proximos = E.pedidos.filter((p) => p.estado === 'fila').slice(0, 5).map((p) => naTela(p, ctx, false));
+    const naFila = E.pedidos.filter((p) => p.estado === 'fila');
+    out.fila = naFila.length;
+    out.proximos = naFila.slice(0, quantos).map((p) => naTela(p, ctx, false));
+    out.avisoBehaviour = !!(conf.avisoBehaviour && ctx.comImagensDbd);
+    return out;
+  }
+  // 🧪 v0.199: o exemplo do 🖱️ Organizar a tela. Um pedido de mentira montado com o
+  // catálogo do PRÓPRIO streamer (os nomes e as imagens que já estão no computador
+  // dele), para ele ajustar o que vai aparecer de verdade. Sem catálogo, ou sem
+  // personagem nele: null (a tela tem um exemplo neutro). Nada da fila entra aqui.
+  const NOMES_DE_EXEMPLO = ['Ana', 'Beto', 'Caio', 'Duda', 'Eva', 'Gui', 'Lia', 'Nina'];
+  function exemploParaTela(opcoes) {
+    const ctx = contexto('tela', opcoes, cfg().imagens.tela);
+    const conf = ctx.conf, jogo = E.jogo, cat = catalogoDe(jogo);
+    if (!cat || !temPapelPersonagem(cat)) return null;
+    const grupos = new Map(); // papel → itens, os com imagem na frente
+    for (const it of cat.itens) {
+      const papel = papelDoTipo(cat, it.tipo);
+      if (!papel) continue;
+      if (!grupos.has(papel)) grupos.set(papel, [[], []]);
+      grupos.get(papel)[urlImagem(jogo, it) ? 0 : 1].push(it);
+    }
+    const doPapel = (papel) => (grupos.has(papel) ? [...grupos.get(papel)[0], ...grupos.get(papel)[1]] : []);
+    const personagens = doPapel('personagem');
+    if (!personagens.length) return null;
+    // o personagem com mais coisas dele no catálogo (perks, add-ons) mostra mais do widget
+    const quantosDele = new Map();
+    for (const it of cat.itens) if (it.dono) quantosDele.set(it.dono, (quantosDele.get(it.dono) || 0) + 1);
+    const nota = (p) => (urlImagem(jogo, p) ? 1000 : 0) + Math.min(999, quantosDele.get(p.id) || 0);
+    const da = personagens.reduce((m, p) => (nota(p) > nota(m) ? p : m), personagens[0]);
+    const donos = new Map(cat.itens.map((it) => [it.id, it.dono]));
+    const dele = (it) => !!it.dono && (it.dono === da.id || donos.get(it.dono) === da.id); // (o add-on pode ser do poder dele)
+    const pegar = (papel, n) => {
+      const lista = doPapel(papel);
+      return [...lista.filter(dele), ...lista.filter((x) => !dele(x) && papel !== 'addon')].slice(0, n);
+    };
+    const visto = (it) => { const v = itemVisto({ id: it.id, tipo: it.tipo }, jogo, ctx, ctx.imagens, false); if (it.raridade) v.raridade = it.raridade; return v; };
+    // (mais um item de outro tipo, para o lugar dele também aparecer no editor e poder ser arrastado)
+    const itens = [da, ...pegar('perk', 4), ...pegar('addon', 2), ...['oferenda', 'item', 'mapa', 'outro'].flatMap((x) => pegar(x, 1)).slice(0, 1)];
+    if (itens.length === 1) itens.push(...pegar('item', 3)); // (jogo sem perks nem add-ons)
+    const nomeNaVez = (i) => { const m = NOMES_DE_EXEMPLO.length; return conf.nomeNaTela ? NOMES_DE_EXEMPLO[i % m] + (i >= m ? ' ' + (Math.floor(i / m) + 1) : '') : null; };
+    const soPersonagem = (it) => { const v = visto(it); return { id: v.id, nome: v.nome, ...(v.imagem ? { imagem: v.imagem } : {}) }; };
+    const quantos = Math.min(40, inteiro(proprio(opcoes, 'proximos'), 0, TETOS.ativos, 5)); // (mais do que cabe em qualquer tela)
+    const outros = personagens.filter((p) => p !== da);
+    const out = {
+      jogo: { id: jogo, nome: cat.jogo.nome }, exemplo: true,
+      abertos: { pagos: true, gratis: true, fechados: false, preco: formatarCentavos(conf.precoCentavos, 'BRL') },
+      gratisPor: gratisPor(conf),
+      agora: { n: 1, quem: nomeNaVez(0), anonimo: false, personagem: soPersonagem(da), itens: itens.map(visto), partidas: { faltam: 2, total: 3 }, pago: conf.imagens.pagos, teste: true, daLiveAnterior: false },
+      proximos: Array.from({ length: quantos }, (_, i) => ({ n: i + 2, quem: nomeNaVez(i + 1), anonimo: false, personagem: soPersonagem(outros.length ? outros[i % outros.length] : da) })),
+      fila: 0, avisoBehaviour: false,
+    };
+    out.agora.tipos = tiposNaTela(jogo, out.agora.itens, ctx);
+    if (conf.valorNaTela) out.agora.valor = { texto: formatarCentavos(conf.precoCentavos * 3, 'BRL'), aproximado: false };
+    if (!ctx.imagens) out.semImagens = true; // (a tela não põe o desenho neutro no lugar)
+    out.fila = Math.max(quantos, 5);
     out.avisoBehaviour = !!(conf.avisoBehaviour && ctx.comImagensDbd);
     return out;
   }
@@ -2192,7 +2295,7 @@ function criarPedidos(opcoes) {
   const api = {
     lerEntrada, observar, abrir, proximo, partida, pular, retomar, confirmar, corrigir, recusar, ignorar, devolvido,
     novo, virar, escolherJogo, fimDaLive, limparTestes, remocao, liberarNome, recomecar,
-    paraPainel, paraTela, resumo, operar, fechar, gravar, diagnostico,
+    paraPainel, paraTela, exemploParaTela, resumo, operar, fechar, gravar, diagnostico,
   };
   const reservas = {
     lerEntrada: () => null,
@@ -2202,7 +2305,8 @@ function criarPedidos(opcoes) {
       return nao('erro');
     },
     paraPainel: () => ({ ligado: true, travado: 'erro', agora: null, fila: [], revisar: [], feitos: [] }),
-    paraTela: () => ({ jogo: null, abertos: { pagos: false, gratis: false, fechados: true, preco: null }, agora: null, proximos: [], avisoBehaviour: false }),
+    paraTela: () => ({ jogo: null, abertos: { pagos: false, gratis: false, fechados: true, preco: null }, agora: null, proximos: [], fila: 0, avisoBehaviour: false }),
+    exemploParaTela: () => null,
   };
   for (const nome of Object.keys(api)) {
     const fn = api[nome];

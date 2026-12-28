@@ -1126,6 +1126,7 @@
      o pedido que chega e leva «📋 9» a «📋 10» não quebra mais a barra em outra linha nem
      empurra os cartões de baixo (o clique a caminho do «✔ Jogada» caía no «🔓 Liberar») */
   .pedidos-barra .ped-contagem { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: calc(1.75em + 3ch); }
+  .pedidos-barra .tool-info { font-size: 12px; white-space: nowrap; }
   .live-col .pedidos-barra { padding: 6px 8px; border-bottom: 1px solid var(--border); flex: none; }
   /* a largura de fábrica vem daqui, não do style: largura no style é «esticada pela
      pessoa» (.geo-esticada) e soltaria o teto de 92% da tela no celular */
@@ -2411,6 +2412,7 @@ const changedSections = new Set();
 // tela (ou { ligado:false }), o resumo dos catálogos (o «jogo da vez») e os
 // seletores da rede (quem assiste pela rede só mexe com o seletor 🙋 ligado)
 let pedidosEstado = null;
+let pedidosNaLive = false; // 📺 v0.199: o widget deles está na tela de quem assiste?
 let pedidosCatalogos = [];
 let podeRedeAtual = null;
 let pedidosConhecidos = null; // os ids já vistos (para o recado «Pedido novo na fila»)
@@ -2667,6 +2669,7 @@ const hub = connectHub((event) => {
       updateRelogio(event.relogio);
       updateClima(event.clima || null); // 🌤️ v0.167
       updateViagem(event.viagem); // 🎅 v0.193.2
+      pedidosNaLive = !!(event.pedidosTela && event.pedidosTela.visible); // 🙋 v0.199
       updateParticipants(event.participantCount || 0, event.fichasTotais || 0);
       updateClipboard(event.clipboard, event.clipboardFechado === true);
       prepararSomDoTimer();
@@ -3078,6 +3081,11 @@ const hub = connectHub((event) => {
       break;
     case 'climaCidades': // 🗂️ v0.169: a busca de cidade da janela do cartão completo
       mostrarResultadosClc(event.resultados || [], event.erro);
+      break;
+    case 'pedidosTela': // 🙋 v0.199
+      pedidosNaLive = !!(event.tela && event.tela.visible);
+      for (const chk of document.querySelectorAll('input[data-ped-tela]')) if (chk.__toque && chk.__toque.ligar === pedidosNaLive) chk.__toque = null; // (o eco do toque)
+      agendarRenderPedidos();
       break;
     case 'viagem': // 🎅 v0.193.2
       updateViagem(event.viagem);
@@ -9383,6 +9391,7 @@ function respostaDosPedidos(ev) {
   // o interruptor ou o jogo que a pessoa mexeu voltam ao que vale de verdade
   if (ev.ok === false) {
     if (op === 'pedidosAbrir') for (const chk of document.querySelectorAll('input[data-ped-abrir]')) chk.__toque = null;
+    if (op === 'pedidosTelaToggle') for (const chk of document.querySelectorAll('input[data-ped-tela]')) chk.__toque = null; // 📺 v0.199
     if (op === 'pedidosJogo') for (const sel of document.querySelectorAll('select.ped-jogo')) sel.__toque = null;
     agendarRenderPedidos();
   }
@@ -9542,6 +9551,24 @@ function montarBarraPedidos(barra) {
     lbl.append(chk, ` ${emoji} `, pedEl('span', '', rotulo));
     return lbl;
   };
+  // 📺 v0.199: o widget na live, como os outros interruptores: mostra o toque até o eco chegar, e depois o que está valendo
+  const tela = pedEl('label', 'check');
+  tela.title = 'Mostrar/tirar da tela';
+  const naTela = document.createElement('input');
+  naTela.type = 'checkbox';
+  naTela.className = 'sw';
+  naTela.dataset.pedTela = '1';
+  naTela.addEventListener('change', () => {
+    naTela.__toque = { ligar: naTela.checked, ate: Date.now() + 2000 };
+    if (!enviarPedidos({ type: 'pedidosTelaToggle', visible: naTela.checked })) { naTela.__toque = null; naTela.checked = !naTela.checked; return; }
+    setTimeout(agendarRenderPedidos, 2100);
+  });
+  tela.append(naTela, ' 📺 ', pedEl('span', '', 'Na tela'));
+  const ajustar = pedEl('a', 'tool-info', '⚙️ Ajustar');
+  ajustar.href = '/config#sec-personalizar/cardWidgets/pedidos';
+  ajustar.target = '_blank';
+  ajustar.rel = 'noopener';
+  ajustar.title = 'Tamanho, lugar, cores e o que aparece: em Configurações → 🧩 Widgets';
   const jogo = pedEl('select', 'ped-jogo');
   jogo.title = 'Jogo da vez';
   jogo.setAttribute('aria-label', 'Jogo da vez');
@@ -9593,7 +9620,7 @@ function montarBarraPedidos(barra) {
   barra.append(
     interruptor('pagos', '💰', 'Pagos', 'Abrir ou fechar os pedidos pagos'),
     interruptor('gratis', '🎁', 'Grátis', 'Abrir ou fechar os pedidos grátis'),
-    jogo, prox, novo, fimLive, nFila, nRev,
+    tela, ajustar, jogo, prox, novo, fimLive, nFila, nRev,
   );
 }
 function pintarBarraPedidos(barra) {
@@ -9608,6 +9635,12 @@ function pintarBarraPedidos(barra) {
     // o toque desta tela ainda a caminho: espera o eco; senão, o que vale de verdade
     if (!(t && Date.now() < t.ate && t.ligar !== real)) { chk.__toque = null; chk.checked = real; }
     chk.disabled = !pode || !est;
+  }
+  const naTela = barra.querySelector('input[data-ped-tela]');
+  if (naTela) {
+    const t = naTela.__toque;
+    if (!(t && Date.now() < t.ate && t.ligar !== pedidosNaLive)) { naTela.__toque = null; naTela.checked = pedidosNaLive; }
+    naTela.disabled = !pode || !est;
   }
   pintarJogoPedidos(barra.querySelector('select.ped-jogo'), est, pode);
   const novo = barra.querySelector('button[data-acao="novo"]');
@@ -9658,7 +9691,15 @@ function criarVistaPedidos(onde) {
   leitura.hidden = true;
   const travado = pedEl('div', 'hint ped-travado');
   travado.hidden = true;
-  vista.append(leitura, travado);
+  // 📚 v0.199: sem itens no catálogo do jogo da vez, nenhum pedido é reconhecido: a tela diz isso e leva até ele
+  const semCatalogo = pedEl('div', 'hint ped-sem-catalogo');
+  const montar = pedEl('a', 'tool-info', '📚 Montar o catálogo');
+  montar.href = '/config#sec-pedidos/pedCatalogoCard';
+  montar.target = '_blank';
+  montar.rel = 'noopener';
+  semCatalogo.append(pedEl('span', '', '⚠️ O catálogo do jogo da vez está vazio, e sem ele nenhum pedido é reconhecido.'), ' ', montar);
+  semCatalogo.hidden = true;
+  vista.append(leitura, travado, semCatalogo);
   for (const s of PEDIDOS_SECOES) {
     const feitos = s.id === 'feitos';
     const sec = pedEl(feitos ? 'details' : 'section', 'ped-secao');
@@ -9762,6 +9803,7 @@ function pintarVistaPedidos(vista) {
   }
   for (const card of sobra.values()) card.remove();
   vista.querySelector('.ped-aviso-dbd').hidden = !(est && est.avisoBehaviour === true);
+  vista.querySelector('.ped-sem-catalogo').hidden = !(est && est.jogo && (est.jogo.vazio === true || est.jogo.indisponivel === true));
   if (foco && document.activeElement !== ativo) {
     const card = [...vista.querySelectorAll('.pedido-card')].find((c) => c.dataset.pedido === foco.pedido);
     const volta = card && foco.acao ? [...card.querySelectorAll('[data-acao]')].find((b) => b.dataset.acao === foco.acao) : null;

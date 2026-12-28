@@ -1423,7 +1423,21 @@ const OBS_TAMANHOS_ITEM = {
   relogio: { w: 14, h: 9 },
   clima: { w: 19, h: 11 }, // 🌤️ v0.167
   viagem: { w: 29.2, h: 53 }, // 🎅 v0.193.2
+  pedidos: { w: 23, h: 44 }, // 🙋 v0.199 (a conta de verdade é a de pedidosCaixa, logo abaixo)
 };
+// 🧩 v0.199: este widget está desmontado em peças soltas? (a faixa dos 🙋 Pedidos é uma linha só, correndo: nela não há peça para arrastar)
+function widgetEmPecas(kind, s) {
+  const w = ((s && s.widgets) || {})[kind] || {};
+  return w.pecasLivre === true && !(kind === 'pedidos' && w.pdModo === 'faixa');
+}
+// 🙋 v0.199: a caixinha dos Pedidos na escala 100. A largura é a escolhida (na faixa, em % da tela, com qualquer escala) e a altura é a do
+// widget CHEIO, estimada pela letra e por quantos próximos cabem nele: mudar o modo, a letra ou a quantidade muda a caixinha junto
+function pedidosCaixa(w) {
+  const letra = Number(w.fontSize) || 18;
+  if (w.pdModo === 'faixa') return { vw: Number(w.pdFaixa) || 100, alt: letra * 2.7 + 28 };
+  const n = w.pdModo === 'atual' ? 0 : w.pdModo === 'rodizio' ? 1 : w.pdQuantos === 'todos' ? 12 : Math.min(12, Number(w.pdQuantos) || 0);
+  return { larg: Number(w.pdLargura) || 400, alt: letra * (22 + (n ? 2.4 + 1.95 * n : 0)) + 28 };
+}
 
 // ===========================================================================
 // 🌤️ v0.167: os ícones animados do Clima — SVG desenhado aqui mesmo, sem
@@ -1797,12 +1811,16 @@ function obsTamanhoItemPct(kind, s, telaW, telaH, escalaPct) {
   }
   const wc = (s.widgets || {})[kind] || {};
   const esc = (escalaPct != null ? Number(escalaPct) || 100 : Number(wc.scale) || 100) / 100;
-  if (wc.pecasLivre === true) {
+  if (widgetEmPecas(kind, s)) {
     // Widget desmontado: a caixa das peças também tem tamanho real
     return {
       w: (Number(wc.pecasLargura) || 300) * esc / telaW * 100,
       h: (Number(wc.pecasAltura) || 200) * esc / telaH * 100,
     };
+  }
+  if (kind === 'pedidos') { // 🙋 v0.199
+    const c = pedidosCaixa(wc);
+    return { w: c.vw || c.larg * esc / telaW * 100, h: c.alt * esc / telaH * 100 };
   }
   const t = OBS_TAMANHOS_ITEM[kind] || { w: 12, h: 10 };
   return { w: t.w * esc, h: t.h * esc };
@@ -1830,11 +1848,15 @@ function obsMeiaCaixaCss(kind, s, comEscala) {
   }
   const wc = (s.widgets || {})[kind] || {};
   const esc = comEscala ? (Number(wc.scale) || 100) / 100 : 1;
-  if (wc.pecasLivre === true) {
+  if (widgetEmPecas(kind, s)) {
     return {
       x: ((Number(wc.pecasLargura) || 300) * esc / 2) + 'px',
       y: ((Number(wc.pecasAltura) || 200) * esc / 2) + 'px',
     };
+  }
+  if (kind === 'pedidos') { // 🙋 v0.199 (a largura da faixa vale em % da tela: o zoom do widget multiplica esta conta, por isso ela sai dividida por ele)
+    const c = pedidosCaixa(wc);
+    return { x: c.vw ? (c.vw / 2 / (comEscala ? 1 : (Number(wc.scale) || 100) / 100)) + 'vw' : (c.larg * esc / 2) + 'px', y: (c.alt * esc / 2) + 'px' };
   }
   const t = OBS_TAMANHOS_ITEM[kind] || { w: 12, h: 10 };
   return { x: (t.w * esc / 2) + 'vw', y: (t.h * esc / 2) + 'vh' };
@@ -3762,14 +3784,14 @@ function pacoteOverlaysDoTema(tema, d) {
     chat: { bgColor: painel || dc.bgColor, textColor: texto || dc.textColor, borderRadius: cantos ?? dc.borderRadius, fontFamily: fonte || dc.fontFamily },
     widgets: {},
   };
-  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima', 'viagem']) {
+  for (const kind of ['raffle', 'likemeter', 'winstreak', 'audience', 'relogio', 'aviso', 'clima', 'viagem', 'pedidos']) {
     const dk = dw[kind] || {};
     pacote.widgets[kind] = { bgColor: painel || dk.bgColor, textColor: texto || dk.textColor, accentColor: destaque || dk.accentColor, borderRadius: cantos ?? dk.borderRadius };
   }
   pacote.widgets.qr = { borderRadius: cantos ?? (dw.qr || {}).borderRadius };
   // 📅 v0.198: a data do relógio é miudinha, e nem todo destaque se lê desse tamanho (o vermelho do Natal, o violeta de fábrica)
-  const rl = pacote.widgets.relogio;
-  if (tema.desenho) rl.accentColor = corQueSeLe(rl.accentColor, rl.bgColor, 4.6);
+  // (e os rótulos e os números dos 🙋 Pedidos também são letra miúda na cor de destaque)
+  if (tema.desenho) for (const x of [pacote.widgets.relogio, pacote.widgets.pedidos]) x.accentColor = corQueSeLe(x.accentColor, x.bgColor, 4.6);
   return pacote;
 }
 // sem cartão — arte própria no lugar dele, ou fundo transparente —, quem manda é o visual da pessoa: o tema não mexe em nada ali
