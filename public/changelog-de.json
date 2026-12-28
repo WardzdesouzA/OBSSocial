@@ -1,4 +1,18 @@
 {
+  "0.198.0": {
+    "titulo": "🎨 Neu gestaltete Themes, Hinweise jeder Plattform und Medien in der Bildschirmmitte",
+    "itens": [
+      "🎨 Die 14 bisherigen Themes sind neu gestaltet: Standard, Tiefes Lila, Ozean, Wald, Glut, Neonpink, Sanftes Hell, Papier, Hoher Kontrast, Retro, Sternenhimmel, Blasen, 80er und Party. Karten, Knöpfe und Live-Overlays haben jetzt das Design des Themes, und fast alle haben eine animierte Kulisse im Dashboard bekommen.",
+      "✨ Du benutzt schon eins davon? Von selbst ändert sich nichts: Unter 🎨 Themes legt ein Hinweis den neuen Look mit einem Klick an und holt den alten zurück, wenn dir der neue nicht gefällt. Nur das 📱 Mini-Soundboard mit einem dieser Themes öffnet sich gleich im neuen Look.",
+      "🏷️ Hinweise und Badges jeder Plattform im hervorgehobenen Kommentar, im Live-Chat und im Dashboard: wem die Person antwortet, erster Kommentar, Abo-Monate, Ankündigung, Gruppen-Admin, weitergeleitete Nachricht und mehr. Von jeder Plattform erscheint, was sie verrät. Welche zu sehen sind, wählst du unter 🏷️ Chat-Abzeichen.",
+      "🌟 Die Badges im hervorgehobenen Kommentar sind jetzt ab Werk eingeschaltet, auch für alle, die das Programm schon benutzt haben, und sie erscheinen sogar bei Super Chats und Einlösungen. Ausschalten: 🌟 Hervorgehobener Kommentar → „Badges anzeigen (Mod, Mitglied...)“. Deine gespeicherten Vorlagen bleiben, wie sie waren.",
+      "🎞️ Audio und GIFs des hervorgehobenen Kommentars erscheinen jetzt ebenfalls in der Bildschirmmitte, wie Bild und Video, und die Karte sagt, was die Person geschickt hat. Unter 🌟 Hervorgehobener Kommentar → 🎞️ Bild, GIF, Video und Audio wählst du, was zu sehen ist, wie groß es ist und ob Audio und Video von selbst starten (ab Werk warten sie auf dein ▶️).",
+      "📨 GIFs aus Telegram und WhatsApp werden jetzt als GIFs behandelt: Sie laufen von selbst, in Schleife und ohne Ton. Vorher kamen sie als Datei oder als stehendes Video an.",
+      "👀 In Overlays mit dem Design eines Themes passen sich Namensfarbe, Zahlen und kleine Schrift dem Hintergrund der Karte an, damit sie lesbar sind.",
+      "📺 Im Dashboard verdecken die Audio- und Videoregler der Leiste „Jetzt auf dem Bildschirm“ nicht mehr den Namen der Person, die kommentiert hat.",
+      "🖥️ Auf Bildschirmen mit 125 %, 150 % und 175 % ist die feine Linie am Rand der Verzierungen einiger Themes verschwunden."
+    ]
+  },
   "0.197.0": {
     "titulo": "🔨 Moderation im Dashboard: was gemacht wurde und von wem",
     "itens": [

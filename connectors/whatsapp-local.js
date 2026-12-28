@@ -20,6 +20,7 @@ const path = require('path');
 const formato = require('./formato.js');
 const { medirPelaMensagem } = require('./caminhos');
 const { feito, pessoa } = require('./moderacao');
+const { marca, resposta, seloAdmin, comMarcas, criarAdmins } = require('./marcas');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024;
 // 🔒 v0.127.1: códigos de desconexão que NÃO adiantam reconectar sozinho
@@ -176,6 +177,14 @@ class WhatsAppLocalConnector {
     this.sock = null;
     this.vistos = new Map(); // o id da mensagem → quem escreveu
     this.nomes = new Map();  // 🔨 v0.197: o nome de quem já falou
+    // 🏷️ v0.198: quem administra cada grupo
+    this.admins = criarAdmins(async (jid) => {
+      const ids = new Map();
+      for (const p of (await this.sock.groupMetadata(jid))?.participants || []) {
+        if (p.admin) for (const x of [p.id, p.lid, p.jid, p.phoneNumber]) if (x) ids.set(this.chaveDe(x), true);
+      }
+      return ids;
+    });
     // 🖼️ v0.72: foto de perfil por autor — buscada UMA vez por pessoa.
     // undefined = nunca buscado · string = achada · null = sem foto/privada
     this.avatares = new Map();
@@ -237,6 +246,7 @@ class WhatsAppLocalConnector {
   }
 
   verGrupo({ id, author, participants, action }) {
+    if (action === 'promote' || action === 'demote') this.admins.esquecer(String(id || '')); // 🏷️ v0.198
     if (action !== 'remove' || !author || !this.aceitaChat(String(id || ''))) return;
     for (const p of Array.isArray(participants) ? participants : []) {
       if (this.chaveDe(p) !== this.chaveDe(author)) this.contar('removeu', { quem: this.nomeDe(author), como: 'admin', alvo: this.nomeDe(p) }); // (quem saiu sozinho não conta)
@@ -359,7 +369,7 @@ class WhatsAppLocalConnector {
     const rotulo = c.audioMessage?.ptt ? 'mensagem de voz'
       : c.documentMessage ? (c.documentMessage.fileName || 'arquivo')
       : c.stickerMessage ? 'figurinha'
-      : c.imageMessage ? 'foto' : c.videoMessage ? 'vídeo'
+      : c.imageMessage ? 'foto' : c.videoMessage ? (c.videoMessage.gifPlayback ? 'GIF' : 'vídeo')
       : c.productMessage ? 'foto do produto' : 'anexo';
     // 🧾 v0.142: a ficha técnica do anexo — o retrato do que chegou, sem
     // nada de pessoal (não entra texto, nome nem telefone). É ela que
@@ -461,7 +471,7 @@ class WhatsAppLocalConnector {
         : mime.startsWith('audio/') ? 'audio' : 'arquivo';
       const tipo = tipoBase || mimeTipo;
       const duracao = conteudo.seconds;
-      return { tipo, url, nome: rotulo, ...(duracao ? { duracao } : {}) };
+      return { tipo, url, nome: rotulo, ...(conteudo.gifPlayback === true ? { gif: true } : {}), ...(duracao ? { duracao } : {}) };
     } catch { return null; }
   }
 
@@ -523,6 +533,21 @@ class WhatsAppLocalConnector {
     return out;
   }
 
+  // 🏷️ v0.198 — A quem a mensagem responde e se foi encaminhada. Só cita o que também passou por
+  // aqui: nada de antes da live, nem o que o próprio número da live escreveu
+  doContexto(msg) {
+    const ci = Object.values(this.conteudoDe(msg) || {}).map((v) => (v && typeof v === 'object' ? v.contextInfo : null)).find((c) => c && typeof c === 'object');
+    if (!ci) return {};
+    const out = { marcas: [ci.isForwarded && marca('encaminhada', { muitas: Number(ci.forwardingScore) >= 5 })] };
+    const quem = this.vistos.get(String(ci.stanzaId || ''));
+    if (quem && ci.quotedMessage) {
+      const q = this.conteudoDe({ message: ci.quotedMessage }) || {};
+      const anexo = q.imageMessage ? 'imagem' : q.videoMessage ? (q.videoMessage.gifPlayback ? 'gif' : 'video') : q.stickerMessage ? 'figurinha' : q.audioMessage ? 'audio' : q.documentMessage ? 'arquivo' : '';
+      out.resposta = resposta({ id: 'wa-' + String(ci.stanzaId).replace(/[^A-Za-z0-9._-]/g, ''), para: this.nomeDe(quem)?.nome, login: quem, texto: this.textoDe({ message: ci.quotedMessage }), anexo });
+    }
+    return out;
+  }
+
   async processar(msg, historico) {
     if (!msg?.key || msg.key.fromMe) return;
     const idMsg = String(msg.key.id || '');
@@ -563,6 +588,7 @@ class WhatsAppLocalConnector {
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
       badges: [],
+      ...comMarcas({ ...this.doContexto(msg), selos: [jid.endsWith('@g.us') && await this.admins.de(jid, this.chaveDe(autorJid)) && seloAdmin('whatsapp')] }),
       runs: runsDoTexto(texto
         || (anexoFalhou ? `[${anexo.nome} que não chegou]` : midia ? `[${midia.nome}]` : '')),
       midia: midia || undefined,

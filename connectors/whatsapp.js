@@ -24,8 +24,10 @@ const http = require('http');
 const { novaEspera } = require('./retomada');
 const { medirRelogio, horaDaRede } = require('./caminhos');
 const { feito, pessoa } = require('./moderacao');
+const { marca, resposta, seloAdmin, comMarcas, criarAdmins } = require('./marcas');
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // mesmo teto de mídia do Telegram
+const digitosDe = (v) => String(v || '').replace(/@.*$/, '').replace(/:.*$/, '').replace(/\D/g, '');
 const LIMITE_TEXTO_MSG = 60000;          // WhatsApp aceita ~65 mil; folga
 const JANELA_SOBREPOSICAO_S = 90;        // relê um pouquinho do passado (dedupe pelo id)
 
@@ -87,6 +89,9 @@ class WhatsAppConnector {
     this.intervaloMs = intervaloTeste > 0 ? intervaloTeste : Math.max(1000, Number(options.intervaloMs) || 6000);
     this.parado = false;
     this.vistos = new Map(); // o id da mensagem → { quem escreveu, o nome }
+    // 🏷️ v0.198: quem administra cada grupo
+    this.admins = criarAdmins(async (grupo) => new Map(((await this.api(`/groups/${encodeURIComponent(grupo)}`))?.participants || [])
+      .filter((p) => p && /^(admin|creator)$/.test(p.rank)).map((p) => [digitosDe(p.id), true])));
     // Só mensagens NOVAS interessam: começa do agora (menos a sobreposição) ou,
     // se o programa caiu no meio da live, do último comentário que entrou (v0.195)
     this.desde = null; // decidido no start(), quando o gateway já disse que horas são
@@ -152,7 +157,7 @@ class WhatsAppConnector {
       const ids = [];
       // o telefone vem primeiro: é ele que o autorDe usa para o nome da pessoa
       for (const v of obj ? [item.phone, item.id] : [item]) {
-        const d = String(v || '').replace(/@.*$/, '').replace(/:.*$/, '').replace(/\D/g, '');
+        const d = digitosDe(v);
         if (d.length >= 5 && !ids.includes(d)) ids.push(d);
       }
       if (!ids.length) continue;
@@ -228,6 +233,7 @@ class WhatsAppConnector {
     if (m.video || m.gif) {
       const v = m.video || m.gif;
       const url = await this.baixar(v, v.file_name || 'video.mp4');
+      if (url && !m.video) return { tipo: 'video', url, nome: 'GIF', gif: true, duracao: v.seconds }; // 🎞️ v0.198
       return url ? { tipo: 'video', url, nome: v.file_name || 'vídeo', duracao: v.seconds } : null;
     }
     if (m.document) {
@@ -302,6 +308,22 @@ class WhatsAppConnector {
     }
   }
 
+  // 🏷️ v0.198 — A quem a mensagem responde e se foi encaminhada. Só cita o que também passou por
+  // aqui: nada de antes da live, nem o que o próprio número da live escreveu
+  doContexto(m) {
+    const c = m.context;
+    if (!c || typeof c !== 'object') return {};
+    const vezes = Number(c.forwarding_score) || 0;
+    const out = { marcas: [(c.forwarded === true || vezes > 0) && marca('encaminhada', { muitas: vezes >= 5 })] };
+    const dela = this.vistos.get(String(c.quoted_id || ''));
+    if (dela) {
+      const q = c.quoted_content && typeof c.quoted_content === 'object' ? c.quoted_content : {};
+      const anexo = { image: 'imagem', gif: 'gif', video: 'video', short: 'video', audio: 'audio', voice: 'audio', sticker: 'figurinha', document: 'arquivo' }[c.quoted_type];
+      out.resposta = resposta({ id: 'wa-' + String(c.quoted_id).replace(/[^A-Za-z0-9._-]/g, ''), para: dela.nome, login: dela.autor, texto: q.body || q.caption, anexo });
+    }
+    return out;
+  }
+
   async processar(m) {
     const acao = m?.type === 'action';
     if (!m || !m.id || (m.from_me && !acao)) return;
@@ -334,6 +356,7 @@ class WhatsAppConnector {
     const avatarPronto = this.avatares.get(autorId.replace(/@.*$/, ''));
     if (avatarPronto === undefined) this.buscarAvatar(m);
     const mencoes = this.mencoesDe(m);
+    const grupo = String(m.chat_id || '');
     this.handlers.onMessage({
       platform: 'whatsapp',
       channel: String(m.chat_name || m.chat_id || ''),
@@ -344,6 +367,7 @@ class WhatsAppConnector {
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
       badges: [],
+      ...comMarcas({ ...this.doContexto(m), selos: [grupo.endsWith('@g.us') && await this.admins.de(grupo, digitosDe(m.from)) && seloAdmin('whatsapp')] }),
       runs: runsDoTexto(texto || (midia ? `[${midia.nome}]` : '')),
       midia: midia || undefined,
       // 📱 v0.190: quem foi mencionado — o servidor usa e descarta (não grava)

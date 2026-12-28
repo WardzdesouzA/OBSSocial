@@ -525,9 +525,13 @@
   }
   .featured-bar .label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
   .featured-bar .empty { color: var(--muted); font-size: 13px; }
-  #featuredView { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; }
+  #featuredView { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; font-size: 14px; }
   #featuredView .msg-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #featuredView .featured-time { color: var(--muted); font-size: 12px; flex: none; }
+  /* 🎞️ v0.198: os controles da mídia passam para a linha de baixo quando não cabem ao lado do comentário (antes, por cima dele) */
+  @media (max-width: 1500px) { .featured-bar { flex-wrap: wrap; } #midiaTelaCtrl.com-player { order: 1; flex: 1 1 100%; } }
+  @media (max-width: 800px) { #midiaTelaCtrl { order: 1; flex: 1 1 100%; } #midiaPlayerCtrl { flex-wrap: wrap; } }
+  @media (max-width: 600px) { #featuredView { flex-wrap: wrap; row-gap: 2px; } }
 
   .toolbar {
     display: flex; gap: 10px; padding: 8px 20px; background: var(--panel);
@@ -664,6 +668,24 @@
     box-shadow: 0 0 0 1px rgba(0,0,0,0.25), 0 1px 2px rgba(0,0,0,0.25);
     text-shadow: 0 1px 1px rgba(0,0,0,0.3);
   }
+  /* 🏷️ v0.198: o que a rede conta do comentário. A pílula não se parte entre duas linhas; os meses moram
+     dentro da do cargo; a etiqueta é só contorno, na cor da letra do cartão (vale no claro e no escuro) */
+  .chat-item .badge { white-space: nowrap; }
+  .chat-item .badge-tempo { font-weight: 600; }
+  .chat-item .badge-tempo::before { content: ''; border-left: 1px solid; margin: 0 0.45em; opacity: 0.6; }
+  .chat-item .badge-marca { position: relative; background: none; box-shadow: none; font-weight: 600; }
+  .chat-item .badge-marca::before {
+    content: ''; position: absolute; inset: 0; box-sizing: border-box; pointer-events: none;
+    border: 1px solid var(--marca-cor, currentColor); border-radius: inherit; opacity: 0.6;
+  }
+  .chat-item .badge-marca[style*="--marca-cor"]::before { opacity: 1; border-width: 2px; }
+  /* ↩️ a quem ele responde: uma linha só, menor do que o texto */
+  .chat-item .citacao { font-size: 11px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-item .citacao-nome { font-weight: 700; }
+  .tipo-midia { font-weight: 600; } /* 🎞️ v0.198: «🎧 Áudio», «💟 Figurinha»… de quem só mandou a mídia */
+  #featuredView .tipo-midia { flex: none; font-size: 12px; color: var(--muted); }
+  .chat-item .acao { font-style: italic; }
+  .chat-item .badge-marca { color: var(--text); }
   .chat-item .time { color: var(--muted); font-size: 11px; margin-left: auto; }
   /* ✍️ v0.100: cor do texto do comentário escolhida em Temas → Painel
      (sem escolha, --coment-texto nem existe e vale a cor do tema) */
@@ -705,8 +727,8 @@
   .chat-item.apagada:not(.apagada-fica) :is(.author, .badge, .badge-extra, .badge-role) { opacity: 0.75; }
   .chat-item.apagada:not(.apagada-fica) > .actions { display: none; }
   .chat-item.apagada:not(.apagada-fica) .msg-text { text-decoration: line-through; text-decoration-thickness: 1px; color: var(--muted); }
-  .chat-item.apagada:not(.apagada-fica):not(.aberta) :is(.msg-text, .msg-midia, .msg-transcricao, .anexo-erro) { display: none; }
-  body.apagados-texto .chat-item.apagada:not(.apagada-fica) :is(.msg-text, .msg-midia, .msg-transcricao:not([hidden]), .anexo-erro) { display: revert; }
+  .chat-item.apagada:not(.apagada-fica):not(.aberta) :is(.msg-text, .msg-midia, .msg-transcricao, .anexo-erro, .citacao, .tipo-midia) { display: none; }
+  body.apagados-texto .chat-item.apagada:not(.apagada-fica) :is(.msg-text, .msg-midia, .msg-transcricao:not([hidden]), .anexo-erro, .citacao, .tipo-midia) { display: revert; }
   body.apagados-texto .chat-item.apagada:not(.apagada-fica) .apagada-ver, #comentarioModal .apagada-ver { display: none; }
   body.apagados-sumir :is(#list-superchat, #list-member, #list-whatsapp, #list-telegram, #list-livepix, #list-pix, #list-pixgg) .chat-item.apagada:not(.apagada-fica) { display: none !important; }
   .apagados-sel, .mod-sel { font-size: 12px; padding: 2px 6px; min-width: 0; }
@@ -3420,10 +3442,14 @@ function buildItem(message, inSavedTab) {
     body.appendChild(OBS_MODERACAO.faixa(message.tirada));
   }
 
+  const citada = citacaoElement(message); // ↩️ v0.198
+  if (citada) body.appendChild(citada);
   const text = document.createElement('div');
-  text.className = 'msg-text';
-  text.appendChild(renderRuns(message.runs));
+  text.className = 'msg-text' + (message.acao ? ' acao' : ''); // (/me)
+  const soMidia = soORotulo(message); // 🎞️ v0.198: «🎧 Áudio», no idioma da tela, no lugar do «[mensagem de voz]»
+  if (!soMidia) text.appendChild(renderRuns(message.runs));
   body.appendChild(text);
+  if (soMidia) body.appendChild(tipoElement(tipoDaMidia(message)));
   // 📎 v0.65: mídia do inscrito (Telegram/WhatsApp) com PRÉVIA no painel —
   // o apresentador ouve/vê aqui antes de decidir mandar para a tela
   const blocoMidia = montarBlocoMidia(message);
@@ -3535,6 +3561,7 @@ function montarBlocoMidia(message) {
     bloco.className = 'msg-midia';
     bloco.style.marginTop = '4px';
     const m = message.midia;
+    const comSom = ['audio', 'video'].includes(tipoDaMidia(message)); // 🎞️ v0.198: o GIF e a figurinha tocam sozinhos, sem botões
     if (m.tipo === 'imagem') {
       const img = document.createElement('img');
       img.src = m.url; img.alt = m.nome || 'imagem'; img.loading = 'lazy';
@@ -3551,7 +3578,8 @@ function montarBlocoMidia(message) {
       bloco.appendChild(criarAudioPlayer(m));
     } else if (m.tipo === 'video') {
       const vi = document.createElement('video');
-      vi.controls = true; vi.preload = 'metadata'; vi.src = m.url;
+      if (comSom) { vi.controls = true; vi.preload = 'metadata'; } else vi.muted = vi.loop = vi.autoplay = vi.playsInline = true;
+      vi.src = m.url;
       vi.style.cssText = 'max-width:100%;max-height:200px;border-radius:8px;display:block';
       bloco.appendChild(vi);
     } else {
@@ -3563,7 +3591,7 @@ function montarBlocoMidia(message) {
     // 🎙️ v0.67: rascunho da transcrição local (Labs) embaixo do player.
     // 📝 v0.140: veio uma mensagem escrita junto? Então quem manda no cartão é
     // ela, e a transcrição chega RECOLHIDA — um clique abre o rascunho.
-    if (m.tipo === 'audio' || m.tipo === 'video') {
+    if (comSom) {
       const rascunho = document.createElement('div');
       rascunho.className = 'msg-transcricao';
       rascunho.dataset.turl = m.url;
@@ -3787,7 +3815,8 @@ function abrirResposta(message) {
   box.limparAnexos?.(); // alvo novo, anexos zerados
   respostaAlvo = message;
   box.querySelector('#respostaTitulo').textContent = '💬 Responder a ' + (message.author || 'inscrito');
-  box.querySelector('#respostaOriginal').textContent = (message.runs || []).map((r) => r.text || '').join('').slice(0, 200);
+  box.querySelector('#respostaOriginal').textContent = soORotulo(message) ? OBS_I18N.t(TIPO_DO_ANEXO[tipoDaMidia(message)])
+    : (message.runs || []).map((r) => r.text || '').join('').slice(0, 200);
   box.querySelector('#respostaStatus').textContent = '';
   box.style.display = 'flex';
   box._porNoLugar?.(); // 🪟 v0.91: abre onde a pessoa deixou da última vez
@@ -5002,6 +5031,9 @@ function repintarSelos() {
       el.classList.add('selo-auto');
       if (ultimo) { ultimo.after(el); ultimo = el; } else meta.appendChild(el);
     });
+    const antiga = meta.parentElement.querySelector(':scope > .citacao'), nova = citacaoElement(message); // ↩️ v0.198
+    if (antiga) antiga.replaceWith(nova || '');
+    else if (nova) meta.parentElement.querySelector(':scope > .msg-text')?.before(nova);
   }
 }
 
@@ -5040,6 +5072,8 @@ function apagarMensagens(aviso) {
     liveIndex.delete(m.id);
     liveMessages.splice(i, 1);
   }
+  const citava = citadaSaiu(aviso); // ↩️ v0.198: quem respondeu ao que foi apagado fica, sem o trecho citado
+  for (const m of [...(searchResults || []), ...liveMessages]) if (citava(m)) sairam.set(String(m.id), m);
   vestirDeNovo(sairam); // 🔨 v0.197
   if (!foram.size) return;
   // Tira também da fila do fluxo suave de cada coluna
@@ -5508,8 +5542,11 @@ function setFeatured(message) {
   }
   const text = document.createElement('span');
   text.className = 'msg-text';
-  text.appendChild(renderRuns(message.runs));
+  const soMidia = soORotulo(message);
+  if (!soMidia) text.appendChild(renderRuns(message.runs));
   featuredView.appendChild(text);
+  const tipo = tipoDaMidia(message); // 🎞️ v0.198
+  if (tipo) featuredView.append(' ', tipoElement(tipo));
   if (modLigado && liveIndex.get(message.id)?.tirada) { // 🔨 v0.197: apagado na rede e ainda na tela (a pessoa pediu para deixar)
     const selo = document.createElement('span');
     selo.className = 'mod-pedaco';
@@ -5525,7 +5562,7 @@ hideBtn.onclick = () => hub.send({ type: 'unfeature' });
 function atualizarMidiaTelaCtrl(message) {
   const ctrl = document.getElementById('midiaTelaCtrl');
   if (!ctrl) return;
-  const tem = !!(message && message.midia && String(message.midia.url || '').startsWith('/midia-inscritos/'));
+  const tem = !!(message && midiaDoMeio(message)); // 🎞️ v0.198: o GIF que veio no texto também
   ctrl.style.display = tem ? 'flex' : 'none';
   if (!tem) return;
   const conf = (settings && settings.midiaTela) || {};
@@ -5598,8 +5635,9 @@ function atualizarPlayerCtrl() {
   const wrap = document.getElementById('midiaPlayerCtrl');
   if (!wrap) return;
   const m = featuredComMidia && featuredComMidia.midia;
-  const ehAv = !!(m && (m.tipo === 'audio' || m.tipo === 'video'));
+  const ehAv = ['audio', 'video'].includes(tipoDaMidia(featuredComMidia)); // (GIF e figurinha animada tocam sozinhos)
   wrap.style.display = ehAv ? 'inline-flex' : 'none';
+  wrap.parentElement.classList.toggle('com-player', ehAv);
   if (!ehAv) return;
   document.getElementById('mpTocar').textContent = midiaPlayerState.estado === 'tocando' ? '⏸' : '▶️';
   const dur = mpDuracao();

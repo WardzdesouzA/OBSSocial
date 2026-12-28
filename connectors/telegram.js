@@ -15,6 +15,7 @@ const https = require('https');
 const http = require('http');
 const { presente, quantia } = require('./moedas');
 const { feito, pessoa } = require('./moderacao');
+const { marca, resposta, selo, seloAdmin, seloDonoDoGrupo, comMarcas, criarAdmins } = require('./marcas');
 const { novaEspera } = require('./retomada');
 const { medirRelogio } = require('./caminhos');
 // ✍️ v0.145: a formatação — as «entities» que o Telegram manda ao lado do
@@ -108,6 +109,8 @@ class TelegramConnector {
     this.avataresPend = new Set();
     this.botId = '';
     this.adminEm = new Map(); // 🔨 v0.197: em que grupos o bot é administrador
+    // 🏷️ v0.198: quem administra cada grupo (o bot não precisa ser administrador para perguntar)
+    this.admins = criarAdmins(async (chatId) => new Map(((await this.api('getChatAdministrators', { chat_id: chatId })) || []).map((c) => [String(c.user?.id || ''), c.status])));
   }
 
   async api(metodo, params) {
@@ -179,6 +182,11 @@ class TelegramConnector {
     if (m.video_note) {
       const url = await this.baixar(m.video_note.file_id, 'video.mp4');
       return url ? { tipo: 'video', url, nome: 'vídeo curto', duracao: m.video_note.duration } : null;
+    }
+    if (m.animation) { // 🎞️ v0.198: o GIF (quase sempre um mp4 sem som); o `document` vem junto, por compatibilidade
+      const imagem = String(m.animation.mime_type || '').startsWith('image/');
+      const url = await this.baixar(m.animation.file_id, m.animation.file_name || (imagem ? 'gif.gif' : 'gif.mp4'));
+      return url ? { tipo: imagem ? 'imagem' : 'video', url, nome: 'GIF', gif: true, duracao: m.animation.duration } : null;
     }
     if (m.document) {
       const mime = String(m.document.mime_type || '');
@@ -304,6 +312,42 @@ class TelegramConnector {
     }
   }
 
+  // 🏷️ v0.198 — O que o Telegram diz do comentário e de quem escreveu
+  idDe(m) {
+    // (a publicação do canal que o Telegram repete no grupo ligado a ele é a mesma)
+    return m.is_automatic_forward && m.forward_origin?.chat
+      ? `tg-${m.forward_origin.chat.id}-${m.forward_origin.message_id}` : `tg-${m.chat.id}-${m.message_id}`;
+  }
+
+  respostaDe(m) {
+    const r = m.reply_to_message, fora = m.external_reply;
+    // (num grupo com tópicos, toda mensagem «responde» ao aviso que criou o tópico)
+    if (r && !r.forum_topic_created) {
+      const quem = r.sender_chat ? { id: r.sender_chat.id, first_name: r.sender_chat.title } : r.from || {};
+      const anexo = r.photo ? 'imagem' : r.animation ? 'gif' : r.sticker ? 'figurinha' : r.video || r.video_note ? 'video' : r.voice || r.audio ? 'audio' : r.document ? 'arquivo' : '';
+      return resposta({ id: this.idDe({ chat: m.chat, ...r }), para: this.autorDe(quem), login: quem.id, texto: m.quote?.text || r.text || r.caption, anexo });
+    }
+    const o = !r && fora?.origin;
+    if (!o) return null;
+    const para = o.sender_user ? this.autorDe(o.sender_user) : o.sender_user_name || (o.sender_chat || o.chat)?.title;
+    return resposta({ para, texto: m.quote?.text });
+  }
+
+  async selosDe(m, chatQueFala) {
+    const doGrupo = m.chat.type === 'group' || m.chat.type === 'supergroup';
+    let cargo = '';
+    if (doGrupo && chatQueFala) cargo = String(chatQueFala.id) === String(m.chat.id) ? 'administrator' : ''; // (o administrador anônimo fala pelo grupo)
+    else if (doGrupo && m.from) cargo = (await this.admins.de(m.chat.id, m.from.id)) || '';
+    const impulsos = quantia(m.sender_boost_count);
+    return [
+      cargo === 'creator' && seloDonoDoGrupo('telegram'),
+      cargo === 'administrator' && seloAdmin('telegram'),
+      m.sender_tag && selo('telegram:etiqueta', { nome: m.sender_tag, proprio: true }),
+      !chatQueFala && m.from?.is_premium && selo('telegram:premium', { nome: 'Telegram Premium', rotulo: '⭐ Premium' }),
+      impulsos && selo('telegram:impulsos', { nome: 'Impulsionou este grupo', rotulo: `🚀 ${impulsos}` }),
+    ];
+  }
+
   async processar(m) {
     if (!m || !m.chat || !this.aceitaChat(m.chat)) return;
     if (m.pinned_message || m.left_chat_member) { if (this.handlers.moderacao?.()) await this.verRecado(m); return; } // 🔨 v0.197
@@ -329,15 +373,21 @@ class TelegramConnector {
       ...(mimo ? { presente: mimo } : {}),
       platform: 'telegram',
       channel: String(m.chat.title || m.chat.username || m.chat.id),
-      // (a publicação do canal que o Telegram repete no grupo ligado a ele é a mesma)
-      id: m.is_automatic_forward && m.forward_origin?.chat
-        ? `tg-${m.forward_origin.chat.id}-${m.forward_origin.message_id}` : `tg-${m.chat.id}-${m.message_id}`,
+      id: this.idDe(m),
       author: this.autorDe(from),
       authorId: String(from.id || ''),
       authorLogin: from.username ? '@' + from.username : '',
       authorColor: null,
       avatar: typeof avatarPronto === 'string' ? avatarPronto : null,
       badges: mimo ? ['presente estrelas'] : [],
+      ...comMarcas({
+        marcas: [
+          chatQueFala && String(chatQueFala.id) !== String(m.chat.type === 'channel' ? '' : m.chat.id) && marca('canal'),
+          m.forward_origin && !m.is_automatic_forward && marca('encaminhada'),
+        ],
+        resposta: this.respostaDe(m),
+        selos: await this.selosDe(m, chatQueFala),
+      }),
       // ✍️ v0.145: o que a pessoa escreveu vai com a formatação dela; o
       // rótulo do anexo é texto simples nosso
       runs: (m.text || m.caption) ? runsDaMensagem(m) : runsDoTexto(texto || (midia ? `[${midia.nome}]` : '')),

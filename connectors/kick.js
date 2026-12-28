@@ -4,9 +4,10 @@
 const WebSocket = require('ws');
 const crypto = require('crypto');
 const { criarCaminhos, UA_CHROME } = require('./caminhos');
-const { presente, umaLinha } = require('./moedas');
+const { presente, quantia, umaLinha } = require('./moedas');
 const { ligar, novaEspera, criarRetomada, esperaDaBusca, TENTATIVAS } = require('./retomada');
 const { feito, pessoa, modosQueMudaram } = require('./moderacao');
+const { resposta, comMarcas, textoDosRuns } = require('./marcas');
 
 // Chaves publicas do Pusher usadas pelo site do Kick (a mais nova primeiro).
 // 🟢 v0.182: a Kick DESLIGOU as duas em outubro de 2026 («App key … not in
@@ -122,6 +123,21 @@ const arteDoSelo = (b) => soHttps(b?.image_url) || soHttps(b?.src)
 // Junta os dois formatos de distintivo da Kick num só, com imagem quando existe.
 // `arteDoCanal` são os desenhos de assinante que o próprio canal desenhou
 // (1 mês, 3 meses, 6 meses...), buscados uma vez ao conectar.
+// Os meses do assinante, e quantas inscrições a pessoa já deu de presente
+function quantosDaKick(chave, count) {
+  const n = quantia(count);
+  if (!n) return {};
+  if (chave === 'subscriber') return { meses: n };
+  return chave === 'sub_gifter' ? { rotulo: `🎁 ${n}`, dica: n === 1 ? 'Deu 1 inscrição de presente' : `Deu ${n} inscrições de presente` } : {};
+}
+// A quem a mensagem responde
+function respostaDaKick(data) {
+  let m = data.metadata;
+  if (typeof m === 'string') { try { m = JSON.parse(m); } catch { m = null; } }
+  const quem = objeto(objeto(m).original_sender), qual = objeto(objeto(m).original_message);
+  if (data.type !== 'reply' || !qual.id) return null;
+  return resposta({ id: qual.id, para: quem.username, login: loginDoKick(quem.slug, quem.username), texto: textoDosRuns(buildRuns(String(qual.content || ''))) });
+}
 function selosDaKick(badges, badgesV2, arteDoCanal) {
   const imagens = new Map();
   for (const b of badgesV2 || []) {
@@ -143,6 +159,7 @@ function selosDaKick(badges, badgesV2, arteDoCanal) {
       cargo: (Object.hasOwn(CARGOS_KICK, chave) && CARGOS_KICK[chave]) || null,
       nome: b?.text || chave.replace(/[-_]/g, ' '),
       img: img || null,
+      ...quantosDaKick(chave, b?.count), // 🏷️ v0.198
     });
   };
   for (const b of badges || []) entrar(b);
@@ -633,6 +650,7 @@ class KickConnector {
       // imagem (nível do canal, assinatura, eventos); os "badges" trazem o
       // cargo e o nome curto. Juntamos os dois pelo nome.
       selos: selosDaKick(brutos, brutosV2, this.arteAssinante),
+      ...comMarcas({ resposta: respostaDaKick(data) }),
       runs: buildRuns(String(data.content || '')),
       timestamp: ts,
       ...(fromHistory ? { fromHistory: true } : {}),

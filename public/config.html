@@ -489,7 +489,8 @@
     padding: 8px 10px; background: var(--panel2);
   }
   .selo-linha .selo-nome { font-size: 13px; }
-  .selo-linha .selo-previa { margin-left: auto; }
+  .selo-linha .selo-previa { margin-left: auto; flex-shrink: 0; }
+  #etiquetasLista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 350px), 1fr)); } /* 🏷️ v0.198 */
   .selo-linha.off { opacity: 0.55; }
   .selo-linha .badge {
     font-size: 11px; border-radius: 5px; padding: 2px 6px;
@@ -497,6 +498,9 @@
     box-shadow: 0 0 0 1px rgba(0,0,0,0.22), 0 1px 2px rgba(0,0,0,0.22);
     text-shadow: 0 1px 1px rgba(0,0,0,0.3);
   }
+  .selo-linha .badge { white-space: nowrap; }
+  .selo-linha .badge-tempo::before { content: ''; border-left: 1px solid; margin: 0 0.45em; opacity: 0.6; }
+  .selo-linha .badge-marca { background: none; color: var(--text); border: 1px solid var(--marca-cor, currentColor); box-shadow: none; text-shadow: none; }
   #selosDetalhe.off { opacity: 0.5; pointer-events: none; }
   /* Seletor deslizante on/off — linha fina e bola grande, como o dos overlays */
   input.sw {
@@ -579,6 +583,14 @@
   .temas-galeria .tema-grupo { grid-column: 1 / -1; font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 6px; }
   .temas-galeria .tema-grupo:first-child { margin-top: 0; }
   .tema-card .tema-mini { display: block; width: 100%; height: 74px; border-radius: 8px; margin-bottom: 7px; background: var(--panel2); }
+  /* 🏞️ v0.198: o tema da pessoa ganhou visual novo */
+  .tema-novo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--panel2); }
+  .tema-novo[hidden] { display: none; }
+  .tema-novo canvas { width: 170px; max-width: 100%; height: 96px; border-radius: 9px; background: var(--panel); }
+  .tema-novo .tn-texto { flex: 1 1 230px; min-width: 0; font-size: 13px; line-height: 1.45; }
+  .tema-novo .tn-texto b { display: block; font-size: 14px; }
+  .tema-novo .tn-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+  .tema-novo .ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
   /* 📅 v0.193: as festas da temporada */
   .temporada-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 14px; margin: 8px 0; }
   .temporada-lista label { font-size: 13px; }
@@ -1774,6 +1786,29 @@
           </div>
         </div>
       </section>
+      <section class="bloco" id="bl-destaque-midia">
+        <div class="bloco-titulo"><button type="button" class="bloco-botao">🎞️ Imagem, GIF, vídeo e áudio</button></div>
+        <div class="bloco-corpo">
+          <div class="hint">O que a pessoa manda aparece no meio da tela, junto do comentário em destaque. Escolha o que mostrar:</div>
+          <div class="bloco-marcas">
+            <label class="check"><input type="checkbox" data-meio="imagem"> 🖼️ Imagem</label>
+            <label class="check"><input type="checkbox" data-meio="gif"> 🎞️ GIF</label>
+            <label class="check"><input type="checkbox" data-meio="figurinha"> 💟 Figurinha</label>
+            <label class="check"><input type="checkbox" data-meio="video"> 🎬 Vídeo</label>
+            <label class="check"><input type="checkbox" data-meio="audio"> 🎧 Áudio</label>
+          </div>
+          <div class="hint">Vale para o Telegram, o WhatsApp, os GIFs da Twitch e os Super Stickers do YouTube. Desligado, o áudio e o GIF da Twitch ficam dentro do cartão, e o resto não aparece.</div>
+          <div class="settings-grid">
+            <div><label>Tamanho na tela: <span id="mt-escala-val"></span>%</label><input type="range" id="mt-escala" min="20" max="100" step="5" title="Em relação à altura da tela"></div>
+          </div>
+          <div class="bloco-marcas">
+            <label class="check"><input type="checkbox" id="mt-telaCheia"> Tela cheia, com o fundo escurecido</label>
+            <label class="check"><input type="checkbox" id="mt-tipoNoCartao"> O cartão diz o que a pessoa mandou (🖼️ Imagem, 🎧 Áudio…)</label>
+            <label class="check"><input type="checkbox" id="mt-tocarSozinho"> Tocar o áudio e o vídeo assim que o comentário entrar na tela</label>
+          </div>
+          <div class="hint">GIF e figurinha animada tocam sozinhos, sem som. Tocar, pausar e mudar o volume do áudio e do vídeo é no painel, em «No ar agora».</div>
+        </div>
+      </section>
       <section class="bloco" id="bl-destaque-tempo">
         <div class="bloco-titulo"><button type="button" class="bloco-botao">✨ Entrada, saída e tempo na tela</button></div>
         <div class="bloco-corpo">
@@ -2760,6 +2795,12 @@
           <div class="selos-lista" id="selosLista"></div>
         </div>
 
+        <div class="field">
+          <label>O que mais a plataforma conta do comentário</label>
+          <div class="hint" style="margin-bottom:6px">Etiquetas que só algumas plataformas mandam. Elas aparecem no destaque, no chat ao vivo e no painel. Se a moderação apaga um comentário, o trecho dele some também de dentro das respostas.</div>
+          <div class="selos-lista" id="etiquetasLista"></div>
+        </div>
+
         <div class="field" style="margin-bottom:0">
           <label class="check lab-toggle"><input type="checkbox" id="sel-outros" class="sw"> <span>✨ <b>Os demais distintivos da plataforma</b> (bits, presentes, níveis de membro, eventos...)</span></label>
           <div class="hint" style="margin-bottom:0">São os que não têm um cargo fixo: cada canal tem os seus, com a arte própria. Eles entram com o desenho original da rede.</div>
@@ -2790,6 +2831,15 @@
           </select>
         </label>
         <label class="check lab-toggle" style="margin-bottom:8px"><input type="checkbox" class="sw" data-painel-mostrar="tema"> <span>👁️ Mostrar o botão 🌙 claro/escuro no painel</span></label><!-- 👁️ v0.188 -->
+        <div class="tema-novo" id="temaNovo" hidden>
+          <canvas id="temaNovoMini" aria-hidden="true"></canvas>
+          <div class="tn-texto">
+            <b id="temaNovoTitulo">✨ O seu tema ganhou visual novo</b>
+            <span id="temaNovoNome"></span>
+            <div id="temaNovoDica"></div>
+            <div class="tn-botoes"><button type="button" class="btn small" id="temaNovoSim"></button><button type="button" class="btn small ghost" id="temaNovoNao"></button></div>
+          </div>
+        </div>
         <div class="temas-galeria" id="temasGaleria"></div>
       </div>
         </div>
@@ -4321,9 +4371,10 @@
           <details class="faq-item"><summary>🎁 Os resgates, os Bits e os presentes aparecem no chat?</summary><div class="faq-resposta">Sim, e sem login nenhum. 🎁 Os resgates de pontos do canal (Twitch e Kick) entram no painel, no chat fixo e na tela como um cartão na cor da recompensa, com o nome dela e o custo, quando a plataforma informa. 🪙 Os Bits e Power-ups da Twitch, os presentes com joias do YouTube, os KICKs, os presentes da Bilibili e as estrelas do Telegram entram quando você liga 🧪 Labs → 🪙 Moedas e presentes no chat. Nada disso vai para a aba 💰 nem para o arrecadado. Um resgate da Twitch não apareceu? Pelo chat, a Twitch só manda o resgate que vem com um texto: abra a recompensa na Twitch e ligue a opção que pede um texto ao espectador. Em 🔌 Conexões, o cartão da Twitch diz quais recompensas do seu canal estão ficando de fora.</div></details>
           <details class="faq-item"><summary>O programa ficou fechado e perdi comentários. Dá para recuperar?</summary><div class="faq-resposta">Se foi por menos de 1 hora, ao reconectar ele já busca sozinho o que foi escrito no meio-tempo, até onde cada serviço guarda (o YouTube, por exemplo, só guarda as últimas dezenas). O mesmo vale quando a internet cai. Se foi por mais tempo, ligue antes 🧪 Labs → 🕘 Recuperar mensagens perdidas. Nada entra duplicado.</div></details>
           <details class="faq-item"><summary>O Kick (ou outra rede) deu «erro 403» ou disse que o site barrou o programa. E agora?</summary><div class="faq-resposta">Não é problema do seu canal: a proteção do site (o Cloudflare, no caso do Kick) barra o programa pela «assinatura» da conexão. O OBS Social tenta sozinho outros caminhos — o Node com a assinatura do Chrome, o curl do sistema, o PowerShell no Windows e, no Kick, até um navegador aberto neste computador — e fica repetindo com espera crescente, sem você clicar em nada. Deixe o painel, as configurações ou a tela do OBS abertos no computador do programa. Se a mensagem disser que até o navegador foi barrado, abra kick.com nesse navegador, passe pela verificação «sou humano» e clique em 🔄. O mesmo vale para YouTube, Twitch e Bilibili; só canal ou sala inexistente é erro definitivo. Um canal do YouTube que ainda não está ao vivo é conferido de novo a cada minuto — dá para conectar antes da live começar.</div></details>
-          <details class="faq-item"><summary>O que são os distintivos ao lado dos nomes?</summary><div class="faq-resposta">Os cargos de cada rede: dono, moderador, VIP, assinante, membro, fundador (Twitch e Kick), OG, verificado e 🤖 BOT. Em 🏷️ Distintivos do chat você desliga qualquer um deles — ou usa a arte original da plataforma.</div></details>
+          <details class="faq-item"><summary>O que são os distintivos ao lado dos nomes?</summary><div class="faq-resposta">Os cargos de cada rede: dono, moderador, VIP, assinante, membro, fundador (Twitch e Kick), OG, verificado e 🤖 BOT. Ao lado vêm as etiquetas do que a plataforma conta: a quem a pessoa responde, primeiro comentário, meses de inscrição, anúncio e outras. Em 🏷️ Distintivos do chat você desliga qualquer um deles — ou usa a arte original da plataforma.</div></details>
           <details class="faq-item"><summary>Dá para receber mensagens do Telegram e do WhatsApp na live?</summary><div class="faq-resposta">Dá, como funções experimentais do 🧪 Labs — cada uma ganha uma aba e uma coluna no painel, com texto, foto, áudio, vídeo e figurinha, prévia antes de ir para a tela, resposta assinada pelo painel e ⏳ timeout / 🚫 banimento pelo botão direito. 📨 Telegram: 100% oficial e grátis — crie um bot no @BotFather, cole o token em 🔌 Conexões e as pessoas falam com o bot (ou num grupo em que ele seja administrador). 💬 WhatsApp: NÃO é oficial da Meta e existe risco real de banimento do número — use sempre um número SECUNDÁRIO da live; escolha a biblioteca local (grátis, escaneando um QR) ou o gateway Whapi (pago). Nos dois, um seletor decide se entram também grupos, canais e comunidades ou só a conversa direta. Os números de telefone nunca aparecem no painel nem na tela.</div></details>
-          <details class="faq-item"><summary>Alguém mandou um GIF no chat da Twitch. Ele aparece?</summary><div class="faq-resposta">Aparece — grande e animado, no painel, no comentário em destaque e no chat fixo, misturado com o texto e os emotes na ordem certa. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.</div></details>
+          <details class="faq-item"><summary>Alguém mandou um GIF no chat da Twitch. Ele aparece?</summary><div class="faq-resposta">Aparece, animado. No painel e no chat fixo, ele fica junto do texto e dos emotes, na ordem certa; no comentário em destaque, vai para o meio da tela. A Twitch liberou os GIFs (GIPHY) para assinantes Tier 2 e 3, e o OBS Social mostra o GIF exatamente da URL que a Twitch entrega (só https). A legenda do GIF fica como texto alternativo: aparece na dica ao passar o mouse e vale na 🔎 busca. Quer ver como fica sem esperar um assinante? O botão 💬 de comentário de teste tem uma amostra de GIF.</div></details>
+          <details class="faq-item"><summary>Uma imagem, um vídeo ou um áudio do público aparece na live?</summary><div class="faq-resposta">Aparece quando você destaca o comentário: no meio da tela, com o cartão dizendo o que a pessoa mandou. GIF e figurinha animada tocam sozinhos, sem som; o áudio e o vídeo esperam você tocar em ▶️, na barra «No ar agora» do painel. O tamanho, a tela cheia e o que vai para o meio ficam em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio.</div></details>
           <details class="faq-item"><summary>Como trago as doações (LivePix, PixGG, Pix) para o painel?</summary><div class="faq-resposta">Cada serviço tem o seu caminho, e cada um ganha aba e coluna próprias no painel, com nome, valor e mensagem — você decide quando cada doação vai para a tela (destaque ou fila). 💜 LivePix: em 🔌 Conexões, cole o ID e o segredo do cliente de uma aplicação criada de graça em dashboard.livepix.gg → Configurações → API; a aba ainda controla os alertas do widget dela (⏸ represar, ⏭ pular, 🔁 repetir) e mostra a carteira. 💚 PixGG: em 🔌 Conexões, cole a chave do widget de alertas (ou a URL inteira dele) — o OBS Social lê o mesmo canal que o widget usa, com a autorização da PixGG; pausar e bloquear quem doa é no painel da PixGG (🔗). 💠 Pix direto do banco: ligue em 🧪 Labs, escolha o banco na lista (Banco do Brasil, Bradesco, Santander, Inter, BS2, Sicoob, OpenPix/Woovi, Asaas e outros — ou um perfil personalizado) e preencha as credenciais que o portal dele fornece — cada Pix recebido vira um comentário com nome, valor e mensagem do pagador, sem taxa de plataforma. Só entram provedores cuja API devolve o nome de quem pagou e a mensagem; a lista avisa quem atende PF ou PJ e quem pede certificado. As chaves ficam cifradas só no seu computador. E a 💰 Arrecadação da live (🧪 Labs) soma tudo, com a taxa de cada serviço, e mostra o que chega de verdade.</div></details>
         </div>
       </section>
@@ -4342,6 +4393,7 @@
           <details class="faq-item"><summary>Para que servem o Likômetro, o Winstreak e a Audiência?</summary><div class="faq-resposta">São widgets da tela: o 📊 Likômetro mostra curtidas e espectadores do YouTube; o 🏆 Winstreak conta vitórias (com recorde); a 👥 Audiência soma os espectadores de todas as redes conectadas, ao vivo.</div></details>
           <details class="faq-item"><summary>Como funciona o 🌤️ Clima na tela?</summary><div class="faq-resposta">É um widget com o tempo agora e um ícone animado (sol, lua, nuvens, chuva, trovoada, neve…). Em 🧩 Widgets → 🌤️ Clima você procura a sua cidade (ou adiciona as capitais do Brasil de uma vez), liga o rodízio para a tela passar por várias cidades a cada tantos segundos, escolhe se o nome da cidade aparece e de quanto em quanto tempo as informações são atualizadas (10 a 60 minutos). O rodízio também pode percorrer, sem cadastrar nada, todos os municípios do Brasil ou os de um estado (a lista do IBGE, em ordem alfabética) — o tempo de cada cidade é buscado pouco antes de ela entrar. As cidades cadastradas valem para o cartão da tela, para o mostrador do painel (ao lado do relógio, que mostra a sua cidade — ou o que está na tela, se você marcar) e para o 🗂️ cartão completo: o tempo agora com tudo, as próximas horas e os próximos dias, no meio da tela, temporário — o ✖ tira dos dois lugares sem mexer no cartão pequeno. Bairros não existem nas fontes de clima: a previsão vem numa grade de uns 10 km. As informações vêm das fontes marcadas em 🧩 Widgets → 🌤️ Fontes de clima: Open-Meteo e MET Norway funcionam sem cadastro; OpenWeatherMap, WeatherAPI, AccuWeather, Climatempo e Weather Underground pedem uma chave gratuita, que fica só no seu computador. O botão 🌤️ do painel põe e tira da tela; posição, tamanho e cores no 🖱️ Organizar a tela.</div></details>
           <details class="faq-item"><summary>Os overlays da live podem seguir o tema?</summary><div class="faq-resposta">Podem. Ao carregar um tema pronto, os overlays ganham o desenho dele: cores, moldura e enfeites. Em 🎨 Temas, a opção «🖥️ Os overlays da live, ao carregar um tema» permite levar só as cores ou não mexer neles, e em 🖥️ Desenho dos overlays da live você escolhe onde o desenho entra. Nenhum overlay sai do lugar, e quem usa arte própria continua com ela.</div></details>
+          <details class="faq-item"><summary>O meu tema ganhou visual novo. Preciso trocar?</summary><div class="faq-resposta">Não. Quem já usava um tema continua com ele como estava. Em 🎨 Temas, o aviso «✨ O seu tema ganhou visual novo» veste o novo com um clique, e «↩️ Voltar ao de antes» devolve o seu, com os overlays da live. A imagem de fundo e os tamanhos que você escolheu continuam. Só a 📱 Mini Mesa, se estiver com um desses temas, já abre com o visual novo.</div></details>
           <details class="faq-item"><summary>Dá para mostrar «Onde está o Papai Noel» na live?</summary><div class="faq-resposta">Dá. Com o tema de Natal, de 1 a 26 de dezembro, clique no 🎅 no topo do painel e em «Mostrar na tela»: o mapa da viagem aparece para quem assiste, e o mesmo botão tira. Em 🧩 Widgets, escolha «🎅 Onde está o Papai Noel» para mudar o tamanho, o lugar, as cores e o que aparece, como as próximas cidades do seu país. As horas são as do fuso escolhido em 🕐 Relógio, e o cartão diz qual é. A rota é estimada: ele passa em cada cidade perto da meia-noite de lá.</div></details>
         </div>
       </section>
@@ -5883,6 +5935,17 @@ function fillSettingsForm() {
       opEl.value = String(Math.round(Number.isFinite(Number(sb.opacidade)) ? Number(sb.opacidade) : 55));
     }
   }
+  // 🎞️ v0.198: a mídia do comentário no meio da tela
+  {
+    const mt = settings.midiaTela || {};
+    for (const el of document.querySelectorAll('[data-meio]')) el.checked = (mt.meio || {})[el.dataset.meio] !== false;
+    const regua = document.getElementById('mt-escala');
+    if (document.activeElement !== regua) regua.value = String(Number(mt.escala) || 45);
+    document.getElementById('mt-escala-val').textContent = regua.value;
+    document.getElementById('mt-telaCheia').checked = mt.telaCheia === true;
+    document.getElementById('mt-tipoNoCartao').checked = mt.tipoNoCartao !== false;
+    document.getElementById('mt-tocarSozinho').checked = mt.tocarSozinho === true;
+  }
   fillGroup('c-', CHAT_FIELDS, settings.chat || {});
   pintarBlocosFormatacao(); // ✍️ v0.110: os blocos de formatação (destaque, widget, chat)
   if (typeof pintarAlvoDestaque === 'function') pintarAlvoDestaque(); // 🎭 v0.112: o automático pode ter mudado
@@ -6132,6 +6195,19 @@ for (const id of ['sombraTipoSel', 'sombraOpNum']) {
   });
 }
 
+// 🎞️ v0.198: cada opção da mídia no meio da tela manda só ela (o tamanho e a tela cheia também mudam pelo painel)
+{
+  const mandar = (midiaTela) => { recordChange('featured'); hub.send({ type: 'settings', settings: { midiaTela } }); };
+  for (const el of document.querySelectorAll('[data-meio]')) el.addEventListener('change', () => mandar({ meio: { [el.dataset.meio]: el.checked } }));
+  for (const chave of ['telaCheia', 'tipoNoCartao', 'tocarSozinho']) {
+    const el = document.getElementById('mt-' + chave);
+    el.addEventListener('change', () => mandar({ [chave]: el.checked }));
+  }
+  const regua = document.getElementById('mt-escala');
+  regua.addEventListener('input', () => { document.getElementById('mt-escala-val').textContent = regua.value; });
+  regua.addEventListener('change', () => mandar({ escala: Number(regua.value) || 45 }));
+}
+
 // ---------- 🏷️ Distintivos do chat: liga/desliga de cada um ----------
 // Os cargos que o painel desenha do proprio jeito. "outros" e "imagens" ficam
 // nos seus proprios interruptores, fora desta lista.
@@ -6147,10 +6223,25 @@ const SELOS_CARGOS = [
   ['bot', 'Robô (BOT) — Nightbot, StreamElements, Botrix...'],
 ];
 
+// 🏷️ v0.198: as etiquetas, cada uma com o exemplo desenhado pelo mesmo código da live
+const SELOS_ETIQUETAS = [
+  ['resposta', 'A quem a pessoa responde', () => desenharCitacao({ para: 'Ana' }, true)],
+  ['primeira', 'Primeiro comentário, ou voltou ao chat (Twitch)', () => marcaElement({ tipo: 'primeira' })],
+  ['inscricao', 'Inscrição, meses de membro e lives seguidas (Twitch e YouTube)', () => marcaElement({ tipo: 'inscricao', meses: 9 })],
+  ['anuncio', 'Anúncio (Twitch)', () => marcaElement({ tipo: 'anuncio', cor: '#00d6d6' })],
+  ['origem', 'De outro canal, em nome de um canal ou encaminhada (Twitch, Telegram e WhatsApp)', () => marcaElement({ tipo: 'encaminhada' })],
+  ['meses', 'Os meses de inscrição, dentro do selo (Twitch, Kick e YouTube)', () => porMeses(badgeElement('sub', {}), 9)],
+];
+const SELOS_CHAVES = [...SELOS_CARGOS, ...SELOS_ETIQUETAS].map(([k]) => k);
+
 function montarListaSelos() {
-  const lista = document.getElementById('selosLista');
+  montarSelosEm('selosLista', SELOS_CARGOS);
+  montarSelosEm('etiquetasLista', SELOS_ETIQUETAS);
+}
+function montarSelosEm(id, quais) {
+  const lista = document.getElementById(id);
   if (!lista || lista.children.length) return;
-  for (const [chave, nome] of SELOS_CARGOS) {
+  for (const [chave, nome, desenhar] of quais) {
     const linha = document.createElement('label');
     linha.className = 'selo-linha';
     linha.dataset.selo = chave;
@@ -6165,7 +6256,7 @@ function montarListaSelos() {
     previa.className = 'selo-previa';
     // A previa e o distintivo de verdade, desenhado pelo mesmo codigo da live
     // (inclusive traduzido, como ele aparece na tela)
-    const exemplo = badgeElement(chave, {});
+    const exemplo = desenhar ? desenhar() : badgeElement(chave, {});
     if (exemplo) previa.appendChild(exemplo);
     linha.append(cx, texto, previa);
     lista.appendChild(linha);
@@ -6180,7 +6271,7 @@ function fillSelosForm() {
   const master = document.getElementById('sel-mostrar');
   if (master && document.activeElement !== master) master.checked = mostrar;
   document.getElementById('selosDetalhe').classList.toggle('off', !mostrar);
-  for (const chave of ['imagens', 'outros', ...SELOS_CARGOS.map(([k]) => k)]) {
+  for (const chave of ['imagens', 'outros', ...SELOS_CHAVES]) {
     const el = document.getElementById('sel-' + chave);
     if (!el || document.activeElement === el) continue;
     el.checked = sel[chave] !== false;
@@ -6196,7 +6287,7 @@ function pushSelos() {
   clearTimeout(selosTimer);
   selosTimer = setTimeout(() => {
     const selos = {};
-    for (const chave of ['mostrar', 'imagens', 'outros', ...SELOS_CARGOS.map(([k]) => k)]) {
+    for (const chave of ['mostrar', 'imagens', 'outros', ...SELOS_CHAVES]) {
       const el = document.getElementById('sel-' + chave);
       if (el) selos[chave] = el.checked;
     }
@@ -6976,6 +7067,7 @@ function renderTemasGaleria() {
         // Um tema pronto define TUDO: o que ele não traz volta ao padrão
         mandarTema({ ...TEMA_PADROES, ...limparCores(), ...pronto.tema, nome: pronto.id === 'padrao' ? '' : pronto.nome }, { trocar: true });
       }
+      guardarTemaNovo('ok');
       marcarTemaAtivo(pronto.id);
       fillTema(); // os controles (cores, 🎬 animação, cantos...) mostram o tema carregado na hora
       // 🖥️ e os overlays da live vestem o tema junto (se o interruptor deixar)
@@ -6991,6 +7083,74 @@ function avisoDosOverlays() {
   const texto = { completo: 'Os overlays da live também ganham as cores, a moldura e os enfeites dele.', cores: 'Os overlays da live também ganham as cores, os cantos e a fonte dele.' }[temaVestirSel.value];
   return texto ? '\n\n' + OBS_I18N.t(texto) : '';
 }
+// a miniatura de um tema: a paisagem dele ou, nos que não têm paisagem, a própria interface em ponto pequeno (v0.198)
+function desenharMiniatura(motor, mini, pronto) {
+  const t = pronto.tema, cores = pronto.amostra || t;
+  if (t.animacao) { motor.miniatura(mini, t.animCenario || t.animacao, { destaque: t.corDestaque, texto: t.corTexto, fundo: t.corFundo, horizonte: t.animHorizonte }); return; }
+  const k = Math.min(2, window.devicePixelRatio || 1), w = mini.width = Math.max(1, Math.round(mini.clientWidth * k)), h = mini.height = Math.max(1, Math.round(mini.clientHeight * k));
+  const c = mini.getContext('2d'), u = h / 74, canto = Number.isFinite(Number(t.cantos)) ? Number(t.cantos) / 3 : 5, linha = t.corBorda || 'rgba(140,152,210,.4)';
+  const caixa = (x, y, larg, alt, r, cor, borda) => { c.beginPath(); c.roundRect(x, y, larg, alt, r); c.fillStyle = cor; c.fill(); if (borda) { c.strokeStyle = borda; c.lineWidth = u; c.stroke(); } };
+  c.fillStyle = cores.corFundo; c.fillRect(0, 0, w, h);
+  c.fillStyle = cores.corPainel; c.fillRect(0, 0, w, 13 * u);
+  c.fillStyle = cores.corDestaque; c.fillRect(0, 13 * u, w, 1.6 * u);
+  for (let i = 0; i < 3; i++) {
+    const y = (20 + i * 17.5) * u;
+    caixa(8 * u, y, w - 16 * u, 13.5 * u, canto * u * 0.8, cores.corPainel2, linha);
+    c.fillStyle = ['#9146ff', '#53fc18', '#ff0033'][i]; c.fillRect(8 * u, y + canto * u * 0.6, 1.8 * u, 13.5 * u - canto * u * 1.2);
+    c.beginPath(); c.arc(17 * u, y + 6.75 * u, 3.6 * u, 0, 7); c.fillStyle = cores.corDestaque; c.fill();
+    c.fillStyle = cores.corTexto; c.globalAlpha = 0.9; c.fillRect(24 * u, y + 3.4 * u, w * (0.2 + i * 0.05), 2.2 * u); c.globalAlpha = 0.5; c.fillRect(24 * u, y + 8 * u, w * (0.52 - i * 0.08), 2 * u); c.globalAlpha = 1;
+  }
+}
+// 🏞️ v0.198: quem usa um dos temas que ganharam visual novo continua com o dele; aqui aparece o convite, e dá para voltar atrás.
+// obsTemaNovo (deste navegador): nada = convidar | 'ok' = assunto encerrado | { tema, overlays } = vestiu, e o de antes está guardado
+function temaNovoGuardado() { try { const v = localStorage.getItem('obsTemaNovo'); return v === 'ok' ? 'ok' : v ? JSON.parse(v) : null; } catch { return 'ok'; } }
+function guardarTemaNovo(v) { try { localStorage.setItem('obsTemaNovo', typeof v === 'string' ? v : JSON.stringify(v)); } catch { /* sem armazenamento */ } }
+function fillTemaNovo() {
+  const caixa = document.getElementById('temaNovo');
+  if (!caixa) return;
+  const g = temaNovoGuardado(), vestiu = g && g !== 'ok' && g.tema ? g : null;
+  const pronto = vestiu ? TEMAS_PRONTOS.find((p) => p.id === vestiu.id) : g ? null : temaComVisualNovo(temaDeTodoDia());
+  caixa.hidden = !pronto || !!temporadaValendo();
+  if (caixa.hidden) return;
+  const por = (id, texto) => { document.getElementById(id).textContent = texto; };
+  por('temaNovoTitulo', vestiu ? '✨ Você vestiu o visual novo' : '✨ O seu tema ganhou visual novo');
+  por('temaNovoNome', pronto.nome);
+  por('temaNovoDica', vestiu ? 'Não gostou? O de antes está guardado, do jeito que você deixou.'
+    : pronto.tema.animacao ? 'Agora com cenário de fundo, cartões, botões e overlays da live combinando.' : 'Agora com cartões, botões e overlays da live combinando.');
+  por('temaNovoSim', vestiu ? 'Gostei, pode ficar' : '✨ Vestir o novo');
+  por('temaNovoNao', vestiu ? '↩️ Voltar ao de antes' : 'Ficar com o de agora');
+  if (typeof criarAnimadorFundo === 'function') requestAnimationFrame(() => { const mini = document.getElementById('temaNovoMini'); if (mini.clientWidth) desenharMiniatura(criarAnimadorFundo(document.createElement('canvas')), mini, pronto); });
+}
+// os mesmos campos do pacote, com o que vale agora na live (para poder voltar)
+function mesmosCampos(pacote, deAgora) {
+  const o = {};
+  for (const [k, v] of Object.entries(pacote || {})) {
+    const agora = (deAgora || {})[k];
+    if (v && typeof v === 'object' && !Array.isArray(v)) o[k] = mesmosCampos(v, agora); else if (agora !== undefined) o[k] = agora;
+  }
+  return o;
+}
+document.getElementById('temaNovoSim').onclick = () => {
+  const g = temaNovoGuardado();
+  if (g && g !== 'ok') { guardarTemaNovo('ok'); fillTemaNovo(); return; }
+  const antes = temaDeTodoDia(), pronto = temaComVisualNovo(antes);
+  if (!pronto) return;
+  // o que é gosto da pessoa, e não do tema, continua: a imagem de fundo, os tamanhos e o espaçamento
+  const dela = Object.fromEntries(['fundoImagem', 'fundoAjuste', 'fundoOpacidade', 'fundoDesfoque', 'tamTexto', 'tamIcone', 'densidade'].filter((k) => antes[k] !== undefined).map((k) => [k, antes[k]]));
+  const overlays = vestirOverlaysComTema(pronto.tema, pronto.id);
+  guardarTemaNovo({ id: pronto.id, tema: antes, overlays });
+  mandarTema({ ...TEMA_PADROES, ...limparCores(), ...pronto.tema, ...dela, nome: pronto.id === 'padrao' ? '' : pronto.nome }, { trocar: true });
+  fillTema();
+};
+document.getElementById('temaNovoNao').onclick = () => {
+  const g = temaNovoGuardado();
+  guardarTemaNovo('ok');
+  if (g && g !== 'ok') {
+    mandarTema({ ...TEMA_PADROES, ...limparCores(), nome: '', ...g.tema }, { trocar: true });
+    if (g.overlays) { recordChange('temaOverlays'); hub.send({ type: 'settings', settings: g.overlays }); }
+  }
+  fillTema();
+};
 // 🏞️ v0.193: uma miniatura por vez, com a página à toa e só quando a galeria aparece na tela
 function desenharMiniaturas(minis) {
   if (typeof criarAnimadorFundo !== 'function' || !minis.length || !('IntersectionObserver' in window)) return;
@@ -7002,8 +7162,7 @@ function desenharMiniaturas(minis) {
     if (!item) { andando = false; return; }
     const [mini, pronto] = item;
     if (!motor) motor = criarAnimadorFundo(document.createElement('canvas'));
-    const t = pronto.tema;
-    motor.miniatura(mini, t.animCenario || t.animacao, { destaque: t.corDestaque, texto: t.corTexto, fundo: t.corFundo });
+    desenharMiniatura(motor, mini, pronto);
     quando(proxima);
   };
   const vigia = new IntersectionObserver((vistos) => {
@@ -7102,8 +7261,10 @@ function vestirOverlaysComTema(tema, id) {
     recordChange('temaOverlays');
     pacote.temaOverlays = { desenho: temaDesenhoOpcoes(tema).desenho };
   }
+  const antes = mesmosCampos(pacote, settings);
   hub.send({ type: 'settings', settings: pacote }); // (o eco do servidor atualiza as cores mostradas nos outros cartões)
   if (daData) temporadaParaOverlays({ pausa: daData.id });
+  return antes;
 }
 // 🖥️ v0.193: o desenho dos overlays é um ajuste da live (do servidor), e não deste navegador
 function mandarTemaOverlays(mud) {
@@ -7235,9 +7396,10 @@ function fillTema() {
   }
   fillTemporada();
   fillTemaOverlays();
-  // marca o tema pronto correspondente (se as cores baterem)
+  fillTemaNovo();
+  // marca o tema pronto correspondente (se as cores baterem; o Padrão sem o desenho é o de antes, não o da galeria)
   const igual = TEMAS_PRONTOS.find((p) => TEMA_CAMPOS_COR.every((c) => (p.tema[c] || '') === (t[c] || '')));
-  marcarTemaAtivo(igual ? igual.id : null);
+  marcarTemaAtivo(igual && (igual.id !== 'padrao' || t.desenho) ? igual.id : null);
 }
 
 // Lista de imagens de fundo (das mídias enviadas)
@@ -13329,6 +13491,7 @@ function snapshotFromBase(source, key) {
   if (key === 'featured') {
     const out = {};
     for (const field of FEATURED_KEYS) out[field] = source[field];
+    for (const bloco of ['midiaTela', 'sombra']) out[bloco] = JSON.parse(JSON.stringify(source[bloco] || {})); // 🎞️ v0.198 (não vão para os moldes)
     return out;
   }
   if (key === 'chat') return JSON.parse(JSON.stringify(source.chat || {}));

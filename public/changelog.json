@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.198.0",
+    "titulo": "🎨 Temas refeitos, etiquetas de cada rede e a mídia no meio da tela",
+    "itens": [
+      "🎨 Os 14 temas de antes foram refeitos: Padrão, Roxo profundo, Oceano, Floresta, Brasa, Rosa neon, Claro suave, Papel, Alto contraste, Retrô, Céu estrelado, Bolhas, Anos 80 e Festa. Cartões, botões e overlays da live têm agora o desenho do tema, e quase todos ganharam um cenário animado no painel.",
+      "✨ Já usa um deles? Nada muda sozinho: em 🎨 Temas, um aviso veste o visual novo com um clique e, se você não gostar, devolve o de antes. Só a 📱 Mini Mesa com um desses temas já abre com o visual novo.",
+      "🏷️ Etiquetas e selos de cada rede no comentário em destaque, no chat ao vivo e no painel: a quem a pessoa responde, primeiro comentário, meses de inscrição, anúncio, admin do grupo, mensagem encaminhada e mais. De cada rede aparece o que ela conta. Para escolher quais mostrar: 🏷️ Distintivos do chat.",
+      "🌟 Os selos do comentário em destaque agora vêm ligados, também para quem já usava o programa, e aparecem até nos Super Chats e nos resgates. Para tirar: 🌟 Comentário em destaque → «Mostrar selos (mod, membro...)». Os moldes que você salvou ficam como estavam.",
+      "🎞️ O áudio e o GIF do comentário em destaque agora também aparecem no meio da tela, como a imagem e o vídeo, e o cartão diz o que a pessoa mandou. Em 🌟 Comentário em destaque → 🎞️ Imagem, GIF, vídeo e áudio você escolhe o que mostrar, o tamanho e se o áudio e o vídeo tocam sozinhos (de fábrica, eles esperam o seu ▶️).",
+      "📨 GIF do Telegram e do WhatsApp agora é tratado como GIF: toca sozinho, em repetição e sem som. Antes chegava como arquivo ou como vídeo parado.",
+      "👀 Nos overlays com o desenho de um tema, a cor do nome, os números e as letras miúdas se ajustam ao fundo do cartão, para dar para ler.",
+      "📺 No painel, os controles de áudio e vídeo da barra «No ar agora» não passam mais por cima do nome de quem comentou.",
+      "🖥️ Em telas a 125%, 150% e 175%, sumiu a linha fina na beirada dos enfeites de alguns temas."
+    ]
+  },
+  {
     "version": "0.197.0",
     "titulo": "🔨 Moderação no painel: o que foi feito, e por quem",
     "itens": [

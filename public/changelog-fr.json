@@ -1,4 +1,18 @@
 {
+  "0.198.0": {
+    "titulo": "🎨 Thèmes refaits, étiquettes de chaque plateforme et médias au milieu de l’écran",
+    "itens": [
+      "🎨 Les 14 thèmes d’avant ont été refaits : Par défaut, Violet profond, Océan, Forêt, Braise, Rose néon, Clair doux, Papier, Contraste élevé, Rétro, Ciel étoilé, Bulles, Années 80 et Fête. Les cartes, les boutons et les overlays du live ont maintenant le design du thème, et presque tous ont reçu un décor animé sur le panneau.",
+      "✨ Vous en utilisez déjà un ? Rien ne change tout seul : dans 🎨 Thèmes, un avis met le nouveau look en un clic et, s’il ne vous plaît pas, vous rend l’ancien. Seule la 📱 Mini Table des pistes avec un de ces thèmes s’ouvre déjà avec le nouveau look.",
+      "🏷️ Les étiquettes et les badges de chaque plateforme dans le commentaire mis en avant, dans le chat en direct et sur le panneau : à qui la personne répond, premier commentaire, mois d’abonnement, annonce, admin du groupe, message transféré et plus encore. Pour chaque plateforme, vous voyez ce qu’elle transmet. Pour choisir lesquels afficher : 🏷️ Badges du chat.",
+      "🌟 Les badges du commentaire mis en avant sont maintenant activés d’origine, y compris pour ceux qui utilisaient déjà le programme, et ils apparaissent même sur les Super Chats et les échanges de points. Pour les retirer : 🌟 Commentaire mis en avant → « Afficher les badges (mod, membre...) ». Les moules que vous avez enregistrés restent comme ils étaient.",
+      "🎞️ L’audio et les GIF du commentaire mis en avant s’affichent maintenant eux aussi au milieu de l’écran, comme l’image et la vidéo, et la carte indique ce que la personne a envoyé. Dans 🌟 Commentaire mis en avant → 🎞️ Image, GIF, vidéo et audio, vous choisissez quoi montrer, la taille et si l’audio et la vidéo se lancent tout seuls (d’origine, ils attendent votre ▶️).",
+      "📨 Les GIF de Telegram et de WhatsApp sont maintenant traités comme des GIF : ils se lancent tout seuls, en boucle et sans son. Avant, ils arrivaient comme un fichier ou comme une vidéo à l’arrêt.",
+      "👀 Dans les overlays avec le design d’un thème, la couleur du nom, les chiffres et les petits textes s’ajustent au fond de la carte, pour rester lisibles.",
+      "📺 Sur le panneau, les commandes audio et vidéo de la barre « À l’écran maintenant » ne cachent plus le nom de la personne qui a commenté.",
+      "🖥️ Sur les écrans à 125 %, 150 % et 175 %, la ligne fine au bord des décorations de certains thèmes a disparu."
+    ]
+  },
   "0.197.0": {
     "titulo": "🔨 Modération dans le panneau : ce qui a été fait, et par qui",
     "itens": [
