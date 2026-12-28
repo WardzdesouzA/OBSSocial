@@ -6,8 +6,11 @@
       "🗑️ With it on, a deleted comment stays in its place in the dashboard’s list, with the reason. In «Deleted» you choose how it looks: only the reason, with the «Show» button; the text struck through; or nothing. On stream, it still disappears.",
       "🔒 People who join over the network just to watch don’t see the moderation or the deleted comments, unless you allow it in 🔗 URLs for OBS. Deleted comments no longer show up for them in the search or in the review of a day either.",
       "💬 On WhatsApp, a message deleted for everyone now also disappears from the dashboard and from the stream.",
-      "📺 A comment that was already deleted no longer goes to the screen or to the queue, even if its menu was already open.",
-      "📱 On a phone, the top of the dashboard now scrolls, and the comment list gets almost the whole screen. Before, there was only room for one or two."
+      "📺 A comment that was already deleted no longer goes to the screen or to the queue, even if its menu was already open. The dashboard tells you why.",
+      "📱 On a phone, the top of the dashboard now scrolls, and the comment list gets almost the whole screen. Before, there was only room for one or two. And the tool pop-ups open fully on the screen.",
+      "⬇️ With the newest comments at the bottom, the dashboard’s list keeps up with the latest ones until you scroll up. Before, it could fall behind.",
+      "🟣 Twitch: certain words in a comment could make OBS Social hide comments that nobody had deleted. Fixed.",
+      "🎁 People whose only comments were deleted by moderation before reaching the program no longer enter the giveaway."
     ]
   },
   "0.196.0": {

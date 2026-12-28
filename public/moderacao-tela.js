@@ -53,7 +53,9 @@
   // «10 minutos», no idioma da tela
   function tempo(segundos) {
     const s = Math.round(segundos);
-    const [unidade, n] = s % 86400 === 0 ? ['day', s / 86400] : s % 3600 === 0 ? ['hour', s / 3600] : s >= 60 ? ['minute', Math.round(s / 60)] : ['second', s];
+    // (a maior unidade que diz a verdade: 90 segundos não são «2 minutos»)
+    const [unidade, n] = [['day', 86400], ['hour', 3600], ['minute', 60]].map(([u, k]) => [u, Math.round(s / k), k])
+      .find(([, quantos, k]) => quantos && Math.abs(quantos * k - s) <= s / 100) || ['second', s];
     const idioma = window.OBS_I18N?.atual || 'pt';
     try { return new Intl.NumberFormat(idioma === 'pt' ? 'pt-BR' : idioma, { style: 'unit', unit: unidade, unitDisplay: 'long' }).format(n); } catch { return s + ' s'; }
   }

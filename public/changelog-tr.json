@@ -6,8 +6,11 @@
       "🗑️ Açıkken, silinen yorum panel listesinde nedeniyle birlikte yerinde kalır. «Silinenler» bölümünde nasıl görüneceğini seçersiniz: «Göster» düğmesiyle yalnızca nedeni; üstü çizili metin; ya da hiçbir şey. Yayında yine kaybolur.",
       "🔒 Ağdan yalnızca izlemek için girenler moderasyonu ve silinenleri görmez; 🔗 OBS için URL’ler sayfasında izin verirseniz görürler. Silinenler artık aramada ve bir günün incelemesinde de onlara görünmez.",
       "💬 WhatsApp’ta herkesten silinen mesaj artık panelden ve yayından da kaybolur.",
-      "📺 Zaten silinmiş bir yorum, menüsü önceden açık olsa bile artık ekrana ya da kuyruğa gitmez.",
-      "📱 Telefonda panelin üst kısmı artık kaydırılıyor ve yorum listesi neredeyse tüm ekranı kaplıyor. Önceden yalnızca bir iki yoruma yer kalıyordu."
+      "📺 Zaten silinmiş bir yorum, menüsü önceden açık olsa bile artık ekrana ya da kuyruğa gitmez. Panel nedenini söyler.",
+      "📱 Telefonda panelin üst kısmı artık kaydırılıyor ve yorum listesi neredeyse tüm ekranı kaplıyor. Önceden yalnızca bir iki yoruma yer kalıyordu. Araçların küçük pencereleri de ekranda tam olarak açılıyor.",
+      "⬇️ En yeni yorumlar alttayken paneldeki liste, siz yukarı kaydırana kadar son yorumları izler. Önceden geride kalabiliyordu.",
+      "🟣 Twitch: bir yorumdaki bazı kelimeler, OBS Social’ın kimsenin silmediği yorumları gizlemesine yol açabiliyordu. Düzeltildi.",
+      "🎁 Yalnızca, programa ulaşmadan moderasyonun sildiği yorumları yazan kişiler artık çekilişe katılmaz."
     ]
   },
   "0.196.0": {

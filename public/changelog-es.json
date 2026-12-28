@@ -6,8 +6,11 @@
       "🗑️ Con ella activada, el comentario borrado se queda en su lugar en la lista del panel, con el motivo. En «Borrados» eliges cómo aparece: solo el motivo, con el botón «Ver»; el texto tachado; o nada. En el directo, sigue desapareciendo.",
       "🔒 Quien entra por la red solo para mirar no ve la moderación ni los borrados, a menos que lo permitas en 🔗 URLs para OBS. Los borrados tampoco les aparecen ya en la búsqueda ni en la revisión de un día.",
       "💬 En WhatsApp, el mensaje eliminado para todos ahora también desaparece del panel y del directo.",
-      "📺 Un comentario que ya fue borrado no va más a la pantalla ni a la cola, aunque su menú ya estuviera abierto.",
-      "📱 En el celular, la parte de arriba del panel ahora se desplaza, y la lista de comentarios se queda con casi toda la pantalla. Antes solo cabían uno o dos."
+      "📺 Un comentario que ya fue borrado no va más a la pantalla ni a la cola, aunque su menú ya estuviera abierto. El panel te dice por qué.",
+      "📱 En el celular, la parte de arriba del panel ahora se desplaza, y la lista de comentarios se queda con casi toda la pantalla. Antes solo cabían uno o dos. Y las ventanitas de las herramientas se abren enteras en la pantalla.",
+      "⬇️ Con los comentarios más nuevos abajo, la lista del panel sigue a los últimos hasta que te desplaces hacia arriba. Antes podía quedarse atrás.",
+      "🟣 Twitch: ciertas palabras en un comentario podían hacer que OBS Social ocultara comentarios que nadie había borrado. Corregido.",
+      "🎁 Quien solo envió comentarios que la moderación borró antes de que llegaran al programa ya no entra en el sorteo."
     ]
   },
   "0.196.0": {

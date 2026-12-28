@@ -560,6 +560,9 @@
      janela estreita o cartão nascia no teto e não esticava para o lado */
   .popover:not(.geo-esticada) { max-width: min(92vw, 560px); max-height: min(80vh, calc(100vh - 120px)); }
   .popover.open { display: block; animation: popOpen 0.15s ease-out; }
+  /* 📱 v0.197: a que passaria da borda da janela chega para o lado (ver encaixarNaTela) */
+  .popover:not(.destacada) { margin: 0 calc(var(--pop-x, 0px) * -1) 0 var(--pop-x, 0px); }
+  .popover.geo-esticada:not(.destacada) { max-width: calc(100vw - 16px); }
   @media (min-width: 760px) { #noelPop:not(.geo-esticada) { width: 460px; } } /* 🎅 v0.193: o mapa da viagem pede largura */
   @keyframes popOpen { from { opacity: 0; transform: translateY(-6px); } }
   .pop-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
@@ -2164,7 +2167,7 @@
       <div class="hint"><b data-no-i18n>Kick:</b> <span>diz quem baniu, quem deu timeout e quem fixou. Quando um comentário é apagado, não diz quem apagou.</span></div>
       <div class="hint"><b data-no-i18n>Twitch:</b> <span>avisa os comentários apagados, os timeouts, os banimentos e as mudanças nas regras, mas nunca diz quem fez.</span></div>
       <div class="hint"><b data-no-i18n>YouTube:</b> <span>avisa o que saiu do chat, sem dizer quem tirou. Diz quem fixou e, às vezes, quem mudou uma regra.</span></div>
-      <div class="hint"><b data-no-i18n>WhatsApp:</b> <span>diz quem apagou, quem removeu alguém do grupo, quem fixou e quem fechou o grupo.</span></div>
+      <div class="hint"><b data-no-i18n>WhatsApp:</b> <span>diz quem apagou e quem fixou. Pela biblioteca local, diz também quem removeu alguém do grupo e quem fechou o grupo.</span></div>
       <div class="hint"><b data-no-i18n>Telegram:</b> <span>diz quem baniu ou restringiu alguém, se o bot for administrador do grupo. Mensagem apagada o Telegram nunca avisa.</span></div>
       <div class="hint"><b data-no-i18n>Bilibili:</b> <span>por enquanto, nada.</span></div>
     </div>
@@ -2388,6 +2391,8 @@ let pedidosConhecidos = null; // os ids já vistos (para o recado «Pedido novo 
 let modLigado = false;
 let modAtos = [];         // do mais antigo para o mais novo
 let modMais = false;      // o servidor tem mais antigos
+let modPrimeiro = 0;      // o número do ato mais antigo que a aba alcança (0: nenhum)
+let modSabe = false;      // esta página já soube se pode ver
 let modTotal = 0;
 let modQuantos = 100;     // quantos cartões a aba mostra
 let modPedindo = false;
@@ -2730,7 +2735,7 @@ const hub = connectHub((event) => {
       modAtos = [...(event.atos || []), ...modAtos];
       modMais = event.mais === true;
       modTotal = Number(event.total) || modTotal;
-      if (modProcura) irParaAto(modProcura);
+      if (modProcura && modAtos.length) irParaAto(modProcura);
       agendarModeracao();
       break;
     case 'apagadas':
@@ -3142,7 +3147,7 @@ for (const tab of document.querySelectorAll('.tab')) {
     document.getElementById('livepixBarra').style.display = tab.dataset.tab === 'livepix' ? '' : 'none'; // 💜 v0.174
     document.getElementById('pixggBarra').style.display = tab.dataset.tab === 'pixgg' ? '' : 'none'; // 💚 v0.175
     document.getElementById('pedidosBarra').style.display = tab.dataset.tab === 'pedidos' ? '' : 'none'; // 🙋 v0.192
-    if (tab.dataset.tab === 'live') renderLivePage();
+    if (tab.dataset.tab === 'live') { corpoDoPainel.fimVisto = 0; renderLivePage(); }
     else completarAba(tab.dataset.tab); // 💬 v0.195
   };
 }
@@ -3866,7 +3871,7 @@ function abrirComentarioModal(message, inFila) {
   };
   const naFila = !!inFila || savedIds.has(message.id);
   if (saiu) {
-    if (modAbaVisivel()) botao('cmt-ato', 'Ver na aba Moderação', () => { fecharComentarioModal(); irParaAto(message.tirada.ato); });
+    if (temAto(message.tirada)) botao('cmt-ato', 'Ver na aba Moderação', () => { fecharComentarioModal(); irParaAto(message.tirada.ato); });
   } else if (naFila) {
     // na fila o principal é o caminho completo: vai para a tela e sai da fila
     botao('cmt-telaFila', 'Enviar para a tela e remover da fila', () => {
@@ -3932,7 +3937,7 @@ function openCtxMenu(event, message, inFila) {
   const saiu = saiuDoChat(message); // 🔨 v0.197: no apagado, só o que ainda faz sentido
   if (saiu) {
     addOption('👁️', 'Ver o comentário', false, () => abrirComentarioModal(message, false));
-    if (modAbaVisivel()) addOption('🔨', 'Ver na aba Moderação', false, () => irParaAto(message.tirada.ato));
+    if (temAto(message.tirada)) addOption('🔨', 'Ver na aba Moderação', false, () => irParaAto(message.tirada.ato));
   } else addOption('📺', 'Enviar para a tela', false, () => hub.send({ type: 'feature', message }));
   // 🔍 v0.130: ampliar o avatar também pelo menu (o botão direito em cima da
   // foto continua ampliando direto, como sempre)
@@ -4184,7 +4189,11 @@ function irParaPagina(lista, n, ir) {
 // Quantas páginas a lista tem de verdade, contando o que ainda não foi buscado
 function paginasDaLista(lista, naMemoria) {
   if (!temMais(lista)) return naMemoria;
-  const total = lista === '__all' ? Object.entries(colTotals).reduce((s, [rede, n]) => s + (filters[rede] !== false ? Number(n) || 0 : 0), 0) : colTotalFor(lista);
+  let total = lista === '__all' ? Object.entries(colTotals).reduce((s, [rede, n]) => s + (filters[rede] !== false ? Number(n) || 0 : 0), 0) : colTotalFor(lista);
+  if (modoApagados === 'sumir') { // 🔨 v0.197: quantos deles estão no que falta buscar? Vale a proporção do que já veio
+    const daqui = liveMessages.filter((m) => (lista === '__all' ? filters[m.platform] !== false : m.platform === lista));
+    if (daqui.length) total *= 1 - daqui.filter(saiuDoChat).length / daqui.length;
+  }
   return Math.max(naMemoria, Math.ceil(total / feedPageSize()));
 }
 
@@ -4342,6 +4351,14 @@ function moveColumn(fromKey, toKey) {
 // mensagens antigas, a lista NÃO pula de volta quando chega mensagem nova.
 // A âncora é a primeira mensagem visível; só quem está na borda das novas
 // continua acompanhando o fluxo automaticamente.
+// ⬇️ v0.197: com os mais novos embaixo, quem está no fim da lista continua nele. Só a pessoa, rolando
+// para cima, sai dele: um emoji que carrega depois ou uma faixa nova no alto também mudam a altura
+const estaNoFim = (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 8 || el.scrollTop >= el.fimVisto;
+function irAoFim(el) {
+  if (!el.clientHeight) return; // (escondida)
+  el.scrollTop = el.scrollHeight;
+  el.fimVisto = el.scrollTop;
+}
 function captureScroll(container) {
   if (!container) return null;
   const st = {
@@ -4349,7 +4366,8 @@ function captureScroll(container) {
     scrollHeight: container.scrollHeight,
     clientHeight: container.clientHeight,
   };
-  st.atBottom = st.scrollTop + st.clientHeight >= st.scrollHeight - 8;
+  st.atBottom = estaNoFim(container);
+  if (!st.atBottom) container.fimVisto = undefined;
   st.atTop = st.scrollTop <= 8;
   const base = container.getBoundingClientRect().top;
   for (const el of container.children) {
@@ -4363,7 +4381,8 @@ function restoreScroll(container, st, direction) {
   const noFim = direction === 'bottom';
   if (!container) return;
   if (!st || (noFim ? st.atBottom : st.atTop)) {
-    container.scrollTop = noFim ? container.scrollHeight : 0;
+    if (noFim) irAoFim(container);
+    else container.scrollTop = 0;
     return;
   }
   if (st.anchorId) {
@@ -4831,7 +4850,7 @@ function renderLivePage() {
   if (colDragging) { colRenderPending = true; return; }
   // Com um seletor de ritmo aberto, adia o re-render (senão ele fecha na mão)
   if (document.activeElement?.classList?.contains('col-gap')) { colRenderPending = true; return; }
-  if (settings.panel?.liveView === 'colunas' && !searchQuery) { renderLiveColumns(); return; }
+  if (settings.panel?.liveView === 'colunas' && !searchQuery) { renderLiveColumns(); seguirOsNovos(); return; }
   document.getElementById('pager').style.display = '';
   const list = lists.live;
   const size = feedPageSize();
@@ -4873,7 +4892,25 @@ function renderLivePage() {
   lastArrivedId = null;
   updatePagerUI(totalPages);
   if (livePage === 0) restoreScroll(list, rolagemLista, direction);
+  seguirOsNovos(); // 📱 v0.197
   atualizarBotaoLimparTeste(); // 🧪 v0.137
+}
+
+// 📱 v0.197: no celular o alto do painel também rola, e a lista fica abaixo dele. Com os mais novos
+// embaixo, o painel abre já neles, e segue neles até a pessoa rolar para outro lugar
+const corpoDoPainel = document.querySelector('main');
+corpoDoPainel.fimVisto = 0;
+function seguirOsNovos() {
+  if (!settings || (settings.feedDirection || 'bottom') !== 'bottom') return;
+  // (a coluna dos 🙋 Pedidos começa em cima, no ▶ Agora)
+  const colunas = lists.live.querySelectorAll('.live-col:not([data-col-key="__pedidos"]) .live-col-list');
+  for (const el of [corpoDoPainel, lists.live, ...colunas]) if (estaNoFim(el)) irAoFim(el);
+}
+// (a altura também diminui sozinha, e o navegador leva a rolagem junto; vale para as listas de dentro)
+corpoDoPainel.addEventListener('scroll', ({ target: el }) => { if (estaNoFim(el)) el.fimVisto = el.scrollTop; }, { capture: true, passive: true });
+{
+  const olho = new ResizeObserver(seguirOsNovos); // (a janela virou, uma faixa apareceu no alto)
+  for (const x of [corpoDoPainel, ...corpoDoPainel.children]) olho.observe(x);
 }
 
 document.getElementById('pageNewest').onclick = () => { livePage = 0; antesPedido = null; renderLivePage(); };
@@ -5053,12 +5090,16 @@ function marcarApagados(mensagens) {
     if (saiuDoChat(m)) daqui.pendingRelease = daqui.colHold = false; // (não espera mais a vez de aparecer)
     mudaram.set(String(m.id), daqui);
   }
+  const marcas = new Map(mensagens.map((m) => [String(m.id), m.tirada]));
+  for (const m of searchResults || []) if (marcas.has(String(m.id))) m.tirada = marcas.get(String(m.id)); // (a busca tem as próprias cópias)
   for (const [rede, fila] of Object.entries(colHoldQueues)) colHoldQueues[rede] = fila.filter((id) => !saiuDoChat(mudaram.get(String(id))));
   vestirDeNovo(mudaram);
 }
 function receberModerados(e) {
-  const antes = modLigado;
+  const antes = modLigado, mudou = modSabe && antes !== (e.ligado === true);
+  modSabe = true;
   modLigado = e.ligado === true;
+  modPrimeiro = modLigado ? Number(e.primeiro) || 0 : 0;
   modAtos = modLigado ? e.atos || [] : [];
   modMais = modLigado && e.mais === true;
   modTotal = modLigado ? Number(e.total) || 0 : 0;
@@ -5071,22 +5112,37 @@ function receberModerados(e) {
     apagarMensagens({ ids: liveMessages.filter(saiuDoChat).map((m) => m.id), marcadas: true });
     const ficam = liveMessages.filter((m) => m.tirada);
     for (const m of ficam) delete m.tirada;
+    if (comentarioModalMsg?.tirada) fecharComentarioModal();
     vestirDeNovo(new Map(ficam.map((m) => [String(m.id), m])));
   }
   aplicarModeracaoNoPainel();
+  if (!mudou) return;
+  // O que já estava aberto mostra o que se podia ver antes: pede de novo
+  if (searchQuery) {
+    searchResults = null;
+    renderLivePage();
+    hub.send({ type: 'search', query: searchBox.value.trim() });
+  }
+  if (rvDia && document.getElementById('revisaoModal').classList.contains('open')) revisaoEscolher(rvDia);
 }
 function receberModerado(e) {
   if (!modLigado || !e.ato) return;
   const i = modAtos.findIndex((a) => a.id === e.ato.id);
   if (i >= 0) modAtos[i] = e.ato; else modAtos.push(e.ato);
+  modPrimeiro = modPrimeiro || e.ato.id;
   modTotal = Number(e.total) || modTotal;
   marcarApagados(e.mensagens || []);
   if (e.marca) { // os mais antigos que a memória do servidor, que só este painel tem
-    const combina = daRemocao(e), dele = (l) => (l || []).filter((m) => !m.tirada && combina(m));
+    const ids = new Set((e.ids || []).map(String)), combina = daRemocao(e);
+    // (a busca traz comentários de outros dias: quem foi banido hoje não perdeu o que escreveu na semana passada)
+    const alcanca = (m) => ids.has(String(m.id)) || e.ato.hora - m.timestamp < 6 * 60 * 60 * 1000
+      || new Date(m.timestamp).toDateString() === new Date(e.ato.hora).toDateString();
+    const dele = (l) => (l || []).filter((m) => !m.tirada && combina(m) && alcanca(m));
     const antigos = dele(liveMessages);
     for (const m of [...antigos, ...dele(searchResults)]) m.tirada = e.marca;
     vestirDeNovo(new Map(antigos.map((m) => [String(m.id), m])));
   }
+  if (searchQuery) agendarRenderLive(); // (o comentário pode estar só na busca)
   agendarModeracao();
 }
 
@@ -5125,7 +5181,12 @@ function pintarModeracao() {
   const list = lists.moderacao;
   if (!modLigado || !list.classList.contains('active')) return;
   const deles = new Map(); // ato → os comentários que ele tirou e que o painel tem
-  for (const m of liveMessages) if (m.tirada) { const l = deles.get(m.tirada.ato); if (l) l.push(m); else deles.set(m.tirada.ato, [m]); }
+  const porNumero = new Map(modAtos.map((a) => [a.id, a]));
+  for (const m of liveMessages) {
+    const a = m.tirada && (porNumero.get(m.tirada.ato) || atoDoNumero(m.tirada.ato));
+    if (!a || !ehDoAto(m.tirada, a)) continue;
+    if (deles.has(a.id)) deles.get(a.id).push(m); else deles.set(a.id, [m]);
+  }
   const grupo = document.getElementById('modGrupo').value;
   const combina = (a) => (grupo === 'tudo' || OBS_MODERACAO.grupo(a) === grupo)
     && (!searchQuery || normText([a.alvo, a.quem, a.motivo].join(' ')).includes(searchQuery) || (deles.get(a.id) || []).some(matchesSearch));
@@ -5181,25 +5242,29 @@ function pedirAtosAntigos() {
   hub.send({ type: 'moderacaoAntes', id: modAtos[0]?.id });
 }
 function mostrarDoAto(ato, caixa) {
-  for (const m of liveMessages.filter((x) => x.tirada?.ato === ato.id)) {
+  for (const m of liveMessages.filter((x) => ehDoAto(x.tirada, ato))) {
     const item = buildItem(m, false);
     item.classList.add('aberta');
     caixa.appendChild(item);
   }
 }
-const modAbaVisivel = () => modLigado && !ocultosDoPainel()['aba-moderacao'];
+// O ato que tirou um comentário está na aba? (o de outra live, achado pela busca, não está)
+const temAto = (tirada) => modLigado && !ocultosDoPainel()['aba-moderacao'] && modPrimeiro > 0 && tirada?.ato >= modPrimeiro;
+// O cartão pode juntar vários avisos, do número `id` ao `ate`
+const ehDoAto = (tirada, a) => tirada?.ato >= a.id && tirada.ato <= (a.ate || a.id);
+const atoDoNumero = (n) => { let achado = null; for (const a of modAtos) { if (a.id > n) break; achado = a; } return achado; };
 // «Ver na aba Moderação»: abre a aba já no cartão daquele ato
 function irParaAto(id) {
   const tab = document.querySelector('.tab[data-tab="moderacao"]');
   if (!tab.classList.contains('active')) tab.click();
   if (searchBox.value) { searchBox.value = ''; searchBox.dispatchEvent(new Event('input')); } // (a busca pode não ter achado o ato)
   document.getElementById('modGrupo').value = 'tudo';
-  const i = modAtos.findIndex((a) => a.id === id);
-  if (i < 0) { modProcura = modMais ? id : 0; pedirAtosAntigos(); return; }
+  const ato = atoDoNumero(id);
+  if (!ato) { modProcura = modMais ? id : 0; pedirAtosAntigos(); return; }
   modProcura = 0;
-  modQuantos = Math.max(modQuantos, modAtos.length - i);
+  modQuantos = Math.max(modQuantos, modAtos.length - modAtos.indexOf(ato));
   pintarModeracao();
-  const x = lists.moderacao.querySelector(`.mod-ato[data-id="${id}"]`);
+  const x = lists.moderacao.querySelector(`.mod-ato[data-id="${ato.id}"]`);
   if (!x) return;
   x.scrollIntoView({ block: 'center' });
   x.classList.add('achado');
@@ -5704,14 +5769,27 @@ for (const btn of document.querySelectorAll('.pop-toggle')) {
     closePopovers();
     if (willOpen) {
       pop.classList.add('open');
-      // v0.51: o cartão se ajusta à JANELA de verdade — o teto é medido de
-      // onde ele abriu até a borda de baixo (o CSS dá o limite genérico; o
-      // que não couber rola por dentro, e a setinha ↘ redimensiona)
-      const r = pop.getBoundingClientRect();
-      pop.style.maxHeight = Math.max(160, window.innerHeight - r.top - 12) + 'px';
+      encaixarNaTela(pop);
     }
   });
 }
+// v0.51: o cartão se ajusta à JANELA de verdade — o teto é medido de
+// onde ele abriu até a borda de baixo (o CSS dá o limite genérico; o
+// que não couber rola por dentro, e a setinha ↘ redimensiona)
+// 📱 v0.197: e ele chega para o lado quando o botão está perto da borda
+function encaixarNaTela(pop) {
+  pop.style.removeProperty('--pop-x');
+  const r = pop.getBoundingClientRect(), borda = document.documentElement.clientWidth - 8;
+  const x = Math.round(r.right > borda ? Math.max(8 - r.left, borda - r.right) : Math.max(0, 8 - r.left));
+  if (x) pop.style.setProperty('--pop-x', x + 'px');
+  pop.style.maxHeight = Math.max(160, window.innerHeight - r.top - 12) + 'px';
+}
+let larguraDaJanela = window.innerWidth;
+window.addEventListener('resize', () => { // (virou o celular, mexeu na borda da janela; o teclado da tela só muda a altura)
+  if (window.innerWidth === larguraDaJanela) return;
+  larguraDaJanela = window.innerWidth;
+  for (const pop of document.querySelectorAll('.popover.open:not(.destacada)')) encaixarNaTela(pop);
+});
 document.addEventListener('click', (e) => {
   // 🖥️ v0.179: clicar em OK/Cancelar num diálogo do programa (fica no <body>,
   // fora do .tool-wrap) não é «clique fora» — o popover que o abriu continua
@@ -6814,6 +6892,7 @@ function tornarCartaoDestacavel(pop) {
     pop.classList.remove('destacada', 'jan-maximizada');
     pop.style.left = '';
     pop.style.top = '';
+    encaixarNaTela(pop);
     // 🪟 v0.91: encaixar é o ↺ desta janela — o tamanho esticado continua,
     // mas o lugar solto e o maximizado deixam de ser lembrados
     const g = geoLer(chave) || {};

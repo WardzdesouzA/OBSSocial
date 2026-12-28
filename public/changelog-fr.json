@@ -6,8 +6,11 @@
       "🗑️ Quand elle est activée, le commentaire supprimé reste à sa place dans la liste du panneau, avec le motif. Dans « Supprimés », vous choisissez comment il apparaît : seulement le motif, avec le bouton « Voir » ; le texte barré ; ou rien. Dans le live, il continue de disparaître.",
       "🔒 Les personnes qui se connectent via le réseau seulement pour regarder ne voient ni la modération ni les commentaires supprimés, sauf si vous l’autorisez dans 🔗 URLs pour OBS. Les commentaires supprimés ne leur apparaissent plus non plus dans la recherche ni dans la revue d’une journée.",
       "💬 Sur WhatsApp, un message supprimé pour tout le monde disparaît maintenant aussi du panneau et du live.",
-      "📺 Un commentaire déjà supprimé ne va plus à l’écran ni dans la file d’attente, même si son menu était déjà ouvert.",
-      "📱 Sur téléphone, le haut du panneau défile maintenant, et la liste des commentaires occupe presque tout l’écran. Avant, il n’y avait de la place que pour un ou deux."
+      "📺 Un commentaire déjà supprimé ne va plus à l’écran ni dans la file d’attente, même si son menu était déjà ouvert. Le panneau vous dit pourquoi.",
+      "📱 Sur téléphone, le haut du panneau défile maintenant, et la liste des commentaires occupe presque tout l’écran. Avant, il n’y avait de la place que pour un ou deux. Et les petites fenêtres des outils s’ouvrent en entier à l’écran.",
+      "⬇️ Avec les commentaires les plus récents en bas, la liste du panneau suit les derniers jusqu’à ce que vous fassiez défiler vers le haut. Avant, elle pouvait rester en arrière.",
+      "🟣 Twitch : certains mots dans un commentaire pouvaient amener OBS Social à masquer des commentaires que personne n’avait supprimés. Corrigé.",
+      "🎁 Les personnes dont les seuls commentaires ont été supprimés par la modération avant d’arriver dans le programme ne participent plus au tirage au sort."
     ]
   },
   "0.196.0": {

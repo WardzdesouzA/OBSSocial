@@ -306,7 +306,7 @@ class TelegramConnector {
 
   async processar(m) {
     if (!m || !m.chat || !this.aceitaChat(m.chat)) return;
-    if (m.pinned_message || m.left_chat_member) { await this.verRecado(m); return; } // 🔨 v0.197
+    if (m.pinned_message || m.left_chat_member) { if (this.handlers.moderacao?.()) await this.verRecado(m); return; } // 🔨 v0.197
     // 💬 v0.195: administrador anônimo e quem fala em nome de um canal chegam com um
     // robô do Telegram no lugar da pessoa; quem fala de verdade vem em sender_chat
     const chatQueFala = m.sender_chat || null;

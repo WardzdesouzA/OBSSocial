@@ -6,7 +6,6 @@
 // quantas, semChegar }. `quem` e `alvo` são só o nome, já pronto para a tela.
 const { ACOES, COMOS, MODOS } = require('./connectors/moderacao');
 
-const TETO_ATOS = 2000;             // na memória; o registro do dia guarda todos
 const JUNTAR_MS = 10 * 60 * 1000;   // os que nem chegaram aqui viram uma linha só
 const OUTRO_DIA_MS = 6 * 60 * 60 * 1000;
 
@@ -15,7 +14,7 @@ const conta = (v) => Math.max(0, Math.round(Number(v)) || 0);
 
 // O ato, do aviso da rede ou da linha do registro (que pode ser de antes da v0.197, sem dizer
 // nada além de quais comentários saíram). `nome` deixa o nome pronto para a tela (telefone nunca)
-function atoDe({ platform, feito, hora, autor, tudo, quantas, semChegar }, id, nome = (x) => x) {
+function atoDe({ platform, feito, hora, autor, tudo, quantas, semChegar, saiu }, id, nome = (x) => x) {
   const f = feito && typeof feito === 'object' ? feito : {};
   const limpo = (v) => (v && typeof v === 'string' ? texto(nome(v.slice(0, 200), platform), 80) : '');
   return {
@@ -25,38 +24,46 @@ function atoDe({ platform, feito, hora, autor, tudo, quantas, semChegar }, id, n
     segundos: conta(f.segundos), motivo: texto(f.motivo, 160),
     modo: f.modo && MODOS.has(f.modo.qual) ? { qual: f.modo.qual, ligado: f.modo.ligado === true, valor: conta(f.modo.valor) } : null,
     quantas: conta(quantas), semChegar: conta(semChegar),
+    ...(saiu === true ? { saiu } : {}), // (saiu também da tela de quem assiste)
   };
 }
 
 // O que vai na marca de cada comentário apagado
-const resumo = (a) => ({ ato: a.id, acao: a.acao || 'apagou', quem: a.quem || '', como: a.como || '', hora: conta(a.hora), segundos: conta(a.segundos) });
+const resumo = (a) => ({ ato: a.id ?? a.ato ?? 0, acao: a.acao || 'apagou', quem: a.quem || '', como: a.como || '', hora: conta(a.hora), segundos: conta(a.segundos) });
 
-// A lista dos atos, do mais antigo para o mais novo
+// A lista dos atos da live, do mais antigo para o mais novo. O número de cada um é o lugar dele na
+// linha do tempo, que está no registro: é o mesmo a cada leitura, e a marca de um comentário achado
+// pela busca chega ao cartão certo
 function criarAtos(nome) {
   let lista = [];
-  let numero = 0;
+  const fim = (a) => a.ate || a.id;
   return {
-    novo: (linha) => atoDe(linha, ++numero, nome),
+    novo: (linha) => atoDe(linha, conta(linha.ordem ?? linha.at), nome),
     // Devolve o ato que ficou na lista: os comentários que a rede tirou antes de chegarem aqui
-    // (o YouTube segura muitos) se juntam numa linha só
+    // (o YouTube segura muitos) se juntam numa linha só, que vai do número `id` ao `ate`
     guardar(ato) {
       const ultimo = lista.at(-1);
       const soFora = (a) => a.semChegar > 0 && !a.quantas;
-      if (ultimo && soFora(ato) && soFora(ultimo) && ultimo.platform === ato.platform && ultimo.acao === ato.acao
-          && ultimo.como === ato.como && ultimo.quem === ato.quem && Math.abs(ato.hora - ultimo.hora) < JUNTAR_MS) {
+      if (ultimo && ato.id <= fim(ultimo)) ato.id = fim(ultimo) + 1; // (o registro de antes da v0.197 pode repetir)
+      if (ultimo && soFora(ato) && soFora(ultimo) && ['platform', 'acao', 'como', 'quem', 'saiu'].every((c) => ultimo[c] === ato[c])
+          && Math.abs(ato.hora - ultimo.hora) < JUNTAR_MS) {
         ultimo.semChegar += ato.semChegar;
         ultimo.hora = Math.max(ultimo.hora, ato.hora);
+        ultimo.ate = ato.id;
+        for (const c of ['alvo', 'motivo']) if (ultimo[c] !== ato[c]) ultimo[c] = ''; // (são de mais de uma pessoa)
         return ultimo;
       }
       lista.push(ato);
-      if (lista.length > TETO_ATOS + 200) lista = lista.slice(-TETO_ATOS);
       return ato;
     },
+    // Os de antes da meia-noite, quando a live já vinha de lá
+    antes(atos) { lista = [...atos, ...lista]; },
+    primeiro: () => lista[0]?.id || 0,
     // Os `n` últimos antes do ato `antesDe` (sem ele, os últimos), e se ainda há mais
     pagina(n, antesDe) {
       const ate = antesDe ? lista.findIndex((a) => a.id >= antesDe) : -1;
-      const fim = ate === -1 ? lista.length : ate;
-      return { atos: lista.slice(Math.max(0, fim - n), fim), mais: fim > n };
+      const pare = ate === -1 ? lista.length : ate;
+      return { atos: lista.slice(Math.max(0, pare - n), pare), mais: pare > n };
     },
     total: () => lista.length,
     zerar() { lista = []; },
@@ -76,8 +83,13 @@ function criarTiradas(veioDepois) {
   };
   return {
     porId: (platform, id) => ids.get(`${platform}:${id}`) || null,
-    // Este só chegou depois de apagado: nunca esteve na tela, e não entra mais nela
-    chegou: (m, ato) => { ids.set(`${m.platform}:${m.id}`, { ...ato, nunca: true }); },
+    // Este só chegou depois de apagado: nunca esteve na tela, e não entra mais nela. O ato que o
+    // tirou pelo número passa a contar com ele
+    chegou(m, ato) {
+      const chave = `${m.platform}:${m.id}`;
+      if (ato.semChegar > 0 && ids.get(chave) === ato) { ato.semChegar--; ato.quantas++; }
+      ids.set(chave, { ...ato, nunca: true });
+    },
     anotar({ platform, ids: dela, autor, tudo: todas }, { ordem, hora }, ato, dia = '') {
       for (const id of dela || []) if (!ids.has(`${platform}:${id}`)) ids.set(`${platform}:${id}`, ato);
       if (autor) marcar(autores, `${platform}:${autor}`, { ordem, hora, dia, ato });
@@ -99,4 +111,4 @@ function criarTiradas(veioDepois) {
   };
 }
 
-module.exports = { atoDe, resumo, criarAtos, criarTiradas, TETO_ATOS };
+module.exports = { atoDe, resumo, criarAtos, criarTiradas, OUTRO_DIA_MS };

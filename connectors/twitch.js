@@ -404,12 +404,14 @@ class TwitchConnector {
       .filter((l) => typeof l === 'string' && /^(@\S+ )?:\S+ (PRIVMSG|USERNOTICE) /.test(l));
     // 🛡️ v0.195: o que a moderação já apagou não volta pelo histórico, e o que ela apagou
     // enquanto a conexão estava fora sai da tela
-    const apagada = (l) => /[@;]rm-deleted=1[; ]/.test(l);
-    const nova = (l) => (Number(/[@;]tmi-sent-ts=(\d+)/.exec(l)?.[1]) || 0) >= desde;
+    // (🔒 v0.197: só nas etiquetas, que vêm antes do primeiro espaço; o resto é o que a pessoa escreveu)
+    const etiqueta = (l, nome) => (l.startsWith('@') ? parseTags(l.slice(1, l.indexOf(' ')))[nome] : undefined);
+    const apagada = (l) => etiqueta(l, 'rm-deleted') === '1';
+    const nova = (l) => (Number(etiqueta(l, 'tmi-sent-ts')) || 0) >= desde;
     // 🔨 v0.197: com a moderação no painel, os apagados deste meio-tempo também vêm, já marcados.
     // Os de antes, só se passaram por aqui
     const mostra = this.handlers.moderacao?.() === true;
-    const ids = linhas.filter(apagada).map((l) => ({ id: /[@;]id=([^; ]+)/.exec(l)?.[1], l }))
+    const ids = linhas.filter(apagada).map((l) => ({ id: etiqueta(l, 'id'), l }))
       .filter((x) => x.id && ((mostra && nova(x.l)) || !this.handlers.conhece || this.handlers.conhece(x.id))).map((x) => x.id);
     if (ids.length && !this.stopped) this.handlers.onRemove?.({ platform: 'twitch', ids, feito: feito('apagou') });
     for (const line of linhas) {
@@ -444,7 +446,10 @@ class TwitchConnector {
       if (tags.mod === '1') tags.mod = '0';
     }
 
-    if (/\sJOIN\s/.test(rest) && rest.includes('justinfan')) {
+    // 🔒 v0.197: o comando é a palavra logo depois de quem mandou. Procurado na linha inteira, ele
+    // valia também quando era alguém do chat que o escrevia
+    const comando = /^(?::\S+ )?(\S+)/.exec(rest)?.[1] || '';
+    if (comando === 'JOIN' && rest.includes('justinfan')) {
       this.retryMs = 2000;
       this.handlers.onStatus('connected', `Lendo o chat de ${this.channel}`);
       this.retomar();
@@ -455,21 +460,21 @@ class TwitchConnector {
     if (this.handlers.onRemove) {
       const em = Number(tags['tmi-sent-ts']) || 0; // 🔨 v0.197: (a Twitch não conta quem fez a quem não entrou na conta)
       // CLEARMSG: uma mensagem específica foi apagada
-      if (/\sCLEARMSG\s/.test(rest)) {
+      if (comando === 'CLEARMSG') {
         const alvo = tags['target-msg-id'];
         if (alvo) this.handlers.onRemove({ platform: 'twitch', ids: [String(alvo)], feito: feito('apagou', { alvo: pessoa(tags.login), em }) });
         return;
       }
       // CLEARCHAT: com nome = pessoa banida/silenciada; sem nome = chat limpo
-      const limpeza = rest.match(/\sCLEARCHAT\s#\S+(?:\s:(\S+))?/);
-      if (limpeza) {
+      if (comando === 'CLEARCHAT') {
+        const quem = /^\S+ CLEARCHAT #\S+ :?(\S+)/.exec(rest)?.[1];
         const segundos = Number(tags['ban-duration']) || 0; // (sem ele, é banimento)
-        if (limpeza[1]) this.handlers.onRemove({ platform: 'twitch', autor: limpeza[1], feito: feito(segundos ? 'castigo' : 'baniu', { alvo: pessoa(limpeza[1], tags['target-user-id']), segundos, em }) });
+        if (quem) this.handlers.onRemove({ platform: 'twitch', autor: quem, feito: feito(segundos ? 'castigo' : 'baniu', { alvo: pessoa(quem, tags['target-user-id']), segundos, em }) });
         else this.handlers.onRemove({ platform: 'twitch', tudo: true, feito: feito('limpou', { em }) });
         return;
       }
     }
-    if (/\sROOMSTATE\s/.test(rest)) { this.verModos(tags); return; } // 🔨 v0.197
+    if (comando === 'ROOMSTATE') { this.verModos(tags); return; } // 🔨 v0.197
 
     // 💬 v0.195: o que a pessoa escreve ao renovar a inscrição, num anúncio ou ao mostrar
     // a sequência dela vem num aviso (USERNOTICE): é comentário como os outros. No

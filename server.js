@@ -6438,7 +6438,7 @@ function semTelefonesParaViewer(v, prof = 0) {
   if (v.type === 'avatarFix' && (v.platform === 'whatsapp' || pareceTelefoneSrv(semSufixoJid(v.login)) || NOME_PUBLICO.doNome(v.login, v.platform) !== v.login)) return { ...v, login: '' };
   if (v.type === 'apagadas' && v.platform === 'whatsapp' && v.troca && (canalWaSemTelefone(v.troca.de) !== v.troca.de || canalWaSemTelefone(v.troca.para) !== v.troca.para)) v = { ...v, troca: { ...v.troca, de: canalWaSemTelefone(v.troca.de), para: canalWaSemTelefone(v.troca.para) } };
   if (v.type === 'status' && v.platform === 'whatsapp' && v.status && canalWaSemTelefone(v.status.channel) !== v.status.channel) return { ...v, status: { ...v.status, channel: canalWaSemTelefone(v.status.channel) } };
-  if (v.type === 'apagadas' && pareceTelefoneSrv(v.autor)) return { ...v, autor: null };
+  if ((v.type === 'apagadas' || v.type === 'moderado') && pareceTelefoneSrv(v.autor)) v = { ...v, autor: null };
   // o ganhador do sorteio guarda a chave do participante (whatsapp:id:<número>) e
   // o avatar ampliado leva o nome cru — os dois saem mascarados para o viewer
   if (typeof v.chave === 'string' && /^whatsapp:/i.test(v.chave)) v = { ...v, chave: 'whatsapp:oculto' };
@@ -7427,7 +7427,7 @@ function lerLogDoDia(dia, apagados) {
   if (apagados) {
     // (a live que passa da meia-noite: o que foi apagado depois está no registro do dia seguinte)
     const seguinte = listarDiasDeLog().find((d) => d.dia > dia);
-    if (seguinte) anotarSaidas(saidas, comecoDoArquivo(path.join(LOGS_DIR, `chat-${seguinte.dia}.jsonl`)).split('\n'), seguinte.dia);
+    if (seguinte) anotarSaidasDoComeco(saidas, seguinte.dia);
     anotarSaidas(saidas, linhas, dia);
   }
   for (const linha of linhas) {
@@ -7457,16 +7457,38 @@ function anotarSaidas(saidas, linhas, dia) {
     if (!linha.includes('"t":"apagou"')) continue;
     try {
       const e = JSON.parse(linha);
-      if (e.t === 'apagou') saidas.anotar(e, lerMarco(e), atosMod.novo(e), dia);
+      if (e.t === 'apagou') saidas.anotar(e, marcoDe(e), atosMod.novo(e), dia);
     } catch { /* linha estragada */ }
   }
 }
-function comecoDoArquivo(arquivo, bytes = 1024 * 1024) {
+// Só as primeiras horas dele: um ato não alcança o que foi escrito muito antes, em outro dia
+function anotarSaidasDoComeco(saidas, dia) {
+  const horaDe = (linha) => { try { const e = JSON.parse(linha); return Number(e.m ? e.m.timestamp : e.hora ?? e.at) || 0; } catch { return 0; } };
+  let ate = 0;
   try {
-    const fd = fs.openSync(arquivo, 'r');
-    const pedaco = Buffer.alloc(bytes);
-    try { return pedaco.toString('utf8', 0, fs.readSync(fd, pedaco, 0, bytes, 0)); } finally { fs.closeSync(fd); }
-  } catch { return ''; }
+    lerAosPedacos(path.join(LOGS_DIR, `chat-${dia}.jsonl`), (linhas) => {
+      anotarSaidas(saidas, linhas, dia);
+      ate = ate || Math.max(new Date(`${dia}T00:00:00`).getTime(), horaDe(linhas[0])) + REGISTRO_MOD.OUTRO_DIA_MS + 60 * 60 * 1000;
+      return horaDe(linhas.at(-1)) <= ate;
+    });
+  } catch { /* sem ele, segue */ }
+}
+// Um registro lido do começo para o fim, aos pedaços. `aoLer(linhas)` devolve false para parar
+function lerAosPedacos(arquivo, aoLer) {
+  const fd = fs.openSync(arquivo, 'r');
+  try {
+    const pedaco = Buffer.alloc(2 * 1024 * 1024);
+    const letras = new StringDecoder('utf8'); // (a emenda pode cair no meio de uma letra acentuada)
+    let sobra = '';
+    for (let lidos; (lidos = fs.readSync(fd, pedaco, 0, pedaco.length, null)) > 0;) {
+      const linhas = (sobra + letras.write(pedaco.subarray(0, lidos))).split('\n');
+      sobra = linhas.pop(); // a última pode estar cortada no meio
+      if (aoLer(linhas) === false) return;
+    }
+    if (sobra) aoLer([sobra]);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 // 💬 v0.195: todos os comentários, sempre. O painel abre com os últimos de cada rede; quem volta
@@ -8257,7 +8279,7 @@ async function searchLogs(query, opts = {}) {
     if (!line) return;
     try {
       const entry = JSON.parse(line);
-      if (opts.apagados && entry.t === 'apagou') saidas.anotar(entry, lerMarco(entry), atosMod.novo(entry), dayMatches.dia);
+      if (opts.apagados && entry.t === 'apagou') saidas.anotar(entry, marcoDe(entry), atosMod.novo(entry), dayMatches.dia);
       // (v0.177: comentários de TESTE não voltam pela busca — o 🧹 os tirou de tudo)
       if (entry.t === 'chat' && entry.m && entry.m.id && !seen.has(entry.m.id)
           && !ehMensagemDeTeste(entry.m) && messageSearchText(entry.m, opts.papel).includes(q)) {
@@ -8381,17 +8403,6 @@ function deOutraConta(message) {
 function restoreFromLog() {
   try {
     const logPath = todayLogPath();
-    const stat = fs.statSync(logPath);
-    // O arquivo é lido INTEIRO, em pedaços, para os contadores do dia serem os
-    // verdadeiros — antes só os últimos 5 MB entravam na conta e, numa live
-    // grande, o total do painel ficava bem abaixo do real. Na memória de
-    // exibição continua cabendo só o pedaço final (MAX_RECENT).
-    const PEDACO = 2 * 1024 * 1024;
-    const fd = fs.openSync(logPath, 'r');
-    const buffer = Buffer.alloc(PEDACO);
-    const decoder = new StringDecoder('utf8'); // (a emenda pode cair no meio de uma letra acentuada)
-    let sobra = '';
-    let posicao = 0;
     let total = 0;
     const recentes = []; // janela deslizante com as últimas mensagens
     const porRede = {};  // e a janela de cada rede
@@ -8420,8 +8431,8 @@ function restoreFromLog() {
       if (message.platform === 'doacao') message.platform = 'pix'; // 💝→💠 v0.174
       if (deOutraConta(message)) return;
       if (tirada) tiradas.chegou(message, tiradas.quemTirou(message) || tirada); // (chegou já apagada: só conta)
+      else trackParticipant(message, false);
       total += 1;
-      trackParticipant(message, false);
       // Os contadores e o filtro de repetidas valem para o dia inteiro
       if (message.id) markSeen(message.id);
       platformTotals[message.platform] = (platformTotals[message.platform] || 0) + 1;
@@ -8439,29 +8450,15 @@ function restoreFromLog() {
       lista.push(message);
       if (lista.length > teto * 2) lista.sort(porLugar).splice(0, lista.length - teto);
     };
-    try {
-      while (posicao < stat.size) {
-        const lidos = fs.readSync(fd, buffer, 0, PEDACO, posicao);
-        if (!lidos) break;
-        posicao += lidos;
-        const texto = sobra + decoder.write(buffer.subarray(0, lidos));
-        const linhas = texto.split('\n');
-        sobra = linhas.pop() || ''; // a última pode estar cortada no meio
-        for (const linha of linhas) {
-          if (!linha) continue;
-          try {
-            olhar(JSON.parse(linha));
-          } catch { /* linha estragada: pula */ }
-        }
+    // O arquivo é lido INTEIRO, para os contadores do dia serem os verdadeiros — antes só os
+    // últimos 5 MB entravam na conta e, numa live grande, o total do painel ficava bem abaixo
+    // do real. Na memória de exibição continua cabendo só o pedaço final (MAX_RECENT).
+    lerAosPedacos(logPath, (linhas) => {
+      for (const linha of linhas) {
+        if (!linha) continue;
+        try { olhar(JSON.parse(linha)); } catch { /* linha estragada: pula */ }
       }
-      if (sobra.trim()) {
-        try {
-          olhar(JSON.parse(sobra));
-        } catch { /* última linha incompleta */ }
-      }
-    } finally {
-      fs.closeSync(fd);
-    }
+    });
     if (!total) return;
     guardarApagadas([...recentes, ...Object.values(porRede).flat()].flatMap((m) => {
       const ato = tiradas.quemTirou(m);
@@ -8474,6 +8471,25 @@ function restoreFromLog() {
     // 🌐 v0.179: frase de abertura — sai no idioma da janela preta, como o banner
     console.log('  ' + tcons('📜 Recuperei $1 comentários do log de hoje ($2).', total, path.basename(logPath)));
   } catch { /* sem log de hoje: comeco limpo */ }
+}
+// 🔨 v0.197: a live que passou da meia-noite traz também o que a moderação fez na véspera
+function trazerAtosDaVespera() {
+  const dia = listarDiasDeLog().filter((d) => d.dia < diaDoLog()).at(-1)?.dia;
+  if (!dia) return;
+  const atos = REGISTRO_MOD.criarAtos(nomeParaFora), saidas = REGISTRO_MOD.criarTiradas(veioDepois);
+  lerAosPedacos(path.join(LOGS_DIR, `chat-${dia}.jsonl`), (linhas) => {
+    for (const linha of linhas) {
+      if (!/"t":"(apagou|mod)"|"tirada":\{/.test(linha)) continue;
+      try {
+        const e = JSON.parse(linha);
+        if (e.t === 'chat' && e.tirada) saidas.chegou(e.m, saidas.quemTirou(e.m) || e.tirada);
+        else if (e.t === 'mod') atos.guardar(atos.novo(e));
+        else if (e.t === 'apagou') saidas.anotar(e, marcoDe(e), atos.guardar(atos.novo({ quantas: (e.ids || []).length, ...e })));
+      } catch { /* linha estragada */ }
+    }
+  });
+  atosMod.antes(atos.pagina(Infinity).atos);
+  broadcastModerados();
 }
 
 // ---------------------------------------------------------------------------
@@ -8621,7 +8637,7 @@ function anotarTiradas(linha, ato = atosMod.novo(linha)) {
   return ato;
 }
 function foiTirada(m, ato = tiradas.quemTirou(m)) {
-  return !!ato && (ato.nunca === true || espelhaModeracao());
+  return !!ato && (ato.nunca === true || ato.saiu === true || espelhaModeracao());
 }
 // A cópia do comentário que vai ao painel, com a marca do ato que o tirou (`fica`: a tela de quem
 // assiste segue mostrando). A marca nunca vai no comentário que as outras telas recebem
@@ -8635,12 +8651,14 @@ function guardarApagadas(novas) {
 }
 // O comentário que uma tela devolve (para o destaque ou para a fila) vai sem a marca. O apagado não
 // vai para a tela de quem assiste, nem de um menu que já estava aberto quando a moderação o tirou
-function podeIrParaATela(m) {
+function podeIrParaATela(m, ws) {
   if (!m || typeof m !== 'object') return true; // (vazio = tirar do ar)
   const fica = !m.tirada || m.tirada.fica === true;
   delete m.tirada;
   const deHoje = new Date(Number(m.timestamp) || 0).toDateString() === new Date(horaDaRede()).toDateString();
-  return fica && !foiTirada(m, tiradas.quemTirou(m, deHoje ? '' : 'outro'));
+  if (fica && !foiTirada(m, tiradas.quemTirou(m, deHoje ? '' : 'outro'))) return true;
+  try { enviarAo(ws, { type: 'obsAviso', ok: false, texto: 'Esse comentário foi apagado no chat, então não vai para a tela nem para a fila.' }); } catch { /* caiu */ }
+  return false;
 }
 const moderacaoLigada = () => state.settings.labs?.moderacao === true;
 const veModeracao = (ws) => moderacaoLigada() && (ws.role !== 'viewer' || security.permissions.moderacao === true);
@@ -8658,7 +8676,7 @@ const ATOS_POR_VEZ = 100;
 function enviarModerados(ws) {
   if (ws.readyState !== 1 || !ws.querModeracao) return;
   const quadro = { type: 'moderados', ligado: veModeracao(ws) };
-  if (quadro.ligado) Object.assign(quadro, atosMod.pagina(ATOS_POR_VEZ), { total: atosMod.total(), apagadas: apagadasMod });
+  if (quadro.ligado) Object.assign(quadro, atosMod.pagina(ATOS_POR_VEZ), { total: atosMod.total(), primeiro: atosMod.primeiro(), apagadas: apagadasMod });
   try { enviarAo(ws, quadro); } catch { /* caiu */ }
 }
 function broadcastModerados() { for (const c of wss.clients) enviarModerados(c); }
@@ -8680,9 +8698,8 @@ function anotarModeracao({ platform, feito }) {
 // O comentário que só chegou depois de apagado (uma queda, o histórico): conta, fica no registro e
 // no painel de quem pode ver os apagados. Em outra tela, nunca entrou
 function chegouApagada(message) {
-  const ato = tiradas.quemTirou(message) || atosMod.novo({ platform: message.platform, hora: horaDaRede() });
+  const ato = tiradas.quemTirou(message) || atosMod.guardar(atosMod.novo({ ...marco(), platform: message.platform, quantas: 1 }));
   delete message.jaApagada;
-  if (ato.semChegar > 0 && tiradas.porId(message.platform, message.id)) { ato.semChegar--; ato.quantas++; }
   tiradas.chegou(message, ato);
   appendLog({ t: 'chat', m: message, tirada: REGISTRO_MOD.resumo(ato) });
   feedPendingBroadcast();
@@ -8715,7 +8732,7 @@ function removerMensagens({ platform, ids, autor, tudo, teste, feito }) {
     for (const l of [state.recent, state.recentByPlatform[platform] || [], feedQueue, feedReleasing]) for (const m of l) if (combina(m)) daqui.set(String(m.id), m);
     const deles = [...daqui.values()], soAgora = deles.filter((m) => !tiradas.quemTirou(m)); // (com «deixar na tela», o já apagado continua na memória)
     const quantas = ids.filter((id) => daqui.has(id) || seenMessageIds.has(id)).length;
-    const linha = { ...marco(), platform, ids, autor: quem, tudo: !!tudo, feito: feitoComNomes(feito, platform, tudo ? [] : deles), quantas, semChegar: ids.length - quantas };
+    const linha = { ...marco(), platform, ids, autor: quem, tudo: !!tudo, feito: feitoComNomes(feito, platform, tudo ? [] : deles), quantas, semChegar: ids.length - quantas, ...(espelhaModeracao() ? { saiu: true } : {}) };
     const ato = anotarTiradas(linha, atosMod.guardar(atosMod.novo(linha)));
     appendLog({ t: 'apagou', ...linha });
     const mensagens = soAgora.map((m) => comMarca(m, ato));
@@ -8831,13 +8848,16 @@ function marcarOrdem(message) {
 // depois dele. Ao vivo, vale a ordem de chegada; no que foi recuperado, a hora em que foi
 // escrito, que é a da rede (o relógio deste computador pode mudar no meio da live)
 function marco() {
-  ultimaAoVivo = Math.max(ultimaAoVivo, agoraNaLinha());
+  ultimaAoVivo = Math.max(ultimaAoVivo + 1, agoraNaLinha()); // (um lugar só dele: é o número do ato)
   return { ordem: ultimaAoVivo, hora: horaDaRede() };
 }
-// O que ficou no registro do dia (só com `at`: é de antes da v0.195)
-function lerMarco({ at, ordem = at, hora = at }) {
-  ultimaAoVivo = Math.max(ultimaAoVivo, Number(ordem) || 0);
-  return { ordem: Number(ordem) || 0, hora: Number(hora) || 0 };
+// O que ficou num registro (só com `at`: é de antes da v0.195)
+const marcoDe = ({ at, ordem = at, hora = at }) => ({ ordem: Number(ordem) || 0, hora: Number(hora) || 0 });
+// O mesmo, no registro da live: a linha do tempo continua dali
+function lerMarco(linha) {
+  const lido = marcoDe(linha);
+  ultimaAoVivo = Math.max(ultimaAoVivo, lido.ordem);
+  return lido;
 }
 const veioDepois = (m, x) => (m.fromHistory ? Number(m.timestamp) > x.hora : posicaoNaLinha(m) > x.ordem);
 // Onde a mensagem mora na fila (mensagens antigas, salvas antes da v0.53,
@@ -9084,9 +9104,10 @@ function onChatMessage(message) {
     const converted = currency.toBRL(message.superchat.amount);
     if (converted) message.superchat.converted = converted;
   }
-  trackParticipant(message);
   // 🛡️ v0.195: recuperada depois de uma queda, mas a moderação já tinha apagado? Fica só no registro
+  // (🔨 v0.197: e não concorre no sorteio)
   if (message.jaApagada || foiTirada(message)) { chegouApagada(message); return; }
+  trackParticipant(message);
   raffleObservarMensagem(message); // 🎁 1ª resposta de ganhador pós-sorteio
   if (message.midia) transcreverMidia(message.midia); // 🎙️ rascunho no cartão (Labs)
   appendLog({ t: 'chat', m: message }); // o log e a busca não esperam a fila
@@ -14644,7 +14665,7 @@ function tratarMensagem(ws, raw) {
       break;
     }
     case 'feature': {
-      if (!podeIrParaATela(msg.message)) break; // 🔨 v0.197
+      if (!podeIrParaATela(msg.message, ws)) break; // 🔨 v0.197
       // O comentário em destaque vai para todas as telas: só entra se for do
       // tamanho de um comentário mesmo.
       // 🔒 v0.177: um comentário de verdade tem objeto e id de texto curto (o id vai
@@ -16144,7 +16165,7 @@ function tratarMensagem(ws, raw) {
       break;
     }
     case 'save':
-      if (!podeIrParaATela(msg.message)) break; // 🔨 v0.197
+      if (!podeIrParaATela(msg.message, ws)) break; // 🔨 v0.197
       // 🔒 v0.127.1: do tamanho de um comentário, como no destaque — a fila
       // inteira vai para o disco e para todas as telas a cada mudança
       // 🔒 v0.177: pela rede, um respiro entre salvamentos; e a fila inteira tem
@@ -17400,7 +17421,7 @@ lembrarDaVespera();
 restoreFromLog();
 // 💬 v0.195: a live do registro de hoje começou antes da meia-noite? O painel também volta até lá
 lerAntes('__all', { dia: diaDoLog(), ate: 0, primeiro: comecoDaMemoria() })
-  .then((r) => { state.vespera = r.mensagens.length > 0; }).catch(() => {});
+  .then((r) => { state.vespera = r.mensagens.length > 0; if (state.vespera) trazerAtosDaVespera(); }).catch(() => {});
 cleanOldLogs();
 const logCleanTimer = setInterval(cleanOldLogs, 6 * 60 * 60 * 1000);
 if (logCleanTimer.unref) logCleanTimer.unref();
