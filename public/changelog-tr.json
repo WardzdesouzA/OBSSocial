@@ -1,4 +1,17 @@
 {
+  "0.199.0": {
+    "titulo": "🙋 İstekler yayın ekranında ve Ekranı düzenle’de yeni parçalar",
+    "itens": [
+      "🙋 İsteklerin artık yayın için bir widget’ı var: build, eklentiler ve kaç maç kaldığıyla birlikte şu anki istek, sıradakiler ve nasıl isteneceği. Ekrana yalnızca siz isteyince girer: paneldeki 🙋 ile (“📺 Ekranda”), ayarlardaki 🙋 İstekler sayfasından ya da bir Stream Deck tuşuyla.",
+      "🎛️ Nasıl görüneceğini seçin: liste, yalnızca şu anki, dönüşümlü ya da ekranda akan bir kayan yazı. 🧩 Widget’lar sayfasında her parçayı açıp kapatabilir, renkleri ve boyutu değiştirebilir, parçaları serbest bırakıp kendinize göre düzenleyebilirsiniz.",
+      "🖼️ Widget, oyununuzun kataloğundaki görselleri kullanır: karakterin portresi ve görseli olan öğelerin resmi. Dead by Daylight’ta bunlar, 🙋 İstekler sayfasındaki 🔄 ile resmi siteden gelir ve oyunun sahibinin hak bildirimi de birlikte gösterilir.",
+      "🖱️ Ekranı düzenle’ye eksik olan parçalar eklendi: İstekler, yorumun medyası, Doğrudan medya, Parça Masası görseli, büyütülmüş fotoğraf ve tam hava durumu. Karta tıklayın, haritadaki örneğe bakın, yerini ve boyutunu seçin; dikey ekran için de geçerli. Dokunmazsanız eskiden olanlar her zamanki yerinde kalır.",
+      "⚠️ Oyunun kataloğu boşken hiçbir istek tanınmaz ve yalnızca “tanınan öğe yok” görünürdü. Artık panel ve ayarlar uyarıyor, paneldeki bir düğme de sizi kataloğa götürüyor.",
+      "🔗 🙋 İstekler sayfasındaki bir karta giden kısayollar doğru yerde açılıyor. Önceden 🧪 Labs’a düşüyordu.",
+      "🔍 Büyütülmüş fotoğraf artık widget’ların arkasında kalmıyor.",
+      "🔊 👥 Canlı izleyiciler, 🏆 Galibiyet serisi, 🌤️ Hava durumu, 🎅 Noel Baba nerede ve 📎 Ekrandaki abone medyası için seçtiğiniz ses artık kaydediliyor. Önceden kayboluyor ve hiçbir şey çalmıyordu."
+    ]
+  },
   "0.198.0": {
     "titulo": "🎨 Yenilenen temalar, her platformun etiketleri ve ekranın ortasında medya",
     "itens": [

@@ -260,6 +260,7 @@
   .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .settings-grid > div { display: flex; flex-direction: column; }
   .settings-grid > div > label:first-child { flex: 1; }
+  .pd-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0 22px; align-items: start; } /* 🙋 v0.199: em colunas onde cabe; uma embaixo da outra no celular */
   .settings-grid label, .field label, .field > .rotulo { font-size: 12px; color: var(--muted); display: block; margin-bottom: 3px; }
   .field { margin-bottom: 8px; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 6px; cursor: pointer; }
@@ -797,6 +798,7 @@
     #pecaTexto label, .fmt-bloco .fmt-linha label, #layoutSizeWrap, .bloco-corpo label[style*="display:flex"] { flex-wrap: wrap; max-width: 100%; }
   }
   #layoutCanvas {
+    isolation: isolate; /* (o item escolhido fica por cima dos outros, e não do cabeçalho da página) */
     position: relative; width: 100%; aspect-ratio: 16 / 9;
     background: #000;
     border-radius: 12px; overflow: hidden; border: 1px solid var(--border);
@@ -2213,8 +2215,10 @@
           <label style="margin-top:10px">Quantas cidades dele: <b id="w-vnCidades-val">4</b></label>
           <input type="range" id="w-vnCidades" min="0" max="11" step="1">
         </div>
-            <div id="w-pedidosFmt-wrap" style="align-self:start">
-          <label style="margin-top:18px" for="w-pdModo">Como os pedidos aparecem</label>
+            <div id="w-pedidosFmt-wrap" style="grid-column:1/-1">
+          <div class="pd-ajustes">
+          <div>
+          <label style="margin-top:10px" for="w-pdModo">Como os pedidos aparecem</label>
           <select id="w-pdModo">
             <option value="lista">📋 Lista: o da vez e os próximos</option>
             <option value="atual">🎯 Só o da vez</option>
@@ -2240,6 +2244,8 @@
           <label style="margin-top:10px">Largura do cartão: <b id="w-pdLargura-val">400</b> px</label>
           <input type="range" id="w-pdLargura" min="160" max="1900" step="1">
           </div>
+          </div>
+          <div>
           <div data-pd="lista atual rodizio faixa" data-pd-solto="nao">
           <label style="margin-top:10px">O que aparece no widget</label>
           <label class="check lab-toggle"><input type="checkbox" id="w-pdTitulo" class="sw"> <span>Título</span></label>
@@ -2258,6 +2264,8 @@
           <label class="check lab-toggle"><input type="checkbox" id="w-pdRetratoProximos" class="sw"> <span>Retrato, nos próximos</span></label>
           <label class="check lab-toggle"><input type="checkbox" id="w-pdQuemProximos" class="sw"> <span>Quem pediu, nos próximos</span></label>
           </div>
+          </div>
+          <div>
           <label style="margin-top:10px" for="w-pdItens">Perks, add-ons e outros itens</label>
           <select id="w-pdItens">
             <option value="ambos">Imagem e nome</option>
@@ -2271,7 +2279,9 @@
           <label style="margin-top:10px" for="w-pdRodapeTexto">Texto de como pedir (vazio = automático, pelo que estiver aberto)</label>
           <input type="text" id="w-pdRodapeTexto" maxlength="300" autocomplete="off">
           <label class="check lab-toggle" style="margin-top:10px"><input type="checkbox" id="w-pdSumirVazio" class="sw"> <span>Sair da tela enquanto não houver pedido</span></label>
-          <div class="hint" style="margin:8px 0 0">O nome de quem pediu, o valor, as imagens, o idioma dos nomes e o aviso de direitos se escolhem na página dos Pedidos.</div>
+          </div>
+          </div>
+          <div class="hint" style="margin:8px 0">O nome de quem pediu, o valor, as imagens, o idioma dos nomes e o aviso de direitos se escolhem na página dos Pedidos.</div>
           <a class="btn-link" href="#sec-pedidos/pedNomesCard" style="align-self:flex-start">🙋 Ir para os Pedidos</a>
         </div>
             <div id="w-painelBtn-wrap" style="display:none">
@@ -2801,6 +2811,11 @@
             <div><label>📊 Likômetro</label><select class="media-dest" data-dest="likemeter"><option value="">Nenhuma</option></select></div>
             <div><label>🏆 Winstreak</label><select class="media-dest" data-dest="winstreak"><option value="">Nenhuma</option></select></div>
             <div><label>👥 Audiência</label><select class="media-dest" data-dest="audience"><option value="">Nenhuma</option></select></div>
+            <div><label>📢 Avisos</label><select class="media-dest" data-dest="aviso"><option value="">Nenhuma</option></select></div>
+            <div><label>🕐 Relógio</label><select class="media-dest" data-dest="relogio"><option value="">Nenhuma</option></select></div>
+            <div><label>🌤️ Clima</label><select class="media-dest" data-dest="clima"><option value="">Nenhuma</option></select></div>
+            <div><label>🎅 Onde está o Papai Noel</label><select class="media-dest" data-dest="viagem"><option value="">Nenhuma</option></select></div>
+            <div><label>🙋 Pedidos</label><select class="media-dest" data-dest="pedidos"><option value="">Nenhuma</option></select></div>
             <div><label>Opacidade da mídia: <span id="s-mediaOpacity-val"></span>%</label><input type="range" id="s-mediaOpacity" min="10" max="100" step="1"></div>
           </div>
           <details class="midias-caixa" id="mediaArtesBloco">
@@ -5886,6 +5901,7 @@ function audioUsage(url) {
 const MEDIA_DEST_NAMES = {
   card: '💬 destaque', fullscreen: '🖼️ moldura', qr: '📱 QR', raffle: '🎁 sorteio',
   likemeter: '📊 likômetro', winstreak: '🏆 winstreak', audience: '👥 audiência',
+  aviso: '📢 Avisos', relogio: '🕐 Relógio', clima: '🌤️ Clima', viagem: '🎅 Onde está o Papai Noel', pedidos: '🙋 Pedidos', // (v0.199: a lista ia só até a audiência)
 };
 
 function mediaDestValue(dest) {
@@ -17705,7 +17721,7 @@ function renderPainelPx() {
     const chave = pecaSelecionada;
     const p = settings.pecas[chave] || {};
     painelPx.style.display = '';
-    painelPxTitulo.textContent = '📐 ' + (PECAS_NOMES[chave] || chave);
+    painelPxTitulo.replaceChildren('📐 ', PECAS_NOMES[chave] || chave); // (o nome num texto só dele: assim ele é traduzido)
     const esc = Math.max(LIM_PECA.escala[0], Math.min(LIM_PECA.escala[1], Number(p.escala) || 100)) / 100;
     campoPx('Posição X', g.L + (Number(p.x) || 0) / 100 * g.cardW,
       (v) => salvarPeca('featured', chave, { x: Math.round((v - g.L) / g.cardW * 10000) / 100 }));
@@ -17769,7 +17785,7 @@ function renderPainelPx() {
     return;
   }
   painelPx.style.display = '';
-  painelPxTitulo.textContent = '📐 ' + item.label;
+  painelPxTitulo.replaceChildren('📐 ', item.label);
   // 📐 v0.102: a posição vem da MEDIDA real do cartão na prévia sempre que
   // ela existe — também no modo peças (antes só no clássico, e o painel
   // mostrava a estimativa do canto: 653/907 em vez dos 640/920 de verdade)

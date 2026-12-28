@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.199.0",
+    "titulo": "🙋 Os Pedidos na tela da live, e mais peças em Organizar a tela",
+    "itens": [
+      "🙋 Os Pedidos agora têm um widget para a live: o pedido da vez, com a build, os add-ons e quantas partidas faltam; os próximos; e como pedir. Ele só entra na tela quando você manda: no 🙋 do painel («📺 Na tela»), na página 🙋 Pedidos das configurações ou por uma tecla do Stream Deck.",
+      "🎛️ Escolha como ele aparece: lista, só o da vez, rodízio ou uma faixa correndo pela tela. Em 🧩 Widgets você liga e desliga cada parte, muda as cores e o tamanho e pode soltar as peças para montar do seu jeito.",
+      "🖼️ O widget usa as imagens do catálogo do seu jogo: o retrato do personagem e o desenho dos itens que tiverem imagem. No Dead by Daylight, elas vêm do site oficial, pelo 🔄 da página 🙋 Pedidos, e o aviso de direitos da dona do jogo aparece junto.",
+      "🖱️ Em Organizar a tela entraram as peças que faltavam: os Pedidos, a mídia do comentário, a Mídia direta, a imagem da Mesa de Trilhas, a foto ampliada e o Clima completo. Clique na ficha, veja o exemplo no mapa e escolha o lugar e o tamanho, também na tela em pé. Se você não mexer, as de antes continuam onde sempre ficaram.",
+      "⚠️ Com o catálogo do jogo vazio, nenhum pedido é reconhecido, e só dava para ver «nenhum item reconhecido». Agora o painel e as configurações avisam, e um botão no painel leva ao catálogo.",
+      "🔗 Os atalhos para um cartão da página 🙋 Pedidos abrem no lugar certo. Antes caíam no 🧪 Labs.",
+      "🔍 A foto ampliada não fica mais atrás dos widgets.",
+      "🔊 O som escolhido para 👥 Audiência ao vivo, 🏆 Winstreak, 🌤️ Clima, 🎅 Onde está o Papai Noel e 📎 Mídia do inscrito na tela agora fica guardado. Antes ele sumia, e nada tocava."
+    ]
+  },
+  {
     "version": "0.198.0",
     "titulo": "🎨 Temas refeitos, etiquetas de cada rede e a mídia no meio da tela",
     "itens": [

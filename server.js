@@ -8057,7 +8057,9 @@ const BACKUP_FREQ_RE = /^(manual|temporeal|([1-9]|[1-5][0-9]|60)s|([1-9]|[1-5][0
 // conhecidas em ajustarSorteio; os dois eram os últimos pontos em que uma
 // mensagem plantava chaves novas que acumulavam a cada envio
 const SECOES_LIVRES = new Set(['pecas', 'layoutV', 'perfilAuto', 'janelas']);
-const FILHOS_LIVRES = { panel: ['colDrip', 'columnsOrder', 'ordem'], chat: ['platforms', 'pecas'], backup: ['itens'], deck: ['cores'], widgets: ['pecas'], selos: ['ocultos'], clima: ['cidades', 'fontes', 'chaves'], pedidos: ['precoPorMoeda'] }; // 🙋 v0.192: a moeda é a chave (o sanitizador dos pedidos limpa)
+// 🔊 v0.199: os sons também: o padrão só traz os widgets que têm som de fábrica, e o
+// som dos outros sumia aqui (quem confere as chaves é o sanitizeAudiosOverlay)
+const FILHOS_LIVRES = { audiosOverlay: [...AUDIO_OV_CHAVES], panel: ['colDrip', 'columnsOrder', 'ordem'], chat: ['platforms', 'pecas'], backup: ['itens'], deck: ['cores'], widgets: ['pecas'], selos: ['ocultos'], clima: ['cidades', 'fontes', 'chaves'], pedidos: ['precoPorMoeda'] }; // 🙋 v0.192: a moeda é a chave (o sanitizador dos pedidos limpa)
 // 🔒 v0.179: rede de segurança — uma configuração que ficaria maior que isto
 // não entra (o envio é recusado e o cliente recebe a configuração vigente)
 const SETTINGS_MAX_BYTES = 2 * 1024 * 1024;

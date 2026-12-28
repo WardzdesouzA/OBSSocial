@@ -1,4 +1,17 @@
 {
+  "0.199.0": {
+    "titulo": "🙋 Requests on the stream, and more pieces in Arrange the screen",
+    "itens": [
+      "🙋 Requests now have a widget for the stream: the current request, with the build, the add-ons and how many matches are left; the ones up next; and how to request. It only goes on screen when you say so: from the 🙋 on the dashboard (“📺 On screen”), from the 🙋 Requests page in the settings, or with a Stream Deck key.",
+      "🎛️ Choose how it appears: list, only the current one, rotation, or a ticker running across the screen. In 🧩 Widgets you turn each part on and off, change the colors and the size, and can set the pieces loose to build it your way.",
+      "🖼️ The widget uses the images from your game’s catalog: the character portrait and the picture of every item that has one. For Dead by Daylight they come from the official site, through the 🔄 on the 🙋 Requests page, and the game owner’s rights notice is shown along with them.",
+      "🖱️ Arrange the screen got the pieces that were missing: Requests, the comment media, Direct media, the Soundboard image, the enlarged photo and the full weather card. Click the entry, see the example on the map and choose the place and the size, on the vertical screen too. If you don’t touch them, the ones from before stay where they have always been.",
+      "⚠️ With an empty game catalog no request is recognized, and all you could see was “no item recognized”. Now the dashboard and the settings warn you, and a button on the dashboard takes you to the catalog.",
+      "🔗 The shortcuts to a card on the 🙋 Requests page open in the right place. They used to land on 🧪 Labs.",
+      "🔍 The enlarged photo no longer sits behind the widgets.",
+      "🔊 The sound you pick for 👥 Live viewers, 🏆 Winstreak, 🌤️ Weather, 🎅 Where is Santa? and 📎 Subscriber media on screen is now saved. It used to vanish, and nothing played."
+    ]
+  },
   "0.198.0": {
     "titulo": "🎨 Themes redone, each platform’s tags, and media in the middle of the screen",
     "itens": [
