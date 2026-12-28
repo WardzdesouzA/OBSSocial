@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.de = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "Was du bei einem Zweifel bestätigst, kann zum Spitznamen des Eintrags werden: Die Erkennung lernt dazu.",
     "Partidas": "Runden",
     "Quem pediu": "Wer es sich wünscht",
+    "Quem pagou": "Wer bezahlt hat",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "bezahlt und kostenlos offen",
     "pagos abertos": "bezahlt offen",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.de = {
     "Tira os Pedidos da tela": "Nimmt die Wünsche vom Bildschirm",
     "Pedidos na tela: mostrar/esconder": "Wünsche auf dem Bildschirm: zeigen/verbergen",
     "Mostra ou esconde os Pedidos na tela": "Zeigt oder verbirgt die Wünsche auf dem Bildschirm",
-    "Quem pagou": "Wer bezahlt hat",
     "Pedido": "Wunsch",
     "Virar pedido": "Zum Wunsch machen",
     "Ver o pedido": "Wunsch ansehen",

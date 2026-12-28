@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.zh = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "你在存疑中确认的内容可能成为条目的别名：识别器会学习。",
     "Partidas": "局数",
     "Quem pediu": "点播者",
+    "Quem pagou": "付款人",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "付费和免费均开放",
     "pagos abertos": "付费开放中",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.zh = {
     "Tira os Pedidos da tela": "从屏幕移除点播",
     "Pedidos na tela: mostrar/esconder": "屏幕上的点播：显示/隐藏",
     "Mostra ou esconde os Pedidos na tela": "显示或隐藏屏幕上的点播",
-    "Quem pagou": "付款人",
     "Pedido": "点播内容",
     "Virar pedido": "转为点播",
     "Ver o pedido": "查看点播",

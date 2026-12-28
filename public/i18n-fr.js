@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.fr = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "Ce que vous confirmez dans un doute peut devenir un surnom de l’élément : le lecteur apprend.",
     "Partidas": "Parties",
     "Quem pediu": "Qui a demandé",
+    "Quem pagou": "Qui a payé",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "payantes et gratuites ouvertes",
     "pagos abertos": "payantes ouvertes",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.fr = {
     "Tira os Pedidos da tela": "Retire les Demandes de l’écran",
     "Pedidos na tela: mostrar/esconder": "Demandes à l’écran : afficher/masquer",
     "Mostra ou esconde os Pedidos na tela": "Affiche ou masque les Demandes à l’écran",
-    "Quem pagou": "Qui a payé",
     "Pedido": "Demande",
     "Virar pedido": "En faire une demande",
     "Ver o pedido": "Voir la demande",

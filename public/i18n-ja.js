@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.ja = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "疑問で確認したものは項目の呼び名になることがあります。読み取り機能が学習します。",
     "Partidas": "試合数",
     "Quem pediu": "リクエストした人",
+    "Quem pagou": "支払った人",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "有料・無料とも受付中",
     "pagos abertos": "有料を受付中",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.ja = {
     "Tira os Pedidos da tela": "リクエストを画面から消す",
     "Pedidos na tela: mostrar/esconder": "画面のリクエスト：表示/非表示",
     "Mostra ou esconde os Pedidos na tela": "リクエストの表示と非表示を切り替え",
-    "Quem pagou": "支払った人",
     "Pedido": "リクエスト",
     "Virar pedido": "リクエストにする",
     "Ver o pedido": "リクエストを見る",

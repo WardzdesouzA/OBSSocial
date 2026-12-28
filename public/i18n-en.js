@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.en = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "What you confirm in a doubt can become an alias of the item: the reader learns.",
     "Partidas": "Matches",
     "Quem pediu": "Who requested",
+    "Quem pagou": "Who paid",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "paid and free open",
     "pagos abertos": "paid open",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.en = {
     "Tira os Pedidos da tela": "Removes the Requests from the screen",
     "Pedidos na tela: mostrar/esconder": "Requests on screen: show/hide",
     "Mostra ou esconde os Pedidos na tela": "Shows or hides the Requests on screen",
-    "Quem pagou": "Who paid",
     "Pedido": "Request",
     "Virar pedido": "Make it a request",
     "Ver o pedido": "See the request",

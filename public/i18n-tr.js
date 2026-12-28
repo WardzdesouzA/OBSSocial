@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.tr = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "Bir şüphede onayladığınız şey öğenin takma adı olabilir: okuyucu öğrenir.",
     "Partidas": "Maçlar",
     "Quem pediu": "İsteyen",
+    "Quem pagou": "Ödeyen",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "ücretli ve ücretsiz açık",
     "pagos abertos": "ücretli açık",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.tr = {
     "Tira os Pedidos da tela": "İstekleri ekrandan kaldırır",
     "Pedidos na tela: mostrar/esconder": "Ekranda istekler: göster/gizle",
     "Mostra ou esconde os Pedidos na tela": "İstekleri ekranda gösterir ya da gizler",
-    "Quem pagou": "Ödeyen",
     "Pedido": "İstek",
     "Virar pedido": "İsteğe dönüştür",
     "Ver o pedido": "İsteği gör",

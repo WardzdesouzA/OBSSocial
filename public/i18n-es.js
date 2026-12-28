@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.es = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "Lo que confirmes en una duda puede volverse apodo del elemento: el lector aprende.",
     "Partidas": "Partidas",
     "Quem pediu": "Quién pidió",
+    "Quem pagou": "Quién pagó",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "pagados y gratis abiertos",
     "pagos abertos": "pagados abiertos",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.es = {
     "Tira os Pedidos da tela": "Quita los Pedidos de la pantalla",
     "Pedidos na tela: mostrar/esconder": "Pedidos en pantalla: mostrar/ocultar",
     "Mostra ou esconde os Pedidos na tela": "Muestra u oculta los Pedidos en pantalla",
-    "Quem pagou": "Quién pagó",
     "Pedido": "Pedido",
     "Virar pedido": "Convertir en pedido",
     "Ver o pedido": "Ver el pedido",

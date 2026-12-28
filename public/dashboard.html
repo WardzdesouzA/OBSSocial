@@ -1127,7 +1127,16 @@
      empurra os cartões de baixo (o clique a caminho do «✔ Jogada» caía no «🔓 Liberar») */
   .pedidos-barra .ped-contagem { font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; min-width: calc(1.75em + 3ch); }
   .pedidos-barra .tool-info { font-size: 12px; white-space: nowrap; }
-  .live-col .pedidos-barra { padding: 6px 8px; border-bottom: 1px solid var(--border); flex: none; }
+  .live-col .pedidos-barra { padding: 6px 8px; border-bottom: 1px solid var(--border); flex: none; gap: 5px 6px; }
+  /* 🧱 v0.199: na coluna, que pode ser estreita, a barra se aperta para não tomar o lugar da lista: o «Ajustar»
+     fica só com a ⚙️ (o nome continua lá para o leitor de tela) e os contadores completam as linhas (só eles
+     mudam de lugar: a ordem do Tab continua a da tela) */
+  .live-col .pedidos-barra .check { gap: 4px; font-size: 12px; }
+  .live-col .pedidos-barra .tool-info { font-size: 14px; padding: 2px; text-decoration: none; }
+  .live-col .pedidos-barra .tool-info span { font-size: 0; }
+  .live-col .pedidos-barra select.ped-jogo { order: 2; }
+  .live-col .pedidos-barra button { padding: 5px 8px; order: 3; }
+  .live-col .pedidos-barra .ped-c-revisar { order: 4; }
   /* a largura de fábrica vem daqui, não do style: largura no style é «esticada pela
      pessoa» (.geo-esticada) e soltaria o teto de 92% da tela no celular */
   #pedidosPop { width: 400px; }
@@ -9564,7 +9573,8 @@ function montarBarraPedidos(barra) {
     setTimeout(agendarRenderPedidos, 2100);
   });
   tela.append(naTela, ' 📺 ', pedEl('span', '', 'Na tela'));
-  const ajustar = pedEl('a', 'tool-info', '⚙️ Ajustar');
+  const ajustar = pedEl('a', 'tool-info');
+  ajustar.append('⚙️ ', pedEl('span', '', 'Ajustar'));
   ajustar.href = '/config#sec-personalizar/cardWidgets/pedidos';
   ajustar.target = '_blank';
   ajustar.rel = 'noopener';

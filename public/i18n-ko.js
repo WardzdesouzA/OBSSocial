@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.ko = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "의문에서 확인한 것은 항목의 별칭이 될 수 있어요. 판독기가 배워요.",
     "Partidas": "판 수",
     "Quem pediu": "신청한 사람",
+    "Quem pagou": "결제한 사람",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "유료·무료 모두 접수 중",
     "pagos abertos": "유료 접수 중",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.ko = {
     "Tira os Pedidos da tela": "신청을 화면에서 제거",
     "Pedidos na tela: mostrar/esconder": "화면의 신청: 표시/숨기기",
     "Mostra ou esconde os Pedidos na tela": "신청을 화면에 표시하거나 숨김",
-    "Quem pagou": "결제한 사람",
     "Pedido": "신청 내용",
     "Virar pedido": "신청으로 만들기",
     "Ver o pedido": "신청 보기",

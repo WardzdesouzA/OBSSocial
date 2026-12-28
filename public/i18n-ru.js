@@ -1080,6 +1080,7 @@ window.OBS_I18N_DICTS.ru = {
     "O que você confirmar numa dúvida pode virar apelido do item: o leitor aprende.": "То, что вы подтвердите в сомнении, может стать прозвищем элемента: распознаватель учится.",
     "Partidas": "Матчи",
     "Quem pediu": "Кто заказал",
+    "Quem pagou": "Кто заплатил",
     // 🙋 v0.199: tela
     "pagos e grátis abertos": "платные и бесплатные открыты",
     "pagos abertos": "платные открыты",
@@ -1170,7 +1171,6 @@ window.OBS_I18N_DICTS.ru = {
     "Tira os Pedidos da tela": "Убирает заказы с экрана",
     "Pedidos na tela: mostrar/esconder": "Заказы на экране: показать/скрыть",
     "Mostra ou esconde os Pedidos na tela": "Показывает или скрывает заказы на экране",
-    "Quem pagou": "Кто заплатил",
     "Pedido": "Заказ",
     "Virar pedido": "Сделать заказом",
     "Ver o pedido": "Посмотреть заказ",
